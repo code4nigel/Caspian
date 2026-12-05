@@ -16,6 +16,11 @@ A local-first productivity suite for desktop browsers and Android that keeps lon
 
 Caspian is available as a browser extension for **Mozilla Firefox** and **Chromium-based browsers**, and as **Caspian Flow**, a browser-first Android application. Everything runs locally on your device without analytics, telemetry, or external servers.
 
+> [!NOTE]
+> **Official Firefox Add-on Available:** Caspian is published on **[Mozilla Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/)** with signed builds and automatic updates.
+>
+> <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/"><img src="https://img.shields.io/badge/Mozilla_Firefox_Add--ons-Get_Caspian_for_Firefox-orange?style=for-the-badge&logo=firefox-browser&logoColor=white" alt="Get Caspian on Mozilla Firefox Add-ons" /></a>
+
 ---
 
 ## Platforms Overview
@@ -178,12 +183,6 @@ Optional permissions requested only when you use related features:
   - `activeTab` / `scripting`: Captures pages for RippleFrame and applies DOM pruning or playback speed controls.
   - `downloads` / `tabs`: Saves exported transcripts and screenshots locally and opens the RippleFrame editor tab.
   - Host permissions (`chatgpt.com`, `gemini.google.com`, `youtube.com`, `<all_urls>`): Enables chat pruning on AI sites and optional media speed control across sites where you use it.
-
----
-
-## Local Build Staging
-
-Local release scripts stage packaged extensions and APKs under the gitignored `versions/` directory (`versions/extensions/chromium/`, `versions/extensions/firefox/`, and `versions/apks/caspian-flow/`), while public binaries are distributed through [GitHub Releases](https://github.com/code4nigel/Caspian/releases).
 
 ---
 
