@@ -16,32 +16,33 @@ import org.json.JSONObject;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Owns the local browser destinations and their back stack. */
 public final class BrowserPanels {
-    public enum Destination { SHEET, SETTINGS, DOWNLOADS }
+    public enum Destination { SHEET, DOWNLOADS }
 
     private final View container;
     private final View backdrop;
     private final WebView web;
     private final BooleanSupplier motion;
-    private final BooleanSupplier dark;
-    private final Consumer<Destination> onOpen;
+    private final Supplier<BrowserChrome> chrome;
+    private final Runnable onOpen;
     private final Runnable onClosed;
     private final Deque<Destination> backStack = new ArrayDeque<>();
     private Destination destination;
     private String sheetTab;
     private boolean ready;
+    private boolean backPending;
 
     @SuppressLint("SetJavaScriptEnabled")
     public BrowserPanels(View container, View backdrop, WebView web, Object bridge,
-                         BooleanSupplier motion, BooleanSupplier dark, Consumer<Destination> onOpen, Runnable onClosed) {
+                         BooleanSupplier motion, Supplier<BrowserChrome> chrome, Runnable onOpen, Runnable onClosed) {
         this.container = container;
         this.backdrop = backdrop;
         this.web = web;
         this.motion = motion;
-        this.dark = dark;
+        this.chrome = chrome;
         this.onOpen = onOpen;
         this.onClosed = onClosed;
 
@@ -81,21 +82,35 @@ public final class BrowserPanels {
         if (wasOpen && destination != next) backStack.push(destination);
         if (next == Destination.SHEET) sheetTab = tab;
         destination = next;
-        onOpen.accept(next);
+        onOpen.run();
         render();
         show(!wasOpen);
     }
 
     public boolean back() {
         if (!isOpen()) return false;
+        if (ready && destination == Destination.SHEET) {
+            if (backPending) return true;
+            backPending = true;
+            Destination from = destination;
+            web.evaluateJavascript("window.closeBrowserFloatingWindow?.() === true", result -> {
+                backPending = false;
+                if (destination == from && !"true".equals(result)) backToPreviousDestination();
+            });
+            return true;
+        }
+        backToPreviousDestination();
+        return true;
+    }
+
+    private void backToPreviousDestination() {
         if (!backStack.isEmpty()) {
             destination = backStack.pop();
-            onOpen.accept(destination);
+            onOpen.run();
             render();
         } else {
             close();
         }
-        return true;
     }
 
     public void close() {
@@ -114,8 +129,10 @@ public final class BrowserPanels {
     }
 
     public void refreshTheme() {
+        BrowserChrome palette = chrome.get();
+        backdrop.setBackgroundColor(0x59000000 | (palette.background & 0xffffff));
         if (ready) {
-            web.evaluateJavascript("window.setBrowserChrome?.(" + new BrowserChrome(dark.getAsBoolean()).cssArguments() + ");", null);
+            web.evaluateJavascript("window.setBrowserChrome?.(" + palette.cssArguments() + ");", null);
         }
     }
 

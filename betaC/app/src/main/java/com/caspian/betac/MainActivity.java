@@ -143,6 +143,10 @@ import com.caspian.betac.tabs.TabState;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import com.caspian.betac.browser.BrowserPanels;
+import com.caspian.betac.browser.BrowserActionMenu;
+import com.caspian.betac.browser.BrowserChoiceWindow;
+import com.caspian.betac.browser.TabSwitcherChrome;
+import com.caspian.betac.browser.FloatingBrowserWindow;
 import com.caspian.betac.browser.BrowserChrome;
 import com.caspian.betac.browser.BrowserGestures;
 import com.caspian.betac.browser.BrowserLibrary;
@@ -496,10 +500,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton splitRightCloseBtn;
 
     private FrameLayout tabGridOverlay;
-    private View tabGridHeaderCapsule;
-    private TextView tabGridCountBadge;
-    private ImageButton tabGridIncognitoBtn;
-    private ImageButton tabGridCloseViewBtn;
     private LinearLayout tabGridTopActions;
     private TextView btnTabGridTopSplit;
     private TextView btnTabGridTopDeselect;
@@ -510,7 +510,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView btnTabGridFavorite;
     private TextView btnTabGridUndo;
     private View btnTabGridFilter;
-    private TextView tabGridFilterLabel;
     private String currentTabGridFilter = "all"; // "all", "groups", "single"
     private LinearLayout tabGridGroupBanner;
     private View tabGridGroupColorDot;
@@ -527,22 +526,14 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout tabRecentsContainer;
     private LinearLayout tabGridBottomDock;
     private FrameLayout btnTabDockNewTab;
-    private ImageView tabDockNewTabIcon;
     private FrameLayout btnTabDockClose;
-    private ImageView tabDockCloseIcon;
     private String tabSwitcherViewStyle = "recents"; // "normal" or "recents"
     private int recentsTargetFocusTabId = -1;
     private boolean isRecentsTransitionAnimating = false;
     private TextView btnTabDockMakeGroup;
     private FrameLayout tabGridFabAdd;
-    private FrameLayout tabGridDialContainer;
-    private FrameLayout tabGridDialPlus;
-    private FrameLayout tabGridDialClose;
     private TextView tabGridDockTabCount;
     private TextView btnTabDockSelect;
-    private ImageView tabGridFilterIcon;
-    private ImageView tabGridDialPlusIcon;
-    private ImageView tabGridDialCloseIcon;
     private boolean isGridSelectionMode = false;
 
     // Dynamic Toolbar Auto-Hide & Docking States
@@ -564,6 +555,8 @@ public class MainActivity extends AppCompatActivity {
     private WebView controlWebView;
     private BrowserPanels browserPanels;
     private BrowserPreferences browserPreferences;
+    private BrowserChrome browserChrome;
+    private boolean browserPaletteUpdatePending;
     private boolean podHiddenForBrowserPage;
 
     // Horizon Peek
@@ -922,7 +915,7 @@ public class MainActivity extends AppCompatActivity {
         try { loadPodPreferences(); } catch (Throwable ignored) {}
         try { loadTabGroups(); } catch (Throwable ignored) {}
         browserLibrary = new BrowserLibrary(this, () -> isDarkTheme, this::motionEnabled,
-                this::getActiveOrDominantTab, this::playUiFeedbackSound, this::cleanDisplayUrl);
+                this::getActiveOrDominantTab, this::playUiFeedbackSound, this::cleanDisplayUrl, this::browserChrome);
         try { initDownloadManager(); } catch (Throwable ignored) {}
 
         try {
@@ -1061,6 +1054,22 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == FirefoxBrowserActivity.REQUEST_BROWSER_HANDOFF) {
+            if (resultCode == RESULT_OK && data != null) {
+                if (FirefoxBrowserActivity.requestsSettings(data)) {
+                    openBrowserSettings();
+                } else {
+                    String url = FirefoxBrowserActivity.webViewUrl(data);
+                    if (url != null) {
+                        hideControlSheet(false);
+                        addNewTab("web", null, url, FirefoxBrowserActivity.isPrivateResult(data),
+                                FirefoxBrowserActivity.originWorkspace(data));
+                    }
+                }
+            }
+            return;
+        }
 
         if (requestCode == REQUEST_CODE_PDF_PICKER && resultCode == RESULT_OK && data != null) {
             List<Uri> selectedUris = new ArrayList<>();
@@ -2119,9 +2128,6 @@ public class MainActivity extends AppCompatActivity {
             splitRightCloseBtn = findViewById(R.id.split_right_close_btn);
 
             tabGridOverlay = findViewById(R.id.tab_grid_overlay);
-            tabGridHeaderCapsule = null;
-            tabGridCountBadge = null;
-            tabGridCloseViewBtn = null;
             tabGridTopActions = findViewById(R.id.tab_grid_top_actions);
             btnTabGridTopSplit = findViewById(R.id.btn_tab_grid_top_split);
             btnTabGridTopDeselect = findViewById(R.id.btn_tab_grid_top_deselect);
@@ -2132,8 +2138,6 @@ public class MainActivity extends AppCompatActivity {
             btnTabGridUndo = findViewById(R.id.btn_tab_grid_undo);
             btnTabGridFavorite = findViewById(R.id.btn_tab_grid_favorite);
             btnTabGridFilter = findViewById(R.id.btn_tab_grid_filter);
-            tabGridFilterIcon = findViewById(R.id.tab_grid_filter_icon);
-            tabGridFilterLabel = null;
             tabGridGroupBanner = findViewById(R.id.tab_grid_group_banner);
             tabGridGroupColorDot = findViewById(R.id.tab_grid_group_color_dot);
             tabGridGroupBannerTitle = findViewById(R.id.tab_grid_group_banner_title);
@@ -2149,16 +2153,9 @@ public class MainActivity extends AppCompatActivity {
             tabRecentsContainer = findViewById(R.id.tab_recents_container);
             tabGridBottomDock = findViewById(R.id.tab_grid_bottom_dock);
             btnTabDockNewTab = findViewById(R.id.btn_tab_dock_new_tab);
-            tabDockNewTabIcon = findViewById(R.id.tab_dock_new_tab_icon);
             btnTabDockClose = findViewById(R.id.btn_tab_dock_close);
-            tabDockCloseIcon = findViewById(R.id.tab_dock_close_icon);
             btnTabDockMakeGroup = findViewById(R.id.btn_tab_dock_make_group);
             tabGridFabAdd = findViewById(R.id.tab_grid_fab_add);
-            tabGridDialContainer = null;
-            tabGridDialPlus = null;
-            tabGridDialClose = null;
-            tabGridDialPlusIcon = null;
-            tabGridDialCloseIcon = null;
             tabGridDockTabCount = findViewById(R.id.tab_grid_dock_tab_count);
             btnTabDockSelect = findViewById(R.id.btn_tab_dock_select);
 
@@ -2456,36 +2453,6 @@ public class MainActivity extends AppCompatActivity {
     private void setupModernTabGridOverlay() {
         if (tabGridOverlay == null) return;
 
-        View previous = findViewById(R.id.btn_tab_dock_previous);
-        previous.setOnClickListener(view -> {
-            if (switchToLastUsedTab()) hideTabGridView();
-        });
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(previous, "Previous tab");
-
-        if (tabGridCloseViewBtn != null) {
-            tabGridCloseViewBtn.setOnClickListener(v -> {
-                playUiFeedbackSound("tap");
-                hideTabGridView();
-            });
-        }
-
-        if (tabGridDialClose != null) {
-            tabGridDialClose.setOnClickListener(v -> {
-                try { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) {}
-                playUiFeedbackSound("tap");
-                hideTabGridView();
-            });
-        }
-
-        if (tabGridDialPlus != null) {
-            tabGridDialPlus.setOnClickListener(v -> {
-                try { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) {}
-                playUiFeedbackSound("tap");
-                addNewTab("hub", "", "file:///android_asset/launch_hub.html", false);
-                hideTabGridView();
-            });
-        }
-
         if (btnTabDockNewTab != null) {
             btnTabDockNewTab.setOnClickListener(v -> {
                 try { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) {}
@@ -2622,9 +2589,6 @@ public class MainActivity extends AppCompatActivity {
         }
         if (tabGridFabAdd != null) {
             tabGridFabAdd.setOnTouchListener(dockSwipeListener);
-        }
-        if (tabGridDialContainer != null) {
-            tabGridDialContainer.setOnTouchListener(dockSwipeListener);
         }
 
         View.OnTouchListener childSwipeInterceptor = new View.OnTouchListener() {
@@ -2788,7 +2752,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (tabGridSearchInput != null) {
-            tabGridSearchInput.setHint(selCount > 0 ? "" : "Search your tabs");
+            tabGridSearchInput.setHint(selCount > 0 ? "" : "Search tabs");
         }
         if (btnTabGridTopSplit != null) {
             btnTabGridTopSplit.setVisibility(selCount == 2 ? View.VISIBLE : View.GONE);
@@ -2808,208 +2772,8 @@ public class MainActivity extends AppCompatActivity {
 
     public void applyTabGridTheme() {
         if (tabGridOverlay == null) return;
-        boolean isLight = !isDarkTheme;
-        tabGridOverlay.setBackgroundColor(isLight ? 0xFFF1F5F9 : 0xFF050811);
-
-        // Independent Favorite (Star) & Filter Buttons (Oval/Circle)
-        if (btnTabGridFavorite != null) {
-            GradientDrawable favGd = new GradientDrawable();
-            favGd.setShape(GradientDrawable.OVAL);
-            favGd.setColor(isLight ? 0xFFFFFFFF : 0xF0181B25);
-            favGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            btnTabGridFavorite.setBackground(favGd);
-        }
-        if (btnTabGridFilter != null) {
-            GradientDrawable filGd = new GradientDrawable();
-            filGd.setShape(GradientDrawable.OVAL);
-            filGd.setColor(isLight ? 0xFFFFFFFF : 0xF0181B25);
-            filGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            btnTabGridFilter.setBackground(filGd);
-        }
-        if (tabGridFilterIcon != null) {
-            tabGridFilterIcon.setColorFilter(isLight ? 0xFF475569 : 0xFFDFE2F0);
-        }
-
-        // Header Capsule
-        if (tabGridHeaderCapsule != null) {
-            GradientDrawable hGd = new GradientDrawable();
-            hGd.setColor(isLight ? 0xFFFFFFFF : 0xE60F131D);
-            hGd.setCornerRadius(dpToPx(22));
-            hGd.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x26FFFFFF);
-            tabGridHeaderCapsule.setBackground(hGd);
-            tabGridHeaderCapsule.setElevation(dpToPx(4));
-        }
-
-        if (tabGridCountBadge != null) {
-            tabGridCountBadge.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
-            GradientDrawable bGd = new GradientDrawable();
-            bGd.setColor(isLight ? 0xFFE0F2FE : 0x3300E5FF);
-            bGd.setCornerRadius(dpToPx(12));
-            tabGridCountBadge.setBackground(bGd);
-        }
-
-        if (tabGridCloseViewBtn != null) {
-            tabGridCloseViewBtn.setColorFilter(isLight ? 0xFF475569 : 0xFFA2A9A9);
-        }
-
-        // Top actions
-        if (tabGridTopActions != null) {
-            GradientDrawable aGd = new GradientDrawable();
-            aGd.setColor(isLight ? 0xFFFFFFFF : 0xF50D111A);
-            aGd.setCornerRadius(dpToPx(18));
-            aGd.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x3300E5FF);
-            tabGridTopActions.setBackground(aGd);
-            tabGridTopActions.setElevation(dpToPx(20));
-        }
-
-        if (btnTabGridTopSplit != null) {
-            GradientDrawable spGd = new GradientDrawable();
-            spGd.setColor(isLight ? 0xFFE0F2FE : 0x3300E5FF);
-            spGd.setCornerRadius(dpToPx(16));
-            spGd.setStroke(dpToPx(1), isLight ? 0xFFBAE6FD : 0x6600E5FF);
-            btnTabGridTopSplit.setBackground(spGd);
-            btnTabGridTopSplit.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
-        }
-
-        if (btnTabGridTopDeselect != null) {
-            GradientDrawable dGd = new GradientDrawable();
-            dGd.setColor(isLight ? 0xFFFFFFFF : 0xE6181B25);
-            dGd.setCornerRadius(dpToPx(16));
-            dGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            btnTabGridTopDeselect.setBackground(dGd);
-            btnTabGridTopDeselect.setTextColor(isLight ? 0xFF475569 : 0xFFA2A9A9);
-        }
-
-        if (btnTabGridTopDelete != null) {
-            GradientDrawable delGd = new GradientDrawable();
-            delGd.setColor(isLight ? 0xFFFEE2E2 : 0x33FF4444);
-            delGd.setCornerRadius(dpToPx(16));
-            delGd.setStroke(dpToPx(1), isLight ? 0xFFFCA5A5 : 0x66FF4444);
-            btnTabGridTopDelete.setBackground(delGd);
-            btnTabGridTopDelete.setTextColor(isLight ? 0xFFDC2626 : 0xFFFF5555);
-        }
-
-        // Search Box
-        if (tabGridSearchBox != null) {
-            GradientDrawable sGd = new GradientDrawable();
-            sGd.setColor(isLight ? 0xFFFFFFFF : 0xE60F131D);
-            sGd.setCornerRadius(dpToPx(21));
-            sGd.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x26FFFFFF);
-            tabGridSearchBox.setBackground(sGd);
-        }
-        if (tabGridSearchInput != null) {
-            tabGridSearchInput.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
-            tabGridSearchInput.setHintTextColor(isLight ? 0xFF94A3B8 : 0x88A2A9A9);
-        }
-        if (tabGridSearchIcon != null) {
-            tabGridSearchIcon.setColorFilter(isLight ? 0xFF64748B : 0x88A2A9A9);
-        }
-        if (btnTabGridUndo != null) {
-            GradientDrawable uGd = new GradientDrawable();
-            uGd.setColor(isLight ? 0xFFE0F2FE : 0x3300E5FF);
-            uGd.setCornerRadius(dpToPx(14));
-            uGd.setStroke(dpToPx(1), isLight ? 0xFF0284C7 : 0xFF00E5FF);
-            btnTabGridUndo.setBackground(uGd);
-            btnTabGridUndo.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
-        }
-
-        // Inside Group Header Banner
-        if (tabGridGroupBanner != null) {
-            GradientDrawable gGd = new GradientDrawable();
-            gGd.setColor(isLight ? 0xFFFFFFFF : 0xE60F131D);
-            gGd.setCornerRadius(dpToPx(16));
-            gGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x26FFFFFF);
-            tabGridGroupBanner.setBackground(gGd);
-        }
-        if (tabGridGroupBannerTitle != null) {
-            tabGridGroupBannerTitle.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
-        }
-        if (tabGridGroupCountBadge != null) {
-            GradientDrawable bgGd = new GradientDrawable();
-            bgGd.setColor(isLight ? 0xFFF1F5F9 : 0x26FFFFFF);
-            bgGd.setCornerRadius(dpToPx(10));
-            tabGridGroupCountBadge.setBackground(bgGd);
-        }
-        if (btnTabGridGroupClose != null) {
-            btnTabGridGroupClose.setTextColor(isLight ? 0xFF64748B : 0xFFA2A9A9);
-        }
-        if (btnTabGridGroupEdit != null) {
-            GradientDrawable edGd = new GradientDrawable();
-            edGd.setColor(isLight ? 0xFFF1F5F9 : 0x26FFFFFF);
-            edGd.setCornerRadius(dpToPx(13));
-            edGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x22FFFFFF);
-            btnTabGridGroupEdit.setBackground(edGd);
-            btnTabGridGroupEdit.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
-        }
-        if (btnTabGridGroupUngroup != null) {
-            GradientDrawable ugGd = new GradientDrawable();
-            ugGd.setColor(isLight ? 0xFFF1F5F9 : 0x26FFFFFF);
-            ugGd.setCornerRadius(dpToPx(13));
-            ugGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x22FFFFFF);
-            btnTabGridGroupUngroup.setBackground(ugGd);
-            btnTabGridGroupUngroup.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
-        }
-        if (btnTabGridGroupDelete != null) {
-            GradientDrawable delGd = new GradientDrawable();
-            delGd.setColor(isLight ? 0x1AEF4444 : 0x22EF4444);
-            delGd.setCornerRadius(dpToPx(13));
-            delGd.setStroke(dpToPx(1), 0x44EF4444);
-            btnTabGridGroupDelete.setBackground(delGd);
-            btnTabGridGroupDelete.setTextColor(0xFFEF4444);
-        }
-
-        // Bottom Dock Capsule (Image 2)
-        if (tabGridBottomDock != null) {
-            GradientDrawable dockGd = new GradientDrawable();
-            dockGd.setColor(isLight ? 0xFFFFFFFF : 0xF0181B25);
-            dockGd.setCornerRadius(dpToPx(24));
-            dockGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            tabGridBottomDock.setBackground(dockGd);
-        }
-        if (btnTabDockMakeGroup != null) {
-            btnTabDockMakeGroup.setText("Group");
-            btnTabDockMakeGroup.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
-        }
-        if (btnTabDockSelect != null) {
-            btnTabDockSelect.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
-        }
-        if (tabGridDialContainer != null) {
-            GradientDrawable dialGd = new GradientDrawable();
-            dialGd.setShape(GradientDrawable.OVAL);
-            dialGd.setColor(isLight ? 0xF0FFFFFF : 0xD9161E31);
-            dialGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            tabGridDialContainer.setBackground(dialGd);
-        }
-        int neutralIconColor = isLight ? 0xFF64748B : 0xFFA2A9A9;
-        if (tabGridDialPlusIcon != null) {
-            tabGridDialPlusIcon.setColorFilter(neutralIconColor);
-        }
-        if (tabGridDialCloseIcon != null) {
-            tabGridDialCloseIcon.setColorFilter(neutralIconColor);
-        }
-        if (tabGridDockTabCount != null) {
-            tabGridDockTabCount.setTextColor(0xFF181B25);
-        }
-        if (btnTabDockNewTab != null) {
-            GradientDrawable newTabGd = new GradientDrawable();
-            newTabGd.setShape(GradientDrawable.OVAL);
-            newTabGd.setColor(isLight ? 0xFFFFFFFF : 0xF0181B25);
-            newTabGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            btnTabDockNewTab.setBackground(newTabGd);
-        }
-        if (tabDockNewTabIcon != null) {
-            tabDockNewTabIcon.setColorFilter(neutralIconColor);
-        }
-        if (btnTabDockClose != null) {
-            GradientDrawable closeGd = new GradientDrawable();
-            closeGd.setShape(GradientDrawable.OVAL);
-            closeGd.setColor(isLight ? 0xFFFFFFFF : 0xF0181B25);
-            closeGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
-            btnTabDockClose.setBackground(closeGd);
-        }
-        if (tabDockCloseIcon != null) {
-            tabDockCloseIcon.setColorFilter(neutralIconColor);
-        }
+        TabSwitcherChrome.applyControls(tabGridOverlay, browserChrome(), isDarkTheme);
+        updateTabGridFavoriteButton();
     }
 
     private void promptCreateTabGroup() {
@@ -3021,7 +2785,8 @@ public class MainActivity extends AppCompatActivity {
         TabItem activeTab = getTabById(activeTabId);
         boolean isFav = activeTab != null && activeTab.isFavorite;
         btnTabGridFavorite.setText(isFav ? "★" : "☆");
-        btnTabGridFavorite.setTextColor(isFav ? 0xFFFBBF24 : (isDarkTheme ? 0xFFA2A9A9 : 0xFF64748B));
+        btnTabGridFavorite.setTextColor(isFav ? browserChrome().accent : browserChrome().muted);
+        btnTabGridFavorite.setContentDescription(isFav ? "Remove tab from favorites" : "Favorite active tab");
         btnTabGridFavorite.setTextSize(TypedValue.COMPLEX_UNIT_SP, isFav ? 25 : 24);
     }
 
@@ -3047,6 +2812,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showTabGridFilterPopup(View anchor) {
+        BrowserChrome chrome = browserChrome();
         final String[] filterKeys = {"all", "groups", "single"};
         final String[] filterNames = {"All Tabs", "Tab Groups", "Single Tabs"};
 
@@ -3058,9 +2824,9 @@ public class MainActivity extends AppCompatActivity {
         root.setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8));
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(isDarkTheme ? 0xF0161E31 : 0xFFFFFFFF);
-        bg.setCornerRadius(dpToPx(16));
-        bg.setStroke(dpToPx(1.2f), isDarkTheme ? 0x2AFFFFFF : 0xFFCBD5E1);
+        bg.setColor(chrome.surface);
+        bg.setCornerRadius(dpToPx(22));
+        bg.setStroke(dpToPx(1.2f), chrome.outline);
         root.setBackground(bg);
 
         int totalWidthDp = 260;
@@ -3077,7 +2843,7 @@ public class MainActivity extends AppCompatActivity {
         col1Title.setText("FILTER");
         col1Title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         col1Title.setTypeface(null, android.graphics.Typeface.BOLD);
-        col1Title.setTextColor(isDarkTheme ? 0xFF94A3B8 : 0xFF64748B);
+        col1Title.setTextColor(chrome.muted);
         col1Title.setPadding(dpToPx(10), dpToPx(4), dpToPx(6), dpToPx(4));
         filterCol.addView(col1Title);
 
@@ -3092,9 +2858,9 @@ public class MainActivity extends AppCompatActivity {
             row.setPadding(dpToPx(10), dpToPx(7), dpToPx(10), dpToPx(7));
 
             GradientDrawable rowGd = new GradientDrawable();
-            rowGd.setCornerRadius(dpToPx(8));
+            rowGd.setCornerRadius(dpToPx(14));
             if (isSelected) {
-                rowGd.setColor(isDarkTheme ? 0x3300E5FF : 0xFFE0F2FE);
+                rowGd.setColor(chrome.raised);
             } else {
                 rowGd.setColor(Color.TRANSPARENT);
             }
@@ -3104,7 +2870,7 @@ public class MainActivity extends AppCompatActivity {
             nameTv.setText(name);
             nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             nameTv.setTypeface(null, isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            nameTv.setTextColor(isSelected ? (isDarkTheme ? 0xFF00E5FF : 0xFF0284C7) : (isDarkTheme ? 0xFFDFE2F0 : 0xFF334155));
+            nameTv.setTextColor(isSelected ? chrome.accent : chrome.text);
             LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nameTv.setLayoutParams(nLp);
             row.addView(nameTv);
@@ -3112,7 +2878,7 @@ public class MainActivity extends AppCompatActivity {
             if (isSelected) {
                 TextView checkTv = new TextView(this);
                 checkTv.setText("✓");
-                checkTv.setTextColor(isDarkTheme ? 0xFF00E5FF : 0xFF0284C7);
+                checkTv.setTextColor(chrome.accent);
                 checkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 checkTv.setTypeface(null, android.graphics.Typeface.BOLD);
                 row.addView(checkTv);
@@ -3133,7 +2899,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(dpToPx(1), ViewGroup.LayoutParams.MATCH_PARENT);
         divLp.setMargins(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4));
         divider.setLayoutParams(divLp);
-        divider.setBackgroundColor(isDarkTheme ? 0x22FFFFFF : 0xFFE2E8F0);
+        divider.setBackgroundColor(chrome.outline);
 
         // Column 2: View Style
         LinearLayout viewCol = new LinearLayout(this);
@@ -3145,7 +2911,7 @@ public class MainActivity extends AppCompatActivity {
         col2Title.setText("VIEW");
         col2Title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         col2Title.setTypeface(null, android.graphics.Typeface.BOLD);
-        col2Title.setTextColor(isDarkTheme ? 0xFF94A3B8 : 0xFF64748B);
+        col2Title.setTextColor(chrome.muted);
         col2Title.setPadding(dpToPx(10), dpToPx(4), dpToPx(6), dpToPx(4));
         viewCol.addView(col2Title);
 
@@ -3160,9 +2926,9 @@ public class MainActivity extends AppCompatActivity {
             row.setPadding(dpToPx(10), dpToPx(7), dpToPx(10), dpToPx(7));
 
             GradientDrawable rowGd = new GradientDrawable();
-            rowGd.setCornerRadius(dpToPx(8));
+            rowGd.setCornerRadius(dpToPx(14));
             if (isSelected) {
-                rowGd.setColor(isDarkTheme ? 0x3300E5FF : 0xFFE0F2FE);
+                rowGd.setColor(chrome.raised);
             } else {
                 rowGd.setColor(Color.TRANSPARENT);
             }
@@ -3172,7 +2938,7 @@ public class MainActivity extends AppCompatActivity {
             nameTv.setText(vName);
             nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             nameTv.setTypeface(null, isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            nameTv.setTextColor(isSelected ? (isDarkTheme ? 0xFF00E5FF : 0xFF0284C7) : (isDarkTheme ? 0xFFDFE2F0 : 0xFF334155));
+            nameTv.setTextColor(isSelected ? chrome.accent : chrome.text);
             LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nameTv.setLayoutParams(nLp);
             row.addView(nameTv);
@@ -3180,7 +2946,7 @@ public class MainActivity extends AppCompatActivity {
             if (isSelected) {
                 TextView checkTv = new TextView(this);
                 checkTv.setText("✓");
-                checkTv.setTextColor(isDarkTheme ? 0xFF00E5FF : 0xFF0284C7);
+                checkTv.setTextColor(chrome.accent);
                 checkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 checkTv.setTypeface(null, android.graphics.Typeface.BOLD);
                 row.addView(checkTv);
@@ -3217,7 +2983,6 @@ public class MainActivity extends AppCompatActivity {
         tabGridOverlay.setVisibility(View.VISIBLE);
         tabGridOverlay.bringToFront();
         if (floatingCaspianCard != null) floatingCaspianCard.setVisibility(View.GONE);
-        if (tabGridCountBadge != null) tabGridCountBadge.setText(String.valueOf(tabsList.size()));
         if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
         selectedGridTabIds.clear();
         isGridSelectionMode = false;
@@ -3236,7 +3001,6 @@ public class MainActivity extends AppCompatActivity {
         updateTabGridFavoriteButton();
         updateTabGridUndoButton();
         renderTabGridCards("");
-        updatePreviousTabButton();
         if (!motionEnabled()) {
             resetTabGridTransition();
             return;
@@ -3394,7 +3158,7 @@ public class MainActivity extends AppCompatActivity {
         if (tab == null) return false;
         if (query == null || query.trim().isEmpty()) return true;
         String q = query.trim().toLowerCase();
-        if (tab.title != null && tab.title.toLowerCase().contains(q)) return true;
+        if (tabSwitcherTitle(tab).toLowerCase(Locale.ROOT).contains(q)) return true;
         if (tab.nickname != null && tab.nickname.toLowerCase().contains(q)) return true;
         if (tab.url != null && tab.url.toLowerCase().contains(q)) return true;
         return false;
@@ -3429,7 +3193,6 @@ public class MainActivity extends AppCompatActivity {
         if (tabGridContentLayout == null) return;
         tabGridContentLayout.removeAllViews();
         if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
-        if (tabGridCountBadge != null) tabGridCountBadge.setText(String.valueOf(tabsList.size()));
 
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int totalHorizontalPaddingPx = dpToPx(14 * 2 + 6 * 4);
@@ -3450,8 +3213,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupBannerTitle != null) {
                         tabGridGroupBannerTitle.setText((activeGroup.icon != null ? activeGroup.icon + " " : "") + activeGroup.title);
                     }
-                    int gCol = 0xFF00E5FF;
-                    try { gCol = Color.parseColor(activeGroup.color != null ? activeGroup.color : "#00E5FF"); } catch (Exception ignored) {}
+                    int gCol = TabSwitcherChrome.groupColor(browserChrome(), activeGroup.color);
                     if (tabGridGroupColorDot != null) {
                         GradientDrawable dotGd = new GradientDrawable();
                         dotGd.setShape(GradientDrawable.OVAL);
@@ -3461,7 +3223,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupCountBadge != null) {
                         int count = activeGroup.tabIds.size();
                         tabGridGroupCountBadge.setText(count + (count == 1 ? " Tab" : " Tabs"));
-                        tabGridGroupCountBadge.setTextColor(gCol);
+                        tabGridGroupCountBadge.setTextColor(browserChrome().muted);
                     }
                     if (btnTabGridGroupClose != null) {
                         btnTabGridGroupClose.setOnClickListener(v -> {
@@ -3559,7 +3321,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView emptyView = new TextView(this);
                 boolean hasQuery = (filterQuery != null && !filterQuery.trim().isEmpty());
                 emptyView.setText(hasQuery ? "No tabs found matching \"" + filterQuery.trim() + "\"" : "No tabs in group");
-                emptyView.setTextColor(isDarkTheme ? 0xFF849396 : 0xFF64748B);
+                emptyView.setTextColor(browserChrome().muted);
                 emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 emptyView.setGravity(Gravity.CENTER);
                 emptyView.setPadding(0, dpToPx(60), 0, dpToPx(60));
@@ -3621,7 +3383,7 @@ public class MainActivity extends AppCompatActivity {
             TextView emptyView = new TextView(this);
             boolean hasQuery = (filterQuery != null && !filterQuery.trim().isEmpty());
             emptyView.setText(hasQuery ? "No tabs found matching \"" + filterQuery.trim() + "\"" : "No open tabs");
-            emptyView.setTextColor(isDarkTheme ? 0xFF849396 : 0xFF64748B);
+            emptyView.setTextColor(browserChrome().muted);
             emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             emptyView.setGravity(Gravity.CENTER);
             emptyView.setPadding(0, dpToPx(60), 0, dpToPx(60));
@@ -3735,8 +3497,8 @@ public class MainActivity extends AppCompatActivity {
             preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
             preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             GradientDrawable shape = new GradientDrawable();
-            shape.setColor(ContextCompat.getColor(this, R.color.caspian_surface_void));
-            shape.setCornerRadius(dpToPx(18));
+            shape.setColor(browserChrome().surface);
+            shape.setCornerRadius(dpToPx(26));
             preview.setBackground(shape);
             preview.setClipToOutline(true);
             preview.setElevation(tabGridOverlay.getElevation() + dpToPx(1));
@@ -3823,24 +3585,21 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
-    private void updatePreviousTabButton() {
-        View button = findViewById(R.id.btn_tab_dock_previous);
-        if (button != null) button.setVisibility(getPreviousTab() == null ? View.GONE : View.VISIBLE);
-    }
-
     private void renderTabRecentsCards(String filterQuery) {
         if (tabRecentsContainer == null) return;
         tabRecentsContainer.removeAllViews();
         if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
-        if (tabGridCountBadge != null) tabGridCountBadge.setText(String.valueOf(tabsList.size()));
 
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        int cardWidth = (int) (screenWidth * 0.76f);
-        int cardHeight = (int) (screenHeight * 0.60f);
+        int overlayWidth = tabGridOverlay.getWidth();
+        int overlayHeight = tabGridOverlay.getHeight();
+        if (overlayWidth <= 0) overlayWidth = getResources().getDisplayMetrics().widthPixels;
+        if (overlayHeight <= 0) overlayHeight = getResources().getDisplayMetrics().heightPixels;
+        int viewportWidth = Math.max(dpToPx(120), overlayWidth - dpToPx(28));
+        int cardWidth = Math.min(dpToPx(392), Math.round(viewportWidth * .82f));
+        int cardHeight = Math.min(Math.round(cardWidth * 1.69f), Math.max(dpToPx(128), overlayHeight - dpToPx(176)));
 
-        int sidePadding = Math.max(dpToPx(16), (screenWidth - cardWidth) / 2);
-        tabRecentsContainer.setPadding(sidePadding, 0, sidePadding, dpToPx(90));
+        int sidePadding = Math.max(0, (viewportWidth - cardWidth) / 2 - dpToPx(10));
+        tabRecentsContainer.setPadding(sidePadding, 0, sidePadding, dpToPx(76));
 
         View activeCardView = null;
         View targetFocusCard = null;
@@ -3860,8 +3619,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupBannerTitle != null) {
                         tabGridGroupBannerTitle.setText((activeGroup.icon != null ? activeGroup.icon + " " : "") + activeGroup.title);
                     }
-                    int gCol = 0xFF00E5FF;
-                    try { gCol = Color.parseColor(activeGroup.color != null ? activeGroup.color : "#00E5FF"); } catch (Exception ignored) {}
+                    int gCol = TabSwitcherChrome.groupColor(browserChrome(), activeGroup.color);
                     if (tabGridGroupColorDot != null) {
                         GradientDrawable dotGd = new GradientDrawable();
                         dotGd.setShape(GradientDrawable.OVAL);
@@ -3871,7 +3629,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupCountBadge != null) {
                         int count = activeGroup.tabIds.size();
                         tabGridGroupCountBadge.setText(count + (count == 1 ? " Tab" : " Tabs"));
-                        tabGridGroupCountBadge.setTextColor(gCol);
+                        tabGridGroupCountBadge.setTextColor(browserChrome().muted);
                     }
                     if (btnTabGridGroupClose != null) {
                         btnTabGridGroupClose.setOnClickListener(v -> {
@@ -3933,7 +3691,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView emptyView = new TextView(this);
                 boolean hasQuery = (filterQuery != null && !filterQuery.trim().isEmpty());
                 emptyView.setText(hasQuery ? "No tabs found matching \"" + filterQuery.trim() + "\"" : "No tabs in group");
-                emptyView.setTextColor(isDarkTheme ? 0xFF849396 : 0xFF64748B);
+                emptyView.setTextColor(browserChrome().muted);
                 emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 emptyView.setGravity(Gravity.CENTER);
                 emptyView.setPadding(dpToPx(60), dpToPx(60), dpToPx(60), dpToPx(60));
@@ -3989,7 +3747,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView emptyView = new TextView(this);
                 boolean hasQuery = (filterQuery != null && !filterQuery.trim().isEmpty());
                 emptyView.setText(hasQuery ? "No tabs found matching \"" + filterQuery.trim() + "\"" : "No open tabs");
-                emptyView.setTextColor(isDarkTheme ? 0xFF849396 : 0xFF64748B);
+                emptyView.setTextColor(browserChrome().muted);
                 emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 emptyView.setGravity(Gravity.CENTER);
                 emptyView.setPadding(dpToPx(60), dpToPx(60), dpToPx(60), dpToPx(60));
@@ -4003,47 +3761,49 @@ public class MainActivity extends AppCompatActivity {
         if (tabRecentsScroll != null && cardToCenter != null) {
             final View targetCard = cardToCenter;
             tabRecentsScroll.post(() -> {
-                int targetX = targetCard.getLeft() - (screenWidth - cardWidth) / 2;
-                tabRecentsScroll.animateScrollTo(Math.max(0, targetX));
+                if (targetCard.getParent() != tabRecentsContainer) return;
+                int targetX = Math.max(0, targetCard.getLeft() + (targetCard.getWidth() - tabRecentsScroll.getWidth()) / 2);
+                if (motionEnabled()) tabRecentsScroll.animateScrollTo(targetX);
+                else tabRecentsScroll.scrollTo(targetX, 0);
             });
         }
 
         setupRecentsScrollSnapping();
     }
 
+    private boolean isNewTabPage(TabItem tab) {
+        return com.caspian.betac.security.OriginVerifier.LAUNCH_HUB_URL.equals(tab.url)
+                || "caspian://hub".equals(tab.url)
+                || "caspian://newtab".equals(tab.url)
+                || "file:///android_asset/incognito_hub.html".equals(tab.url);
+    }
+
+    private String tabSwitcherTitle(TabItem tab) {
+        if (isNewTabPage(tab)) return "New Tab";
+        return tab.title == null || tab.title.isEmpty() ? "Untitled tab" : tab.title;
+    }
+
+    private String tabSwitcherAddress(TabItem tab) {
+        return isNewTabPage(tab) ? "" : cleanDisplayUrl(tab.url == null ? "" : tab.url);
+    }
+
     private View createRecentsTabCard(TabItem tab, int cardWidth, int cardHeight, String filterQuery) {
-        String title = tab.title != null ? tab.title : "New Tab";
+        String title = tabSwitcherTitle(tab);
         String url = tab.url != null ? tab.url : "";
         boolean isActive = (tab.id == activeTabId);
         boolean isSelected = selectedGridTabIds.contains(tab.id);
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
 
         FrameLayout card = new FrameLayout(this);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
         cardLp.setMargins(dpToPx(10), 0, dpToPx(10), 0);
         card.setLayoutParams(cardLp);
 
-        GradientDrawable cardBg = new GradientDrawable();
-        if (FEATURE_LIQUID_ISLAND_V2) {
-            cardBg.setColor(isLight ? 0xF5FFFFFF : 0xE6141926);
-        } else {
-            cardBg.setColor(isLight ? 0xFFFFFFFF : 0xFF141926);
-        }
-        cardBg.setCornerRadius(dpToPx(24));
-        card.setBackground(cardBg);
-        card.setElevation(isActive ? dpToPx(14) : dpToPx(6));
+        card.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, 0, 26));
+        card.setElevation(dpToPx(isActive ? 8 : 3));
         card.setClipToOutline(true);
-
-        GradientDrawable borderOverlay = new GradientDrawable();
-        borderOverlay.setCornerRadius(dpToPx(24));
-        borderOverlay.setColor(Color.TRANSPARENT);
-        if (isSelected) {
-            borderOverlay.setStroke(dpToPx(4), isLight ? 0xFFD97706 : 0xFFFFCC00);
-        } else if (isActive) {
-            borderOverlay.setStroke(dpToPx(2.5f), isLight ? 0xFF0284C7 : (FEATURE_LIQUID_ISLAND_V2 ? 0xFF22D3EE : 0xFF00E5FF));
-        } else {
-            borderOverlay.setStroke(dpToPx(1.2f), isLight ? 0x1A0F172A : 0x2AFFFFFF);
-        }
+        GradientDrawable borderOverlay = FloatingBrowserWindow.shape(this, Color.TRANSPARENT, 0, 26);
+        TabSwitcherChrome.styleFrame(this, chrome, borderOverlay, isActive, isSelected);
         card.setForeground(borderOverlay);
 
         LinearLayout placeholder = new LinearLayout(this);
@@ -4059,8 +3819,8 @@ public class MainActivity extends AppCompatActivity {
         placeholder.addView(bigIcon);
 
         TextView hostView = new TextView(this);
-        hostView.setText(cleanDisplayUrl(url));
-        hostView.setTextColor(isLight ? 0xFF334155 : 0xFFCBD5E1);
+        hostView.setText(isNewTabPage(tab) ? "New Tab" : tabSwitcherAddress(tab));
+        hostView.setTextColor(chrome.muted);
         hostView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hostView.setTypeface(null, android.graphics.Typeface.BOLD);
         hostView.setSingleLine(true);
@@ -4068,15 +3828,22 @@ public class MainActivity extends AppCompatActivity {
         hostView.setPadding(0, dpToPx(10), 0, 0);
         placeholder.addView(hostView);
 
-        card.addView(placeholder);
-        addTabSnapshot(card, tab);
+        FrameLayout preview = new FrameLayout(this);
+        FrameLayout.LayoutParams previewParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        previewParams.setMargins(dpToPx(8), dpToPx(56), dpToPx(8), dpToPx(8));
+        preview.setBackground(FloatingBrowserWindow.shape(this, chrome.background, 0, 20));
+        preview.setClipToOutline(true);
+        preview.addView(placeholder);
+        addTabSnapshot(preview, tab);
+        card.addView(preview, previewParams);
 
-        // Vivid Yellow selection highlight tint & checkmark badge
+        // Selection tint and checkmark
         if (isSelected) {
-            View goldTint = new View(this);
-            goldTint.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            goldTint.setBackgroundColor(0x22FFCC00);
-            card.addView(goldTint);
+            View selectionTint = new View(this);
+            selectionTint.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            selectionTint.setBackgroundColor(TabSwitcherChrome.selectionWash(chrome));
+            card.addView(selectionTint);
 
             FrameLayout selBadge = new FrameLayout(this);
             FrameLayout.LayoutParams sbLp = new FrameLayout.LayoutParams(dpToPx(28), dpToPx(28));
@@ -4085,7 +3852,7 @@ public class MainActivity extends AppCompatActivity {
             selBadge.setLayoutParams(sbLp);
             GradientDrawable selBg = new GradientDrawable();
             selBg.setShape(GradientDrawable.OVAL);
-            selBg.setColor(0xFFFFCC00);
+            selBg.setColor(chrome.tint);
             selBadge.setBackground(selBg);
             selBadge.setElevation(dpToPx(8));
 
@@ -4093,7 +3860,7 @@ public class MainActivity extends AppCompatActivity {
             checkTv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             checkTv.setGravity(Gravity.CENTER);
             checkTv.setText("✓");
-            checkTv.setTextColor(0xFF0F172A);
+            checkTv.setTextColor(chrome.onTint);
             checkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             checkTv.setTypeface(null, android.graphics.Typeface.BOLD);
             selBadge.addView(checkTv);
@@ -4103,15 +3870,8 @@ public class MainActivity extends AppCompatActivity {
         // Top Floating Header Capsule
         FrameLayout headerPill = new FrameLayout(this);
         FrameLayout.LayoutParams hpLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
-        hpLp.setMargins(dpToPx(10), dpToPx(10), dpToPx(10), 0);
+        hpLp.setMargins(dpToPx(8), dpToPx(5), dpToPx(8), 0);
         headerPill.setLayoutParams(hpLp);
-
-        GradientDrawable hpGd = new GradientDrawable();
-        hpGd.setColor(isLight ? 0xF5FFFFFF : 0xE60F131D);
-        hpGd.setCornerRadius(dpToPx(24));
-        hpGd.setStroke(dpToPx(1), isLight ? 0x1A0F172A : 0x2EFFFFFF);
-        headerPill.setBackground(hpGd);
-        headerPill.setElevation(dpToPx(6));
 
         LinearLayout headerRow = new LinearLayout(this);
         headerRow.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -4123,8 +3883,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout iconChip = new FrameLayout(this);
         iconChip.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(28), dpToPx(28)));
         GradientDrawable iconChipGd = new GradientDrawable();
-        iconChipGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF1C1F29);
-        iconChipGd.setCornerRadius(dpToPx(8));
+        iconChipGd.setColor(chrome.raised);
+        iconChipGd.setCornerRadius(dpToPx(12));
         iconChip.setBackground(iconChipGd);
 
         Bitmap favBmp = getTabFaviconBitmap(tab);
@@ -4163,18 +3923,18 @@ public class MainActivity extends AppCompatActivity {
         String titleText = hasNickname ? tab.nickname.trim() : title;
         if (tab.isFavorite) titleText = "⭐ " + titleText;
         titleTv.setText(titleText);
-        titleTv.setTextColor(hasNickname ? (isLight ? 0xFF059669 : 0xFF10B981) : (isLight ? 0xFF0F172A : 0xFFDFE2F0));
+        titleTv.setTextColor(chrome.text);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titlesLayout.addView(titleTv);
 
-        String displayDomain = cleanDisplayUrl(url);
+        String displayDomain = tabSwitcherAddress(tab);
         if (!displayDomain.isEmpty()) {
             TextView domainTv = new TextView(this);
             domainTv.setText(displayDomain);
-            domainTv.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
+            domainTv.setTextColor(chrome.accent);
             domainTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             domainTv.setSingleLine(true);
             domainTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -4188,9 +3948,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Close button (circle) with Neighbor Tab Focus
         FrameLayout closeCircle = new FrameLayout(this);
-        closeCircle.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(26), dpToPx(26)));
+        closeCircle.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(36), dpToPx(36)));
         GradientDrawable closeGd = new GradientDrawable();
-        closeGd.setColor(isLight ? 0xFFE2E8F0 : 0xFF222838);
+        closeGd.setColor(chrome.raised);
         closeGd.setShape(GradientDrawable.OVAL);
         closeCircle.setBackground(closeGd);
 
@@ -4198,8 +3958,9 @@ public class MainActivity extends AppCompatActivity {
         closeBtn.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         closeBtn.setBackgroundResource(android.R.color.transparent);
         closeBtn.setImageResource(R.drawable.ic_pod_close);
-        closeBtn.setColorFilter(isLight ? 0xFF64748B : 0xFFBAC9CC);
-        closeBtn.setPadding(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
+        closeBtn.setColorFilter(chrome.muted);
+        closeBtn.setPadding(dpToPx(9), dpToPx(9), dpToPx(9), dpToPx(9));
+        closeBtn.setContentDescription("Close tab");
         closeBtn.setOnClickListener(v -> {
             playUiFeedbackSound("tap");
             int screenH = getResources().getDisplayMetrics().heightPixels;
@@ -4264,14 +4025,14 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
 
             caskBadge.setText(cIcon + "  " + (tab.caskName != null ? tab.caskName : "Cask"));
-            caskBadge.setTextColor(isLight ? 0xFF1E293B : 0xFFE2E8F0);
+            caskBadge.setTextColor(chrome.text);
             caskBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             caskBadge.setTypeface(null, android.graphics.Typeface.BOLD);
             caskBadge.setPadding(dpToPx(10), dpToPx(5), dpToPx(10), dpToPx(5));
             GradientDrawable caskGd = new GradientDrawable();
-            caskGd.setColor(isLight ? 0xF0FFFFFF : 0xE6101624);
+            caskGd.setColor(chrome.surface);
             caskGd.setCornerRadius(dpToPx(12));
-            caskGd.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
+            caskGd.setStroke(dpToPx(1.2f), chrome.outline);
             if (tab.caskColor != null && !tab.caskColor.isEmpty()) {
                 try { caskGd.setStroke(dpToPx(1.5f), Color.parseColor(tab.caskColor)); } catch (Exception ignored) {}
             }
@@ -4437,7 +4198,7 @@ public class MainActivity extends AppCompatActivity {
                         if (src.id != tab.id) {
                             card.animate().scaleX(1.04f).scaleY(1.04f).setDuration(140).start();
                             if (card.getForeground() instanceof GradientDrawable) {
-                                ((GradientDrawable) card.getForeground()).setStroke(dpToPx(3.5f), 0xFF00E5FF);
+                                ((GradientDrawable) card.getForeground()).setStroke(dpToPx(2), chrome.accent);
                             }
                         }
                     }
@@ -4448,11 +4209,11 @@ public class MainActivity extends AppCompatActivity {
                     if (card.getForeground() instanceof GradientDrawable) {
                         GradientDrawable gd = (GradientDrawable) card.getForeground();
                         if (selectedGridTabIds.contains(tab.id)) {
-                            gd.setStroke(dpToPx(4), 0xFFFFCC00);
+                            gd.setStroke(dpToPx(2), chrome.tint);
                         } else if (tab.id == activeTabId) {
-                            gd.setStroke(dpToPx(2.5f), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                            gd.setStroke(dpToPx(2.5f), chrome.accent);
                         } else {
-                            gd.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+                            gd.setStroke(dpToPx(1.2f), chrome.outline);
                         }
                     }
                     return true;
@@ -4488,39 +4249,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private View createRecentsGroupCard(TabGroup group, int cardWidth, int cardHeight, String filterQuery) {
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
         boolean isGroupSelected = !group.tabIds.isEmpty() && selectedGridTabIds.containsAll(group.tabIds);
         FrameLayout card = new FrameLayout(this);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
         cardLp.setMargins(dpToPx(10), 0, dpToPx(10), 0);
         card.setLayoutParams(cardLp);
 
-        int parsedCol = 0xFF00E5FF;
-        try { parsedCol = Color.parseColor(group.color != null ? group.color : "#00E5FF"); } catch (Exception ignored) {}
-        final int gCol = parsedCol;
-        int r = Color.red(gCol), g = Color.green(gCol), b = Color.blue(gCol);
-
-        // Faded / frosted translucent glass background with group color tint
-        int fadedBg = isLight 
-            ? Color.argb(225, (int) (r * 0.08f + 246 * 0.92f), (int) (g * 0.08f + 248 * 0.92f), (int) (b * 0.08f + 252 * 0.92f))
-            : Color.argb(230, (int) (r * 0.12f + 14 * 0.88f), (int) (g * 0.12f + 18 * 0.88f), (int) (b * 0.12f + 28 * 0.88f));
-
+        int groupColor = TabSwitcherChrome.groupColor(chrome, group.color);
+        int fadedBg = androidx.core.graphics.ColorUtils.blendARGB(chrome.surface, groupColor, .10f);
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(fadedBg);
-        cardBg.setCornerRadius(dpToPx(24));
-        cardBg.setStroke(dpToPx(2.5f), gCol);
+        cardBg.setCornerRadius(dpToPx(26));
+        cardBg.setStroke(dpToPx(1), groupColor);
         card.setBackground(cardBg);
         card.setElevation(dpToPx(8));
         card.setClipToOutline(true);
 
         // High-visibility foreground border overlay (4dp yellow border when selected)
         GradientDrawable borderOverlay = new GradientDrawable();
-        borderOverlay.setCornerRadius(dpToPx(24));
+        borderOverlay.setCornerRadius(dpToPx(26));
         if (isGroupSelected) {
-            borderOverlay.setStroke(dpToPx(4), 0xFFFFCC00);
-            borderOverlay.setColor(0x22FFCC00);
+            borderOverlay.setStroke(dpToPx(2), chrome.tint);
+            borderOverlay.setColor(TabSwitcherChrome.selectionWash(chrome));
         } else {
-            borderOverlay.setStroke(dpToPx(2.5f), gCol);
+            borderOverlay.setStroke(dpToPx(2.5f), groupColor);
             borderOverlay.setColor(0x00000000);
         }
         card.setForeground(borderOverlay);
@@ -4546,14 +4299,14 @@ public class MainActivity extends AppCompatActivity {
         if (groupTabs.isEmpty()) {
             TextView emptyTv = new TextView(this);
             emptyTv.setText("No tabs in group");
-            emptyTv.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+            emptyTv.setTextColor(chrome.muted);
             emptyTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             emptyTv.setGravity(Gravity.CENTER);
             bodyContainer.addView(emptyTv);
         } else if (groupTabs.size() == 1) {
             // 1 full preview tile
             TabItem t = groupTabs.get(0);
-            bodyContainer.addView(createMiniGroupTabTile(t, availW, availH, isLight, false, 0));
+            bodyContainer.addView(createMiniGroupTabTile(t, availW, availH, false, 0));
         } else if (groupTabs.size() == 2) {
             // 2 side-by-side preview tiles
             int tileW = (availW - dpToPx(8)) / 2;
@@ -4561,8 +4314,8 @@ public class MainActivity extends AppCompatActivity {
             twoRow.setOrientation(LinearLayout.HORIZONTAL);
             twoRow.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-            View t1 = createMiniGroupTabTile(groupTabs.get(0), tileW, availH, isLight, false, 0);
-            View t2 = createMiniGroupTabTile(groupTabs.get(1), tileW, availH, isLight, false, 0);
+            View t1 = createMiniGroupTabTile(groupTabs.get(0), tileW, availH, false, 0);
+            View t2 = createMiniGroupTabTile(groupTabs.get(1), tileW, availH, false, 0);
             LinearLayout.LayoutParams t2Lp = new LinearLayout.LayoutParams(tileW, availH);
             t2Lp.setMarginStart(dpToPx(8));
             t2.setLayoutParams(t2Lp);
@@ -4584,7 +4337,7 @@ public class MainActivity extends AppCompatActivity {
                 TabItem t = groupTabs.get(i);
                 boolean showOverflow = (i == 3 && groupTabs.size() > 4);
                 int overflowCount = groupTabs.size() - 3;
-                View tile = createMiniGroupTabTile(t, tileW, tileH, isLight, showOverflow, overflowCount);
+                View tile = createMiniGroupTabTile(t, tileW, tileH, showOverflow, overflowCount);
 
                 GridLayout.LayoutParams gLp = new GridLayout.LayoutParams();
                 gLp.width = tileW;
@@ -4604,9 +4357,9 @@ public class MainActivity extends AppCompatActivity {
         headerPill.setLayoutParams(hpLp);
 
         GradientDrawable hpGd = new GradientDrawable();
-        hpGd.setColor(isLight ? 0xF0FFFFFF : 0xE60D111A);
+        hpGd.setColor(chrome.surface);
         hpGd.setCornerRadius(dpToPx(23));
-        hpGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2EFFFFFF);
+        hpGd.setStroke(dpToPx(1), chrome.outline);
         headerPill.setBackground(hpGd);
         headerPill.setElevation(dpToPx(6));
 
@@ -4628,7 +4381,7 @@ public class MainActivity extends AppCompatActivity {
         tLp.setMarginEnd(dpToPx(8));
         titleTv.setLayoutParams(tLp);
         titleTv.setText(group.title != null ? group.title : "Tab Group");
-        titleTv.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+        titleTv.setTextColor(chrome.text);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
         titleTv.setSingleLine(true);
@@ -4638,14 +4391,14 @@ public class MainActivity extends AppCompatActivity {
         TextView badgeTv = new TextView(this);
         int count = group.tabIds.size();
         badgeTv.setText(count + (count == 1 ? " Tab" : " Tabs"));
-        badgeTv.setTextColor(gCol);
+        badgeTv.setTextColor(chrome.accent);
         badgeTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         badgeTv.setTypeface(null, android.graphics.Typeface.BOLD);
         badgeTv.setPadding(dpToPx(8), dpToPx(3), dpToPx(8), dpToPx(3));
         GradientDrawable bGd = new GradientDrawable();
-        bGd.setColor(isLight ? 0x2200E5FF : 0x2A00E5FF);
-        bGd.setCornerRadius(dpToPx(8));
-        bGd.setStroke(dpToPx(1), gCol);
+        bGd.setColor(chrome.raised);
+        bGd.setCornerRadius(dpToPx(12));
+        bGd.setStroke(dpToPx(1), groupColor);
         badgeTv.setBackground(bGd);
         headerRow.addView(badgeTv);
 
@@ -4660,16 +4413,16 @@ public class MainActivity extends AppCompatActivity {
         bottomPill.setLayoutParams(bpLp);
 
         GradientDrawable bpGd = new GradientDrawable();
-        bpGd.setColor(isLight ? 0xF0FFFFFF : 0xE60F131D);
+        bpGd.setColor(chrome.surface);
         bpGd.setCornerRadius(dpToPx(17));
-        bpGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x33FFFFFF);
+        bpGd.setStroke(dpToPx(1), chrome.outline);
         bottomPill.setBackground(bpGd);
         bottomPill.setElevation(dpToPx(4));
 
         TextView bottomPrompt = new TextView(this);
         bottomPrompt.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         bottomPrompt.setText("Tab group · " + count + " tabs");
-        bottomPrompt.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
+        bottomPrompt.setTextColor(chrome.text);
         bottomPrompt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         bottomPrompt.setTypeface(null, android.graphics.Typeface.BOLD);
         bottomPrompt.setPadding(dpToPx(14), 0, dpToPx(14), 0);
@@ -4684,14 +4437,14 @@ public class MainActivity extends AppCompatActivity {
             checkCircle.setLayoutParams(chkLp);
             GradientDrawable chkGd = new GradientDrawable();
             chkGd.setShape(GradientDrawable.OVAL);
-            chkGd.setColor(0xFFFFCC00);
+            chkGd.setColor(chrome.tint);
             checkCircle.setBackground(chkGd);
             checkCircle.setElevation(dpToPx(8));
 
             TextView chkTv = new TextView(this);
             chkTv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             chkTv.setText("✓");
-            chkTv.setTextColor(0xFF000000);
+            chkTv.setTextColor(chrome.onTint);
             chkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             chkTv.setTypeface(null, android.graphics.Typeface.BOLD);
             chkTv.setGravity(Gravity.CENTER);
@@ -4726,7 +4479,7 @@ public class MainActivity extends AppCompatActivity {
                     if (event.getLocalState() instanceof TabItem) {
                         card.animate().scaleX(1.05f).scaleY(1.05f).setDuration(140).start();
                         if (card.getForeground() instanceof GradientDrawable) {
-                            ((GradientDrawable) card.getForeground()).setStroke(dpToPx(4), 0xFFFFCC00);
+                            ((GradientDrawable) card.getForeground()).setStroke(dpToPx(2), chrome.tint);
                         }
                     }
                     return true;
@@ -4736,9 +4489,9 @@ public class MainActivity extends AppCompatActivity {
                     if (card.getForeground() instanceof GradientDrawable) {
                         GradientDrawable gd = (GradientDrawable) card.getForeground();
                         if (isGroupSelected) {
-                            gd.setStroke(dpToPx(4), 0xFFFFCC00);
+                            gd.setStroke(dpToPx(2), chrome.tint);
                         } else {
-                            gd.setStroke(dpToPx(2.5f), gCol);
+                            gd.setStroke(dpToPx(2.5f), groupColor);
                         }
                     }
                     return true;
@@ -4762,14 +4515,15 @@ public class MainActivity extends AppCompatActivity {
         return card;
     }
 
-    private View createMiniGroupTabTile(TabItem tab, int width, int height, boolean isLight, boolean showOverflow, int overflowCount) {
+    private View createMiniGroupTabTile(TabItem tab, int width, int height, boolean showOverflow, int overflowCount) {
+        BrowserChrome chrome = browserChrome();
         FrameLayout tile = new FrameLayout(this);
         tile.setLayoutParams(new FrameLayout.LayoutParams(width, height));
 
         GradientDrawable tileGd = new GradientDrawable();
-        tileGd.setColor(isLight ? 0xFFFFFFFF : 0xFF141A28);
+        tileGd.setColor(chrome.surface);
         tileGd.setCornerRadius(dpToPx(12));
-        tileGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+        tileGd.setStroke(dpToPx(1), chrome.outline);
         tile.setBackground(tileGd);
         tile.setClipToOutline(true);
 
@@ -4792,7 +4546,7 @@ public class MainActivity extends AppCompatActivity {
             chipLp.gravity = Gravity.BOTTOM;
             chip.setLayoutParams(chipLp);
             GradientDrawable cGd = new GradientDrawable();
-            cGd.setColor(isLight ? 0xEEFFFFFF : 0xE60D111A);
+            cGd.setColor(chrome.surface);
             chip.setBackground(cGd);
 
             LinearLayout chipRow = new LinearLayout(this);
@@ -4815,7 +4569,7 @@ public class MainActivity extends AppCompatActivity {
             tvLp.setMarginStart(dpToPx(4));
             tv.setLayoutParams(tvLp);
             tv.setText(tab.title != null ? tab.title : "Tab");
-            tv.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+            tv.setTextColor(chrome.text);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
             tv.setSingleLine(true);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -4844,7 +4598,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private View createRecentsSplitCard(TabItem leftTab, TabItem rightTab, int cardWidth, int cardHeight, String filterQuery) {
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
         boolean isActive = (leftTab.id == activeTabId || rightTab.id == activeTabId);
         boolean isSplitSelected = selectedGridTabIds.contains(leftTab.id) || selectedGridTabIds.contains(rightTab.id);
         FrameLayout card = new FrameLayout(this);
@@ -4853,24 +4607,24 @@ public class MainActivity extends AppCompatActivity {
         card.setLayoutParams(cardLp);
 
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(isLight ? 0xFFFFFFFF : 0xFF141926);
-        cardBg.setCornerRadius(dpToPx(24));
-        cardBg.setStroke(dpToPx(isActive ? 2.5f : 1.2f), isActive ? (isLight ? 0xFF0284C7 : 0xFF00E5FF) : (isLight ? 0xFFCBD5E1 : 0x2AFFFFFF));
+        cardBg.setColor(chrome.surface);
+        cardBg.setCornerRadius(dpToPx(26));
+        cardBg.setStroke(dpToPx(isActive ? 2.5f : 1.2f), isActive ? (chrome.accent) : (chrome.outline));
         card.setBackground(cardBg);
         card.setElevation(isActive ? dpToPx(14) : dpToPx(6));
         card.setClipToOutline(true);
 
         // High-visibility foreground border overlay (4dp yellow border when selected)
         GradientDrawable borderOverlay = new GradientDrawable();
-        borderOverlay.setCornerRadius(dpToPx(24));
+        borderOverlay.setCornerRadius(dpToPx(26));
         if (isSplitSelected) {
-            borderOverlay.setStroke(dpToPx(4), 0xFFFFCC00);
-            borderOverlay.setColor(0x22FFCC00);
+            borderOverlay.setStroke(dpToPx(2), chrome.tint);
+            borderOverlay.setColor(TabSwitcherChrome.selectionWash(chrome));
         } else if (isActive) {
-            borderOverlay.setStroke(dpToPx(2.5f), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+            borderOverlay.setStroke(dpToPx(2.5f), chrome.accent);
             borderOverlay.setColor(0x00000000);
         } else {
-            borderOverlay.setStroke(dpToPx(1.2f), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+            borderOverlay.setStroke(dpToPx(1.2f), chrome.outline);
             borderOverlay.setColor(0x00000000);
         }
         card.setForeground(borderOverlay);
@@ -4882,19 +4636,19 @@ public class MainActivity extends AppCompatActivity {
         ImageView leftImg = new ImageView(this);
         leftImg.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         leftImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        leftImg.setBackgroundColor(isLight ? 0xFFF1F5F9 : 0xFF0F131D);
+        leftImg.setBackgroundColor(chrome.background);
         bindTabSnapshot(leftTab, leftImg);
         halves.addView(leftImg);
 
         View splitLine = new View(this);
         splitLine.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(2), ViewGroup.LayoutParams.MATCH_PARENT));
-        splitLine.setBackgroundColor(isLight ? 0xFFCBD5E1 : 0x44FFFFFF);
+        splitLine.setBackgroundColor(chrome.outline);
         halves.addView(splitLine);
 
         ImageView rightImg = new ImageView(this);
         rightImg.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         rightImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        rightImg.setBackgroundColor(isLight ? 0xFFF8FAFC : 0xFF161E31);
+        rightImg.setBackgroundColor(chrome.background);
         bindTabSnapshot(rightTab, rightImg);
         halves.addView(rightImg);
 
@@ -4906,9 +4660,9 @@ public class MainActivity extends AppCompatActivity {
         hpLp.setMargins(dpToPx(10), dpToPx(8), dpToPx(10), 0);
         headerPill.setLayoutParams(hpLp);
         GradientDrawable hpGd = new GradientDrawable();
-        hpGd.setColor(isLight ? 0xF0FFFFFF : 0xE60F131D);
+        hpGd.setColor(chrome.surface);
         hpGd.setCornerRadius(dpToPx(23));
-        hpGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2EFFFFFF);
+        hpGd.setStroke(dpToPx(1), chrome.outline);
         headerPill.setBackground(hpGd);
         headerPill.setElevation(dpToPx(6));
 
@@ -4927,8 +4681,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout leftFavFrame = new FrameLayout(this);
         leftFavFrame.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)));
         GradientDrawable lFavGd = new GradientDrawable();
-        lFavGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF1C1F29);
-        lFavGd.setCornerRadius(dpToPx(6));
+        lFavGd.setColor(chrome.raised);
+        lFavGd.setCornerRadius(dpToPx(10));
         leftFavFrame.setBackground(lFavGd);
 
         Bitmap leftFavBmp = getTabFaviconBitmap(leftTab);
@@ -4954,7 +4708,7 @@ public class MainActivity extends AppCompatActivity {
         ltLp.setMarginStart(dpToPx(5));
         leftTitleTv.setLayoutParams(ltLp);
         leftTitleTv.setText(leftTab.title != null ? leftTab.title : "Tab");
-        leftTitleTv.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+        leftTitleTv.setTextColor(chrome.text);
         leftTitleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         leftTitleTv.setTypeface(null, android.graphics.Typeface.BOLD);
         leftTitleTv.setSingleLine(true);
@@ -4971,7 +4725,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(dpToPx(1), dpToPx(16));
         sepLp.setMargins(dpToPx(6), 0, dpToPx(6), 0);
         sep.setLayoutParams(sepLp);
-        sep.setBackgroundColor(isLight ? 0xFFCBD5E1 : 0x44FFFFFF);
+        sep.setBackgroundColor(chrome.outline);
 
         // Right Tab Section (Favicon + Title)
         LinearLayout rightSec = new LinearLayout(this);
@@ -4982,8 +4736,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout rightFavFrame = new FrameLayout(this);
         rightFavFrame.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)));
         GradientDrawable rFavGd = new GradientDrawable();
-        rFavGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF1C1F29);
-        rFavGd.setCornerRadius(dpToPx(6));
+        rFavGd.setColor(chrome.raised);
+        rFavGd.setCornerRadius(dpToPx(10));
         rightFavFrame.setBackground(rFavGd);
 
         Bitmap rightFavBmp = getTabFaviconBitmap(rightTab);
@@ -5009,7 +4763,7 @@ public class MainActivity extends AppCompatActivity {
         rtLp.setMarginStart(dpToPx(5));
         rightTitleTv.setLayoutParams(rtLp);
         rightTitleTv.setText(rightTab.title != null ? rightTab.title : "Tab");
-        rightTitleTv.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+        rightTitleTv.setTextColor(chrome.text);
         rightTitleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         rightTitleTv.setTypeface(null, android.graphics.Typeface.BOLD);
         rightTitleTv.setSingleLine(true);
@@ -5027,7 +4781,7 @@ public class MainActivity extends AppCompatActivity {
         ccLp.setMarginStart(dpToPx(6));
         closeCircle.setLayoutParams(ccLp);
         GradientDrawable closeGd = new GradientDrawable();
-        closeGd.setColor(isLight ? 0xFFE2E8F0 : 0xFF222838);
+        closeGd.setColor(chrome.raised);
         closeGd.setShape(GradientDrawable.OVAL);
         closeCircle.setBackground(closeGd);
 
@@ -5075,7 +4829,7 @@ public class MainActivity extends AppCompatActivity {
         closeBtn.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         closeBtn.setBackgroundResource(android.R.color.transparent);
         closeBtn.setImageResource(R.drawable.ic_pod_close);
-        closeBtn.setColorFilter(isLight ? 0xFF64748B : 0xFFBAC9CC);
+        closeBtn.setColorFilter(chrome.muted);
         closeBtn.setPadding(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
         closeBtn.setOnClickListener(v -> {
             playUiFeedbackSound("tap");
@@ -5107,14 +4861,14 @@ public class MainActivity extends AppCompatActivity {
             checkCircle.setLayoutParams(chkLp);
             GradientDrawable chkGd = new GradientDrawable();
             chkGd.setShape(GradientDrawable.OVAL);
-            chkGd.setColor(0xFFFFCC00);
+            chkGd.setColor(chrome.tint);
             checkCircle.setBackground(chkGd);
             checkCircle.setElevation(dpToPx(8));
 
             TextView chkTv = new TextView(this);
             chkTv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             chkTv.setText("✓");
-            chkTv.setTextColor(0xFF000000);
+            chkTv.setTextColor(chrome.onTint);
             chkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             chkTv.setTypeface(null, android.graphics.Typeface.BOLD);
             chkTv.setGravity(Gravity.CENTER);
@@ -5598,7 +5352,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private View createEdgeTabGroupCard(TabGroup group, int cardWidth, String filterQuery) {
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
@@ -5608,26 +5362,10 @@ public class MainActivity extends AppCompatActivity {
         card.setLayoutParams(lp);
 
         GradientDrawable gd = new GradientDrawable();
-        String groupColorHex = group.color != null && !group.color.isEmpty() ? group.color : "#00E5FF";
-        int groupColor = Color.parseColor(groupColorHex);
-        int r = Color.red(groupColor);
-        int g = Color.green(groupColor);
-        int b = Color.blue(groupColor);
-
-        // Dull/dark tinted variant underneath the group tile & contents (Image 2 fix)
-        int darkGroupBg = Color.rgb(
-            (int) (r * 0.22f + 16 * 0.78f),
-            (int) (g * 0.22f + 20 * 0.78f),
-            (int) (b * 0.22f + 28 * 0.78f)
-        );
-        int lightGroupBg = Color.rgb(
-            (int) (r * 0.15f + 245 * 0.85f),
-            (int) (g * 0.15f + 245 * 0.85f),
-            (int) (b * 0.15f + 245 * 0.85f)
-        );
-        gd.setColor(isLight ? lightGroupBg : darkGroupBg);
-        gd.setCornerRadius(dpToPx(18));
-        gd.setStroke(dpToPx(2.5f), groupColor);
+        int groupColor = TabSwitcherChrome.groupColor(chrome, group.color);
+        gd.setColor(androidx.core.graphics.ColorUtils.blendARGB(chrome.surface, groupColor, .10f));
+        gd.setCornerRadius(dpToPx(22));
+        gd.setStroke(dpToPx(1), groupColor);
         card.setBackground(gd);
         card.setPadding(dpToPx(10), dpToPx(10), dpToPx(10), dpToPx(10));
 
@@ -5646,7 +5384,7 @@ public class MainActivity extends AppCompatActivity {
         titleLp.setMarginStart(dpToPx(6));
         titleView.setLayoutParams(titleLp);
         titleView.setText(group.title != null ? group.title : "Tab Group");
-        titleView.setTextColor(isLight ? 0xFF0F172A : 0xFFDFE2F0);
+        titleView.setTextColor(chrome.text);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
         titleView.setSingleLine(true);
@@ -5665,8 +5403,8 @@ public class MainActivity extends AppCompatActivity {
         countBadge.setTextColor(groupColor);
         countBadge.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
         GradientDrawable badgeGd = new GradientDrawable();
-        badgeGd.setColor(isLight ? 0xFFF1F5F9 : 0x3300E5FF);
-        badgeGd.setCornerRadius(dpToPx(8));
+        badgeGd.setColor(chrome.raised);
+        badgeGd.setCornerRadius(dpToPx(12));
         countBadge.setBackground(badgeGd);
         rightControls.addView(countBadge);
 
@@ -5681,7 +5419,7 @@ public class MainActivity extends AppCompatActivity {
         GradientDrawable dotGd = new GradientDrawable();
         dotGd.setShape(GradientDrawable.OVAL);
         dotGd.setColor(groupColor);
-        dotGd.setStroke(dpToPx(1.5f), isLight ? 0xFFCBD5E1 : 0xFFFFFFFF);
+        dotGd.setStroke(dpToPx(1.5f), chrome.outline);
         colorDot.setBackground(dotGd);
         colorPickerBtn.addView(colorDot);
         colorPickerBtn.setOnClickListener(v -> {
@@ -5699,7 +5437,7 @@ public class MainActivity extends AppCompatActivity {
         editIcon.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         editIcon.setGravity(Gravity.CENTER);
         editIcon.setText("⋮");
-        editIcon.setTextColor(isLight ? 0xFF64748B : 0xFFBAC9CC);
+        editIcon.setTextColor(chrome.muted);
         editIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         editIcon.setTypeface(null, android.graphics.Typeface.BOLD);
         editBtnFrame.addView(editIcon);
@@ -5736,10 +5474,8 @@ public class MainActivity extends AppCompatActivity {
             miniTile.setLayoutParams(tileLp);
 
             GradientDrawable tileGd = new GradientDrawable();
-            int darkTileBg = Color.rgb((int) (r * 0.14f + 10 * 0.86f), (int) (g * 0.14f + 14 * 0.86f), (int) (b * 0.14f + 20 * 0.86f));
-            int lightTileBg = Color.rgb((int) (r * 0.08f + 240 * 0.92f), (int) (g * 0.08f + 240 * 0.92f), (int) (b * 0.08f + 240 * 0.92f));
-            tileGd.setColor(isLight ? lightTileBg : darkTileBg);
-            tileGd.setCornerRadius(dpToPx(8));
+            tileGd.setColor(chrome.raised);
+            tileGd.setCornerRadius(dpToPx(12));
             miniTile.setBackground(tileGd);
             miniTile.setClipToOutline(true);
 
@@ -5780,10 +5516,8 @@ public class MainActivity extends AppCompatActivity {
             emptyTile.setLayoutParams(tileLp);
 
             GradientDrawable emptyGd = new GradientDrawable();
-            int darkEmptyBg = Color.rgb((int) (r * 0.14f + 10 * 0.86f), (int) (g * 0.14f + 14 * 0.86f), (int) (b * 0.14f + 20 * 0.86f));
-            int lightEmptyBg = Color.rgb((int) (r * 0.08f + 240 * 0.92f), (int) (g * 0.08f + 240 * 0.92f), (int) (b * 0.08f + 240 * 0.92f));
-            emptyGd.setColor(isLight ? lightEmptyBg : darkEmptyBg);
-            emptyGd.setCornerRadius(dpToPx(8));
+            emptyGd.setColor(chrome.background);
+            emptyGd.setCornerRadius(dpToPx(12));
             emptyTile.setBackground(emptyGd);
 
             miniGrid.addView(emptyTile);
@@ -5822,11 +5556,11 @@ public class MainActivity extends AppCompatActivity {
                     if (event.getLocalState() instanceof TabGroup) {
                         TabGroup srcG = (TabGroup) event.getLocalState();
                         if (!srcG.id.equals(group.id)) {
-                            gd.setStroke(dpToPx(3.5f), 0xFF00E5FF);
+                            gd.setStroke(dpToPx(2), chrome.accent);
                             v.animate().scaleX(1.05f).scaleY(1.05f).setDuration(120).start();
                         }
                     } else {
-                        gd.setStroke(dpToPx(3.5f), 0xFF00E5FF);
+                        gd.setStroke(dpToPx(2), chrome.accent);
                         v.animate().scaleX(1.05f).scaleY(1.05f).setDuration(120).start();
                     }
                     return true;
@@ -5881,7 +5615,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private View createSplitTabCard(TabItem leftTab, TabItem rightTab, int cardWidth, String filterQuery) {
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
         boolean isActive = (leftTab.id == activeTabId || rightTab.id == activeTabId ||
                             leftTab.id == secondarySplitTabId || rightTab.id == secondarySplitTabId);
         boolean isSelected = selectedGridTabIds.contains(leftTab.id) || selectedGridTabIds.contains(rightTab.id);
@@ -5895,14 +5629,14 @@ public class MainActivity extends AppCompatActivity {
         card.setLayoutParams(lp);
 
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(isLight ? 0xFFFFFFFF : 0xFF181B25);
-        gd.setCornerRadius(dpToPx(18));
+        gd.setColor(chrome.surface);
+        gd.setCornerRadius(dpToPx(22));
         if (isSelected) {
-            gd.setStroke(dpToPx(3), isLight ? 0xFFD97706 : 0xFFFFCC00);
+            gd.setStroke(dpToPx(3), chrome.tint);
         } else if (isActive) {
-            gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+            gd.setStroke(dpToPx(2), chrome.accent);
         } else {
-            gd.setStroke(dpToPx(1.5f), isLight ? 0xFFBAE6FD : 0x4400E5FF);
+            gd.setStroke(dpToPx(1.5f), chrome.outline);
         }
         card.setBackground(gd);
         card.setPadding(dpToPx(10), dpToPx(10), dpToPx(10), dpToPx(10));
@@ -5917,11 +5651,11 @@ public class MainActivity extends AppCompatActivity {
         splitBadge.setText("◫ Split");
         splitBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         splitBadge.setTypeface(null, android.graphics.Typeface.BOLD);
-        splitBadge.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
+        splitBadge.setTextColor(chrome.accent);
         splitBadge.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
         GradientDrawable sbGd = new GradientDrawable();
-        sbGd.setColor(isLight ? 0xFFE0F2FE : 0x3300E5FF);
-        sbGd.setCornerRadius(dpToPx(6));
+        sbGd.setColor(chrome.raised);
+        sbGd.setCornerRadius(dpToPx(10));
         splitBadge.setBackground(sbGd);
 
         TextView titleView = new TextView(this);
@@ -5931,7 +5665,7 @@ public class MainActivity extends AppCompatActivity {
         String leftTitle = leftTab.nickname != null && !leftTab.nickname.isEmpty() ? leftTab.nickname : (leftTab.title != null ? leftTab.title : "Tab 1");
         String rightTitle = rightTab.nickname != null && !rightTab.nickname.isEmpty() ? rightTab.nickname : (rightTab.title != null ? rightTab.title : "Tab 2");
         titleView.setText(leftTitle + " ⚡ " + rightTitle);
-        titleView.setTextColor(isLight ? 0xFF0F172A : 0xFFDFE2F0);
+        titleView.setTextColor(chrome.text);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
         titleView.setSingleLine(true);
@@ -5941,7 +5675,7 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout closeCircle = new FrameLayout(this);
         closeCircle.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(22), dpToPx(22)));
         GradientDrawable closeGd = new GradientDrawable();
-        closeGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF262A34);
+        closeGd.setColor(chrome.raised);
         closeGd.setShape(GradientDrawable.OVAL);
         closeCircle.setBackground(closeGd);
 
@@ -5949,7 +5683,7 @@ public class MainActivity extends AppCompatActivity {
         closeBtn.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         closeBtn.setBackgroundResource(android.R.color.transparent);
         closeBtn.setImageResource(R.drawable.ic_pod_close);
-        closeBtn.setColorFilter(isLight ? 0xFF64748B : 0xFFBAC9CC);
+        closeBtn.setColorFilter(chrome.muted);
         closeBtn.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4));
         closeBtn.setOnClickListener(v -> {
             playUiFeedbackSound("tap");
@@ -5972,7 +5706,7 @@ public class MainActivity extends AppCompatActivity {
         bodyLp.topMargin = dpToPx(8);
         body.setLayoutParams(bodyLp);
         GradientDrawable bodyGd = new GradientDrawable();
-        bodyGd.setColor(isLight ? 0xFFF8FAFC : 0xFF0A0E17);
+        bodyGd.setColor(chrome.background);
         bodyGd.setCornerRadius(dpToPx(12));
         body.setBackground(bodyGd);
         body.setClipToOutline(true);
@@ -6001,7 +5735,7 @@ public class MainActivity extends AppCompatActivity {
         // Vertical Divider
         View vDivider = new View(this);
         vDivider.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(1.5f), ViewGroup.LayoutParams.MATCH_PARENT));
-        vDivider.setBackgroundColor(isLight ? 0xFFCBD5E1 : 0x4400E5FF);
+        vDivider.setBackgroundColor(chrome.outline);
 
         // Right Half
         FrameLayout rightFrame = new FrameLayout(this);
@@ -6069,10 +5803,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void showTabSwitcherTabOptionsDialog(final TabItem tab) {
         if (tab == null) return;
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
+        FloatingBrowserWindow dialog = new FloatingBrowserWindow(this, chrome, motionEnabled(), false);
 
         ScrollView rootScroll = new ScrollView(this);
         rootScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -6081,11 +5813,6 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dpToPx(20), dpToPx(18), dpToPx(20), dpToPx(20));
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(isLight ? 0xF5FFFFFF : 0xE6161E31);
-        cardBg.setCornerRadius(dpToPx(26));
-        cardBg.setStroke(dpToPx(1.2f), isLight ? 0x1A0F172A : 0x2AFFFFFF);
-        card.setBackground(cardBg);
         rootScroll.addView(card);
 
         // Header Row: Favicon + Title + Close Cross Button
@@ -6096,8 +5823,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout iconChip = new FrameLayout(this);
         iconChip.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(28), dpToPx(28)));
         GradientDrawable iconChipGd = new GradientDrawable();
-        iconChipGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF1C1F29);
-        iconChipGd.setCornerRadius(dpToPx(8));
+        iconChipGd.setColor(chrome.raised);
+        iconChipGd.setCornerRadius(dpToPx(12));
         iconChip.setBackground(iconChipGd);
 
         Bitmap favBmp = getTabFaviconBitmap(tab);
@@ -6123,7 +5850,7 @@ public class MainActivity extends AppCompatActivity {
         titleTv.setText("Tab Options");
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
-        titleTv.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+        titleTv.setTextColor(chrome.text);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMarginStart(dpToPx(10));
         titleTv.setLayoutParams(titleLp);
@@ -6133,7 +5860,7 @@ public class MainActivity extends AppCompatActivity {
         closeBtn.setText("✕");
         closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+        closeBtn.setTextColor(chrome.muted);
         closeBtn.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(30), dpToPx(30)));
         closeBtn.setOnClickListener(v -> dialog.dismiss());
         headerRow.addView(closeBtn);
@@ -6145,7 +5872,7 @@ public class MainActivity extends AppCompatActivity {
         urlLbl.setText("ACTUAL FULL URL");
         urlLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         urlLbl.setTypeface(null, android.graphics.Typeface.BOLD);
-        urlLbl.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+        urlLbl.setTextColor(chrome.muted);
         urlLbl.setPadding(0, dpToPx(14), 0, dpToPx(6));
         card.addView(urlLbl);
 
@@ -6153,9 +5880,9 @@ public class MainActivity extends AppCompatActivity {
         urlBox.setOrientation(LinearLayout.HORIZONTAL);
         urlBox.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable urlBoxGd = new GradientDrawable();
-        urlBoxGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF0E1424);
+        urlBoxGd.setColor(chrome.surface);
         urlBoxGd.setCornerRadius(dpToPx(12));
-        urlBoxGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+        urlBoxGd.setStroke(dpToPx(1), chrome.outline);
         urlBox.setBackground(urlBoxGd);
         urlBox.setPadding(dpToPx(12), dpToPx(10), dpToPx(10), dpToPx(10));
 
@@ -6163,7 +5890,7 @@ public class MainActivity extends AppCompatActivity {
         String fullUrl = tab.url != null ? tab.url : "";
         urlContentTv.setText(fullUrl);
         urlContentTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        urlContentTv.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
+        urlContentTv.setTextColor(chrome.accent);
         urlContentTv.setTextIsSelectable(true);
         urlContentTv.setMaxLines(3);
         urlContentTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -6175,7 +5902,7 @@ public class MainActivity extends AppCompatActivity {
         copyUrlBtn.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(32), dpToPx(32)));
         copyUrlBtn.setBackgroundResource(android.R.color.transparent);
         copyUrlBtn.setImageResource(R.drawable.ic_omnibox_copy);
-        copyUrlBtn.setColorFilter(isLight ? 0xFF0284C7 : 0xFF00E5FF);
+        copyUrlBtn.setColorFilter(chrome.accent);
         copyUrlBtn.setPadding(dpToPx(5), dpToPx(5), dpToPx(5), dpToPx(5));
         copyUrlBtn.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -6195,7 +5922,7 @@ public class MainActivity extends AppCompatActivity {
         nickLbl.setText("TAB NICKNAME");
         nickLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         nickLbl.setTypeface(null, android.graphics.Typeface.BOLD);
-        nickLbl.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+        nickLbl.setTextColor(chrome.muted);
         nickLbl.setPadding(0, dpToPx(14), 0, dpToPx(6));
         card.addView(nickLbl);
 
@@ -6203,12 +5930,12 @@ public class MainActivity extends AppCompatActivity {
         nicknameInput.setText(tab.nickname != null ? tab.nickname : "");
         nicknameInput.setHint("Set custom nickname (optional)...");
         nicknameInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        nicknameInput.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
-        nicknameInput.setHintTextColor(isLight ? 0xFF94A3B8 : 0x88A2A9A9);
+        nicknameInput.setTextColor(chrome.text);
+        nicknameInput.setHintTextColor(chrome.muted);
         GradientDrawable nickGd = new GradientDrawable();
-        nickGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF0E1424);
+        nickGd.setColor(chrome.surface);
         nickGd.setCornerRadius(dpToPx(12));
-        nickGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+        nickGd.setStroke(dpToPx(1), chrome.outline);
         nicknameInput.setBackground(nickGd);
         nicknameInput.setPadding(dpToPx(14), dpToPx(11), dpToPx(14), dpToPx(11));
         card.addView(nicknameInput);
@@ -6218,7 +5945,7 @@ public class MainActivity extends AppCompatActivity {
         favLbl.setText("FAVORITE STATUS");
         favLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         favLbl.setTypeface(null, android.graphics.Typeface.BOLD);
-        favLbl.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+        favLbl.setTextColor(chrome.muted);
         favLbl.setPadding(0, dpToPx(14), 0, dpToPx(6));
         card.addView(favLbl);
 
@@ -6244,17 +5971,17 @@ public class MainActivity extends AppCompatActivity {
             GradientDrawable favGd = new GradientDrawable();
             favGd.setCornerRadius(dpToPx(12));
             if (isFav[0]) {
-                favGd.setColor(isLight ? 0xFFFEF3C7 : 0x28FBBF24);
+                favGd.setColor(chrome.raised);
                 favGd.setStroke(dpToPx(1.5f), 0xFFF59E0B);
                 favStar.setText("⭐");
                 favText.setText("Favorited Tab");
-                favText.setTextColor(isLight ? 0xFFB45309 : 0xFFFBBF24);
+                favText.setTextColor(chrome.accent);
             } else {
-                favGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF0E1424);
-                favGd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+                favGd.setColor(chrome.surface);
+                favGd.setStroke(dpToPx(1), chrome.outline);
                 favStar.setText("☆");
                 favText.setText("Add to Favorites");
-                favText.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+                favText.setTextColor(chrome.muted);
             }
             favToggleBtn.setBackground(favGd);
         };
@@ -6272,7 +5999,7 @@ public class MainActivity extends AppCompatActivity {
         caskLbl.setText("CASPIAN CASK CONTAINER");
         caskLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         caskLbl.setTypeface(null, android.graphics.Typeface.BOLD);
-        caskLbl.setTextColor(isLight ? 0xFF64748B : 0xFF94A3B8);
+        caskLbl.setTextColor(chrome.muted);
         caskLbl.setPadding(0, dpToPx(14), 0, dpToPx(6));
         card.addView(caskLbl);
 
@@ -6309,7 +6036,7 @@ public class MainActivity extends AppCompatActivity {
             cName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             cName.setTypeface(null, android.graphics.Typeface.BOLD);
             cName.setPadding(dpToPx(6), 0, 0, 0);
-            cName.setTextColor(isLight ? 0xFF0F172A : 0xFFFFFFFF);
+            cName.setTextColor(chrome.text);
             cChip.addView(cName);
 
             caskViews.add(cChip);
@@ -6325,11 +6052,11 @@ public class MainActivity extends AppCompatActivity {
                     GradientDrawable gd = new GradientDrawable();
                     gd.setCornerRadius(dpToPx(12));
                     if (isSel) {
-                        gd.setColor(isLight ? 0x220284C7 : 0x3300E5FF);
-                        gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                        gd.setColor(chrome.raised);
+                        gd.setStroke(dpToPx(2), chrome.accent);
                     } else {
-                        gd.setColor(isLight ? 0xFFF1F5F9 : 0xFF0E1424);
-                        gd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+                        gd.setColor(chrome.surface);
+                        gd.setStroke(dpToPx(1), chrome.outline);
                     }
                     chip.setBackground(gd);
                 }
@@ -6345,11 +6072,11 @@ public class MainActivity extends AppCompatActivity {
             GradientDrawable gd = new GradientDrawable();
             gd.setCornerRadius(dpToPx(12));
             if (isSel) {
-                gd.setColor(isLight ? 0x220284C7 : 0x3300E5FF);
-                gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                gd.setColor(chrome.raised);
+                gd.setStroke(dpToPx(2), chrome.accent);
             } else {
-                gd.setColor(isLight ? 0xFFF1F5F9 : 0xFF0E1424);
-                gd.setStroke(dpToPx(1), isLight ? 0xFFCBD5E1 : 0x2AFFFFFF);
+                gd.setColor(chrome.surface);
+                gd.setStroke(dpToPx(1), chrome.outline);
             }
             chip.setBackground(gd);
         }
@@ -6366,11 +6093,11 @@ public class MainActivity extends AppCompatActivity {
         Button cancelBtn = new Button(this);
         cancelBtn.setText("Cancel");
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        cancelBtn.setTextColor(isLight ? 0xFF334155 : 0xFFDFE2F0);
+        cancelBtn.setTextColor(chrome.text);
         cancelBtn.setTypeface(null, android.graphics.Typeface.BOLD);
         GradientDrawable cBg = new GradientDrawable();
-        cBg.setColor(isLight ? 0xFFE2E8F0 : 0xFF1E2638);
-        cBg.setCornerRadius(dpToPx(18));
+        cBg.setColor(chrome.raised);
+        cBg.setCornerRadius(dpToPx(22));
         cancelBtn.setBackground(cBg);
         cancelBtn.setPadding(dpToPx(16), 0, dpToPx(16), 0);
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(38));
@@ -6380,13 +6107,12 @@ public class MainActivity extends AppCompatActivity {
         btnRow.addView(cancelBtn);
 
         Button saveBtn = new Button(this);
-        saveBtn.setText("Save Changes");
+        saveBtn.setText("Save");
         saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        saveBtn.setTextColor(Color.WHITE);
+        saveBtn.setTextColor(chrome.onTint);
         saveBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        GradientDrawable sBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF00E5FF, 0xFF0284C7});
-        sBg.setCornerRadius(dpToPx(18));
-        saveBtn.setBackground(sBg);
+        saveBtn.setBackground(FloatingBrowserWindow.button(this, chrome, true, 22));
+        saveBtn.setAllCaps(false);
         saveBtn.setPadding(dpToPx(20), 0, dpToPx(20), 0);
         saveBtn.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(38)));
         saveBtn.setOnClickListener(v -> {
@@ -6409,22 +6135,17 @@ public class MainActivity extends AppCompatActivity {
 
         card.addView(btnRow);
 
-        dialog.setContentView(rootScroll);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int dialogW = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
-            dialog.getWindow().setLayout(Math.min(dialogW, dpToPx(380)), ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        dialog.setBody(rootScroll);
         dialog.show();
     }
 
     private View createSingleTabCard(TabItem tab, int cardWidth, String filterQuery) {
-        String title = tab.title != null ? tab.title : "New Tab";
+        String title = tabSwitcherTitle(tab);
         String url = tab.url != null ? tab.url : "";
 
         boolean isActive = (tab.id == activeTabId);
         boolean isSelected = selectedGridTabIds.contains(tab.id);
-        boolean isLight = !isDarkTheme;
+        BrowserChrome chrome = browserChrome();
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -6434,28 +6155,7 @@ public class MainActivity extends AppCompatActivity {
         lp.setMargins(dpToPx(6), dpToPx(6), dpToPx(6), dpToPx(6));
         card.setLayoutParams(lp);
 
-        GradientDrawable gd = new GradientDrawable();
-        if (FEATURE_LIQUID_ISLAND_V2) {
-            gd.setColor(isLight ? 0xFFFFFFFF : 0xE61A2234);
-            gd.setCornerRadius(dpToPx(20));
-            if (isSelected) {
-                gd.setStroke(dpToPx(3), isLight ? 0xFFD97706 : 0xFFFB7185);
-            } else if (isActive) {
-                gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF22D3EE);
-            } else {
-                gd.setStroke(dpToPx(1), isLight ? 0xFFE2E8F0 : 0x1FFFFFFF);
-            }
-        } else {
-            gd.setColor(isLight ? 0xFFFFFFFF : 0xFF181B25);
-            gd.setCornerRadius(dpToPx(18));
-            if (isSelected) {
-                gd.setStroke(dpToPx(3), isLight ? 0xFFD97706 : 0xFFFFCC00);
-            } else if (isActive) {
-                gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
-            } else {
-                gd.setStroke(dpToPx(1), isLight ? 0xFFE2E8F0 : 0x22FFFFFF);
-            }
-        }
+        GradientDrawable gd = TabSwitcherChrome.card(this, chrome, isActive, isSelected, 22);
         card.setBackground(gd);
         card.setPadding(dpToPx(10), dpToPx(10), dpToPx(10), dpToPx(10));
 
@@ -6467,8 +6167,8 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout iconChip = new FrameLayout(this);
         iconChip.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(22), dpToPx(22)));
         GradientDrawable iconChipGd = new GradientDrawable();
-        iconChipGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF1C1F29);
-        iconChipGd.setCornerRadius(dpToPx(6));
+        iconChipGd.setColor(chrome.raised);
+        iconChipGd.setCornerRadius(dpToPx(10));
         iconChip.setBackground(iconChipGd);
 
         Bitmap favBmp = getTabFaviconBitmap(tab);
@@ -6499,9 +6199,9 @@ public class MainActivity extends AppCompatActivity {
         }
         titleView.setText(titleText);
         if (hasNickname) {
-            titleView.setTextColor(isLight ? 0xFF059669 : 0xFF10B981); // Emerald green for custom nicknames
+            titleView.setTextColor(chrome.accent); // Emerald green for custom nicknames
         } else {
-            titleView.setTextColor(isLight ? 0xFF0F172A : 0xFFDFE2F0);
+            titleView.setTextColor(chrome.text);
         }
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -6511,7 +6211,7 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout closeCircle = new FrameLayout(this);
         closeCircle.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(22), dpToPx(22)));
         GradientDrawable closeGd = new GradientDrawable();
-        closeGd.setColor(isLight ? 0xFFF1F5F9 : 0xFF262A34);
+        closeGd.setColor(chrome.raised);
         closeGd.setShape(GradientDrawable.OVAL);
         closeCircle.setBackground(closeGd);
 
@@ -6519,7 +6219,7 @@ public class MainActivity extends AppCompatActivity {
         closeBtn.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         closeBtn.setBackgroundResource(android.R.color.transparent);
         closeBtn.setImageResource(R.drawable.ic_pod_close);
-        closeBtn.setColorFilter(isLight ? 0xFF64748B : 0xFFBAC9CC);
+        closeBtn.setColorFilter(chrome.muted);
         closeBtn.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4));
         closeBtn.setOnClickListener(v -> {
             playUiFeedbackSound("tap");
@@ -6543,7 +6243,7 @@ public class MainActivity extends AppCompatActivity {
         body.setLayoutParams(bodyLp);
 
         GradientDrawable bodyGd = new GradientDrawable();
-        bodyGd.setColor(isLight ? 0xFFF8FAFC : 0xFF0A0E17);
+        bodyGd.setColor(chrome.background);
         bodyGd.setCornerRadius(dpToPx(12));
         body.setBackground(bodyGd);
         body.setClipToOutline(true);
@@ -6562,8 +6262,8 @@ public class MainActivity extends AppCompatActivity {
 
         TextView hostView = new TextView(this);
         hostView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        hostView.setText(cleanDisplayUrl(url));
-        hostView.setTextColor(isLight ? 0xFF334155 : 0xFFCBD5E1);
+        hostView.setText(tabSwitcherAddress(tab));
+        hostView.setTextColor(chrome.muted);
         hostView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hostView.setTypeface(null, android.graphics.Typeface.BOLD);
         hostView.setSingleLine(true);
@@ -6584,7 +6284,7 @@ public class MainActivity extends AppCompatActivity {
         bottomRow.setLayoutParams(bottomRowLp);
 
         // Domain pill badge on left (Max 2 lines, ellipsize with ...)
-        String displayDomain = cleanDisplayUrl(url);
+        String displayDomain = tabSwitcherAddress(tab);
         boolean isDefaultCask = (tab.caskId == null || CaskManager.DEFAULT_CASK_ID.equals(tab.caskId));
         if (!displayDomain.isEmpty()) {
             TextView domainBadge = new TextView(this);
@@ -6592,15 +6292,15 @@ public class MainActivity extends AppCompatActivity {
             badgeLp.setMarginEnd(dpToPx(isDefaultCask ? 0 : 6));
             domainBadge.setLayoutParams(badgeLp);
             domainBadge.setText(displayDomain);
-            domainBadge.setTextColor(isLight ? 0xFF0284C7 : 0xFF00E5FF);
+            domainBadge.setTextColor(chrome.accent);
             domainBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
             domainBadge.setTypeface(null, android.graphics.Typeface.BOLD);
             domainBadge.setMaxLines(2);
             domainBadge.setEllipsize(android.text.TextUtils.TruncateAt.END);
             domainBadge.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
             GradientDrawable badgeGd = new GradientDrawable();
-            badgeGd.setColor(isLight ? 0xE6F1F5F9 : 0xCC0F131D);
-            badgeGd.setCornerRadius(dpToPx(6));
+            badgeGd.setColor(chrome.surface);
+            badgeGd.setCornerRadius(dpToPx(10));
             domainBadge.setBackground(badgeGd);
             bottomRow.addView(domainBadge);
         } else if (!isDefaultCask) {
@@ -6620,8 +6320,8 @@ public class MainActivity extends AppCompatActivity {
             caskBadge.setGravity(Gravity.CENTER);
             caskBadge.setPadding(dpToPx(5), dpToPx(2), dpToPx(5), dpToPx(2));
             GradientDrawable caskGd = new GradientDrawable();
-            caskGd.setColor(isLight ? 0xE6F1F5F9 : 0xCC0F131D);
-            caskGd.setCornerRadius(dpToPx(6));
+            caskGd.setColor(chrome.surface);
+            caskGd.setCornerRadius(dpToPx(10));
             if (tab.caskColor != null && !tab.caskColor.isEmpty()) {
                 try {
                     caskGd.setStroke(dpToPx(1), Color.parseColor(tab.caskColor));
@@ -6814,13 +6514,13 @@ public class MainActivity extends AppCompatActivity {
                     if (event.getLocalState() instanceof TabItem) {
                         TabItem sourceTab = (TabItem) event.getLocalState();
                         if (sourceTab.id != tab.id) {
-                            gd.setStroke(dpToPx(3), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                            gd.setStroke(dpToPx(3), chrome.accent);
                             v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(120).start();
                         }
                     } else if (event.getLocalState() instanceof MultiTabDragState) {
                         MultiTabDragState multiState = (MultiTabDragState) event.getLocalState();
                         if (!multiState.tabIds.contains(tab.id)) {
-                            gd.setStroke(dpToPx(3), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                            gd.setStroke(dpToPx(3), chrome.accent);
                             v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(120).start();
                         }
                     }
@@ -6828,11 +6528,11 @@ public class MainActivity extends AppCompatActivity {
 
                 case DragEvent.ACTION_DRAG_EXITED:
                     if (selectedGridTabIds.contains(tab.id)) {
-                        gd.setStroke(dpToPx(3), isLight ? 0xFFD97706 : 0xFFFFCC00);
+                        gd.setStroke(dpToPx(3), chrome.tint);
                     } else if (tab.id == activeTabId) {
-                        gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                        gd.setStroke(dpToPx(2), chrome.accent);
                     } else {
-                        gd.setStroke(dpToPx(1), isLight ? 0xFFE2E8F0 : 0x22FFFFFF);
+                        gd.setStroke(dpToPx(1), chrome.outline);
                     }
                     v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
                     return true;
@@ -6903,11 +6603,11 @@ public class MainActivity extends AppCompatActivity {
                     v.setAlpha(1.0f);
                     v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start();
                     if (selectedGridTabIds.contains(tab.id)) {
-                        gd.setStroke(dpToPx(3), isLight ? 0xFFD97706 : 0xFFFFCC00);
+                        gd.setStroke(dpToPx(3), chrome.tint);
                     } else if (tab.id == activeTabId) {
-                        gd.setStroke(dpToPx(2), isLight ? 0xFF0284C7 : 0xFF00E5FF);
+                        gd.setStroke(dpToPx(2), chrome.accent);
                     } else {
-                        gd.setStroke(dpToPx(1), isLight ? 0xFFE2E8F0 : 0x22FFFFFF);
+                        gd.setStroke(dpToPx(1), chrome.outline);
                     }
                     return true;
             }
@@ -7322,9 +7022,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void updateThemeStyling() {
-        BrowserChrome chrome = new BrowserChrome(isDarkTheme);
+        BrowserChrome chrome = browserChrome();
         if (rootContainer != null) {
-            rootContainer.setBackgroundColor(chrome.background);
+            rootContainer.setBackground(chrome.backdrop());
+        }
+        if (webviewsParentContainer != null) {
+            webviewsParentContainer.setBackground(chrome.panel(this, 16));
+            webviewsParentContainer.setClipToOutline(true);
         }
         if (omniboxHeaderWrapper != null) {
             updateOmniboxScrimBackground();
@@ -7372,6 +7076,7 @@ public class MainActivity extends AppCompatActivity {
     public void applyWebViewTheme(WebView webView, boolean isDark) {
         if (webView == null) return;
         String currentUrl = webView.getUrl();
+        syncHubPalette(webView, currentUrl);
         if (currentUrl != null && (currentUrl.contains("youtube.com") || currentUrl.contains("music.youtube.com"))) {
             // User requested: light mode in mobile site of youtube is broken with custom theme injection, do not color switch in youtube or youtube music tabs
             try {
@@ -7495,6 +7200,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void toggleHostTheme(boolean isDark) {
         this.isDarkTheme = isDark;
+        browserChrome = null;
         try {
             androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
                 isDark ? androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES : androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
@@ -9525,10 +9231,10 @@ public class MainActivity extends AppCompatActivity {
         omniboxReloadBtn.setOnClickListener(this::handleReloadOrStopClicked);
 
         if (omniboxShieldBtn != null) {
-            omniboxShieldBtn.setOnClickListener(this::showWaveguardFlyout);
+            omniboxShieldBtn.setOnClickListener(view -> showWaveguardFlyout());
         }
         if (omniboxShieldIcon != null) {
-            omniboxShieldIcon.setOnClickListener(this::showWaveguardFlyout);
+            omniboxShieldIcon.setOnClickListener(view -> showWaveguardFlyout());
         }
 
         setupOmniboxUrlGestureListener();
@@ -10636,103 +10342,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void showWaveguardFlyout() {
-        showWaveguardFlyout(null);
-    }
-
-    public void showWaveguardFlyout(View anchor) {
         if (waveguardShield == null) return;
         try {
-            LayoutInflater inflater = LayoutInflater.from(this);
-            View popupView = inflater.inflate(R.layout.popup_waveguard_shield, null);
-
-            int displayWidth = getResources().getDisplayMetrics().widthPixels;
-            int targetWidth = Math.min((int)(getResources().getDisplayMetrics().density * 340), displayWidth - dpToPx(32));
-
-            final PopupWindow popupWindow = new PopupWindow(
-                    popupView,
-                    targetWidth,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    true
-            );
-            popupWindow.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            popupWindow.setElevation(28f);
-            popupWindow.setOutsideTouchable(true);
-
-            final boolean[] isWgClosing = {false};
-            Runnable performWaveguardExit = () -> {
-                if (isWgClosing[0]) return;
-                isWgClosing[0] = true;
-                boolean isBottom = "bottom".equalsIgnoreCase(omniboxPosition);
-                float startY = isBottom ? dpToPx(85) : -dpToPx(85);
-
-                android.animation.ValueAnimator exitAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-                exitAnim.setDuration(240);
-                exitAnim.setInterpolator(new android.view.animation.PathInterpolator(0.38f, 0.0f, 0.20f, 1.0f));
-                exitAnim.addUpdateListener(anim -> {
-                    float f = anim.getAnimatedFraction();
-                    float sX = (float) -Math.sin(f * Math.PI) * (1f - f) * dpToPx(isBottom ? 22 : -22);
-                    float rot = (isBottom ? -1.8f : 1.8f) * f;
-                    popupView.setTranslationX(sX);
-                    popupView.setTranslationY(startY * f);
-                    popupView.setRotation(rot);
-                    popupView.setScaleX(1.0f - (0.08f * f));
-                    popupView.setScaleY(1.0f - (0.08f * f));
-                    popupView.setAlpha(1.0f - f);
-                });
-                exitAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(android.animation.Animator animation) {
-                        try {
-                            popupWindow.dismiss();
-                        } catch (Exception ignored) {}
-                    }
-                });
-                exitAnim.start();
-            };
-
-            popupWindow.setTouchInterceptor((v, event) -> {
-                if (isWgClosing[0]) return true;
-                int action = event.getAction();
-                if (action == android.view.MotionEvent.ACTION_OUTSIDE) {
-                    performWaveguardExit.run();
-                    return true;
-                }
-                if (action == android.view.MotionEvent.ACTION_DOWN) {
-                    float x = event.getX();
-                    float y = event.getY();
-                    boolean insideWindow = (x >= 0 && x <= v.getWidth() && y >= 0 && y <= v.getHeight());
-
-                    int[] loc = new int[2];
-                    popupView.getLocationOnScreen(loc);
-                    float rx = event.getRawX();
-                    float ry = event.getRawY();
-                    boolean insideCard = (rx >= loc[0] && rx <= (loc[0] + popupView.getWidth()) &&
-                                          ry >= loc[1] && ry <= (loc[1] + popupView.getHeight()));
-
-                    if (!insideWindow && !insideCard) {
-                        performWaveguardExit.run();
-                        return true;
-                    }
-                }
-                return false;
-            });
-
-            popupView.setFocusableInTouchMode(true);
-            popupView.requestFocus();
-            popupView.setOnKeyListener((v, keyCode, event) -> {
-                if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.getAction() == android.view.KeyEvent.ACTION_UP) {
-                    if (!isWgClosing[0]) {
-                        performWaveguardExit.run();
-                        return true;
-                    }
-                }
-                return false;
-            });
-
-            View btnClose = popupView.findViewById(R.id.btn_close_waveguard_popup);
-            if (btnClose != null) {
-                btnClose.setOnClickListener(v -> performWaveguardExit.run());
-            }
+            BrowserChrome chrome = browserChrome();
+            View popupView = getLayoutInflater().inflate(R.layout.popup_waveguard_shield, null);
+            FloatingBrowserWindow window = new FloatingBrowserWindow(this, chrome, motionEnabled(), false);
+            boolean bottom = "bottom".equalsIgnoreCase(omniboxPosition);
+            window.placeAtEdge(bottom ? Gravity.BOTTOM : Gravity.TOP, bottom ? 72 : 64);
+            View close = popupView.findViewById(R.id.btn_close_waveguard_popup);
+            close.setOnClickListener(view -> window.dismiss());
 
             TabItem currentTab = getActiveOrDominantTab();
             String currentUrl = currentTab != null ? (currentTab.url != null ? currentTab.url : (currentTab.webView != null ? currentTab.webView.getUrl() : null)) : null;
@@ -10769,29 +10387,11 @@ public class MainActivity extends AppCompatActivity {
 
             Runnable updateStatusPill = () -> {
                 boolean active = waveguardShield.isGlobalEnabled() && !waveguardShield.isSiteWhitelisted(cleanHost);
-                if (statusBadge != null) {
-                    statusBadge.setText(active ? "PROTECTED" : "PAUSED");
-                    if (!isDarkTheme) {
-                        statusBadge.setTextColor(active ? 0xFF0284C7 : 0xFFDC2626);
-                    } else {
-                        statusBadge.setTextColor(active ? 0xFF00E5FF : 0xFFEF4444);
-                    }
-                }
-                if (statusDot != null) {
-                    statusDot.setBackgroundResource(active ? R.drawable.bg_circle_cyan : R.drawable.bg_circle_red);
-                }
-                if (statusPill != null) {
-                    GradientDrawable gd = new GradientDrawable();
-                    gd.setCornerRadius(dpToPx(14));
-                    if (!isDarkTheme) {
-                        gd.setColor(active ? 0xFFE0F2FE : 0xFFFEE2E2);
-                        gd.setStroke(dpToPx(1), active ? 0xFFBAE6FD : 0xFFFECACA);
-                    } else {
-                        gd.setColor(active ? 0xFF082635 : 0xFF2A1215);
-                        gd.setStroke(dpToPx(1), active ? 0xFF0E495C : 0xFFEF4444);
-                    }
-                    statusPill.setBackground(gd);
-                }
+                int color = active ? chrome.accent : chrome.muted;
+                statusBadge.setText(active ? "Protected" : "Paused");
+                statusBadge.setTextColor(color);
+                statusDot.setBackground(FloatingBrowserWindow.shape(this, color, 0, 4));
+                statusPill.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, chrome.outline, 10));
             };
             updateStatusPill.run();
 
@@ -10896,253 +10496,46 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
 
-            applyWaveguardTheme(popupView, isDarkTheme);
-
-            // Screen Positioning: always horizontally centered, upward when bottom omnibox
-            boolean isBottom = "bottom".equalsIgnoreCase(omniboxPosition);
-            View targetParent = rootContainer != null ? rootContainer : getWindow().getDecorView();
-            int gravity = (isBottom ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL;
-            int yOffset = isBottom ? dpToPx(72) : dpToPx(64);
-            popupWindow.showAtLocation(targetParent, gravity, 0, yOffset);
-
-            // Smooth Apple-like S-shaped entrance animation
-            float startY = isBottom ? dpToPx(85) : -dpToPx(85);
-            popupView.setAlpha(0f);
-            popupView.setTranslationY(startY);
-            popupView.setScaleX(0.88f);
-            popupView.setScaleY(0.88f);
-            popupView.setRotation(isBottom ? 2.2f : -2.2f);
-
-            android.animation.ValueAnimator openAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            openAnim.setDuration(360);
-            openAnim.setInterpolator(new android.view.animation.PathInterpolator(0.24f, 1.0f, 0.32f, 1.0f));
-            openAnim.addUpdateListener(anim -> {
-                float f = anim.getAnimatedFraction();
-                float sX = (float) Math.sin(f * Math.PI) * (1f - f) * dpToPx(isBottom ? 24 : -24);
-                float rot = (isBottom ? 2.2f : -2.2f) * (1f - f) * (float) Math.cos(f * Math.PI * 0.75f);
-                popupView.setTranslationX(sX);
-                popupView.setTranslationY(startY * (1f - f));
-                popupView.setRotation(rot);
-                popupView.setScaleX(0.88f + (0.12f * f));
-                popupView.setScaleY(0.88f + (0.12f * f));
-                popupView.setAlpha(Math.min(1f, f * 2.2f));
-            });
-            openAnim.start();
-
-            // Cascading entrance for WaveGuard internal cards
-            View[] wgItems = {
-                    popupView.findViewById(R.id.squircle_waveguard_brand),
-                    popupView.findViewById(R.id.pill_active_domain),
-                    popupView.findViewById(R.id.site_shield_toggle_row),
-                    popupView.findViewById(R.id.stats_panel),
-                    popupView.findViewById(R.id.header_advanced_settings)
-            };
-            for (int i = 0; i < wgItems.length; i++) {
-                View item = wgItems[i];
-                if (item != null) {
-                    item.setAlpha(0f);
-                    item.setTranslationX(dpToPx(12));
-                    item.animate()
-                            .alpha(1f)
-                            .translationX(0f)
-                            .setStartDelay(60 + (i * 25))
-                            .setDuration(240)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
-                            .start();
-                }
-            }
-
-            // Spring touch physics on interactive Waveguard components
-            attachSpringPhysics(btnClose);
-            attachSpringPhysics(popupView.findViewById(R.id.pill_active_domain));
-            attachSpringPhysics(popupView.findViewById(R.id.site_shield_toggle_row));
-            attachSpringPhysics(popupView.findViewById(R.id.stats_panel));
-            attachSpringPhysics(popupView.findViewById(R.id.btn_update_rules));
-            attachSpringPhysics(popupView.findViewById(R.id.header_advanced_settings));
+            styleWaveguard(popupView, chrome);
+            window.setBody(popupView);
+            window.show();
         } catch (Exception e) {
             Log.e(TAG, "Failed to show Waveguard flyout: ", e);
             showShieldStatusDialog();
         }
     }
 
-    private void applyWaveguardTheme(View root, boolean isDark) {
-        if (root == null) return;
-        try {
-            if (!isDark) {
-                // 1. Root CardView & Scroll Container
-                if (root instanceof androidx.cardview.widget.CardView) {
-                    ((androidx.cardview.widget.CardView) root).setCardBackgroundColor(0xFFFFFFFF);
-                }
-                View scrollContent = root.findViewById(R.id.waveguard_scroll_content);
-                if (scrollContent != null) {
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setColor(0xFFFFFFFF);
-                    bg.setCornerRadius(dpToPx(22));
-                    bg.setStroke(dpToPx(1), 0xFFE2E8F0);
-                    scrollContent.setBackground(bg);
-                }
-
-                // 2. Header & Brand
-                View brandSq = root.findViewById(R.id.squircle_waveguard_brand);
-                if (brandSq != null) {
-                    GradientDrawable sq = new GradientDrawable();
-                    sq.setColor(0xFFE0F7FA);
-                    sq.setCornerRadius(dpToPx(13));
-                    sq.setStroke(dpToPx(1), 0xFFBAE6FD);
-                    brandSq.setBackground(sq);
-                }
-                ImageView shieldLogo = root.findViewById(R.id.shield_logo);
-                if (shieldLogo != null) shieldLogo.setColorFilter(0xFF0284C7);
-
-                TextView shieldTitle = root.findViewById(R.id.shield_title);
-                if (shieldTitle != null) shieldTitle.setTextColor(0xFF0F172A);
-
-                TextView shieldSubtitle = root.findViewById(R.id.shield_subtitle);
-                if (shieldSubtitle != null) shieldSubtitle.setTextColor(0xFF64748B);
-
-                View btnClose = root.findViewById(R.id.btn_close_waveguard_popup);
-                if (btnClose != null) {
-                    GradientDrawable closeBg = new GradientDrawable();
-                    closeBg.setColor(0xFFF1F5F9);
-                    closeBg.setCornerRadius(dpToPx(10));
-                    btnClose.setBackground(closeBg);
-                }
-                ImageView iconClose = root.findViewById(R.id.icon_close_waveguard);
-                if (iconClose != null) iconClose.setColorFilter(0xFF64748B);
-
-                // 3. Active Tab Row
-                TextView labelActiveTab = root.findViewById(R.id.label_active_tab);
-                if (labelActiveTab != null) labelActiveTab.setTextColor(0xFF475569);
-
-                View pillDomain = root.findViewById(R.id.pill_active_domain);
-                if (pillDomain != null) {
-                    GradientDrawable dPill = new GradientDrawable();
-                    dPill.setColor(0xFFF1F5F9);
-                    dPill.setCornerRadius(dpToPx(12));
-                    dPill.setStroke(dpToPx(1), 0xFFE2E8F0);
-                    pillDomain.setBackground(dPill);
-                }
-                ImageView iconLock = root.findViewById(R.id.icon_lock_domain);
-                if (iconLock != null) iconLock.setColorFilter(0xFF0284C7);
-
-                TextView domainText = root.findViewById(R.id.current_site_domain);
-                if (domainText != null) domainText.setTextColor(0xFF0F172A);
-
-                // 4. Master Toggle Card
-                View masterCard = root.findViewById(R.id.site_shield_toggle_row);
-                if (masterCard != null) {
-                    GradientDrawable cBg = new GradientDrawable();
-                    cBg.setColor(0xFFF8FAFC);
-                    cBg.setCornerRadius(dpToPx(16));
-                    cBg.setStroke(dpToPx(1), 0xFFE2E8F0);
-                    masterCard.setBackground(cBg);
-                }
-                TextView siteLabel = root.findViewById(R.id.site_shield_label);
-                if (siteLabel != null) siteLabel.setTextColor(0xFF0F172A);
-
-                TextView siteSublabel = root.findViewById(R.id.site_shield_sublabel);
-                if (siteSublabel != null) siteSublabel.setTextColor(0xFF64748B);
-
-                // 5. Stats Panel
-                View statsCard = root.findViewById(R.id.stats_panel);
-                if (statsCard != null) {
-                    GradientDrawable cBg = new GradientDrawable();
-                    cBg.setColor(0xFFF8FAFC);
-                    cBg.setCornerRadius(dpToPx(16));
-                    cBg.setStroke(dpToPx(1), 0xFFE2E8F0);
-                    statsCard.setBackground(cBg);
-                }
-                View countSq = root.findViewById(R.id.squircle_blocked_count);
-                if (countSq != null) {
-                    GradientDrawable cSq = new GradientDrawable();
-                    cSq.setColor(0xFFE0F2FE);
-                    cSq.setCornerRadius(dpToPx(12));
-                    cSq.setStroke(dpToPx(1), 0xFFBAE6FD);
-                    countSq.setBackground(cSq);
-                }
-                TextView countBadge = root.findViewById(R.id.blocked_count_badge);
-                if (countBadge != null) countBadge.setTextColor(0xFF0284C7);
-
-                TextView labelThreats = root.findViewById(R.id.label_threats_blocked);
-                if (labelThreats != null) labelThreats.setTextColor(0xFF0F172A);
-
-                TextView totalText = root.findViewById(R.id.blocked_total_text);
-                if (totalText != null) totalText.setTextColor(0xFF64748B);
-
-                // 6. Advanced Settings
-                TextView advTitle = root.findViewById(R.id.text_advanced_settings_title);
-                if (advTitle != null) advTitle.setTextColor(0xFF64748B);
-
-                ImageView advChevron = root.findViewById(R.id.icon_advanced_chevron);
-                if (advChevron != null) advChevron.setColorFilter(0xFF64748B);
-
-                View advContainer = root.findViewById(R.id.container_advanced_settings);
-                if (advContainer != null) {
-                    GradientDrawable aBg = new GradientDrawable();
-                    aBg.setColor(0xFFF8FAFC);
-                    aBg.setCornerRadius(dpToPx(16));
-                    aBg.setStroke(dpToPx(1), 0xFFE2E8F0);
-                    advContainer.setBackground(aBg);
-                }
-
-                if (advContainer instanceof ViewGroup) {
-                    ViewGroup vg = (ViewGroup) advContainer;
-                    for (int i = 0; i < vg.getChildCount(); i++) {
-                        View child = vg.getChildAt(i);
-                        if (child instanceof RelativeLayout) {
-                            ViewGroup rel = (ViewGroup) child;
-                            for (int j = 0; j < rel.getChildCount(); j++) {
-                                View rc = rel.getChildAt(j);
-                                if (rc instanceof LinearLayout) {
-                                    ViewGroup ll = (ViewGroup) rc;
-                                    for (int k = 0; k < ll.getChildCount(); k++) {
-                                        View lvc = ll.getChildAt(k);
-                                        if (lvc instanceof TextView) {
-                                            TextView tv = (TextView) lvc;
-                                            if (k == 0) tv.setTextColor(0xFF0F172A);
-                                            else tv.setTextColor(0xFF64748B);
-                                        }
-                                    }
-                                }
-                            }
-                        } else if (child != null && child.getLayoutParams() != null && child.getLayoutParams().height == 1) {
-                            child.setBackgroundColor(0xFFE2E8F0);
-                        }
-                    }
-                }
-
-                // 7. Footer
-                TextView rulesText = root.findViewById(R.id.rules_version_text);
-                if (rulesText != null) rulesText.setTextColor(0xFF475569);
-
-                TextView btnUpdate = root.findViewById(R.id.btn_update_rules);
-                if (btnUpdate != null) {
-                    GradientDrawable uBg = new GradientDrawable();
-                    uBg.setColor(0xFFF0F9FF);
-                    uBg.setCornerRadius(dpToPx(10));
-                    uBg.setStroke(dpToPx(1), 0xFFBAE6FD);
-                    btnUpdate.setBackground(uBg);
-                    btnUpdate.setTextColor(0xFF0284C7);
-                }
-
-                // 8. Update Switches with Light Theme Drawables
-                int[] switchIds = {
-                        R.id.site_shield_switch,
-                        R.id.switch_adblock,
-                        R.id.switch_cosmetic,
-                        R.id.switch_defuser,
-                        R.id.switch_popups,
-                        R.id.switch_fingerprint
-                };
-                for (int swId : switchIds) {
-                    androidx.appcompat.widget.SwitchCompat sw = root.findViewById(swId);
-                    if (sw != null) {
-                        sw.setTrackResource(R.drawable.bg_switch_modern_track_light);
-                        sw.setThumbResource(R.drawable.bg_switch_modern_thumb_light);
-                    }
+    private void styleWaveguard(View view, BrowserChrome chrome) {
+        if (view instanceof TextView) {
+            TextView label = (TextView) view;
+            int original = label.getCurrentTextColor();
+            if (view.getId() != R.id.shield_status_badge) {
+                int main = androidx.core.content.ContextCompat.getColor(this, R.color.caspian_text_primary);
+                label.setTextColor(original == main ? chrome.text : chrome.muted);
+                if (view.getId() == R.id.blocked_count_badge || view.getId() == R.id.btn_update_rules) {
+                    label.setTextColor(chrome.accent);
                 }
             }
-        } catch (Throwable ignored) {}
+        }
+        if (view instanceof ImageView) ((ImageView) view).setImageTintList(ColorStateList.valueOf(chrome.accent));
+        if (view instanceof androidx.appcompat.widget.SwitchCompat) {
+            androidx.appcompat.widget.SwitchCompat toggle = (androidx.appcompat.widget.SwitchCompat) view;
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{chrome.tint, chrome.muted}));
+            toggle.setTrackTintList(new ColorStateList(states, new int[]{chrome.accent, chrome.outline}));
+        }
+        int id = view.getId();
+        if (id == R.id.site_shield_toggle_row || id == R.id.stats_panel || id == R.id.container_advanced_settings) {
+            view.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, chrome.outline, 15));
+        } else if (id == R.id.squircle_waveguard_brand || id == R.id.pill_active_domain || id == R.id.squircle_blocked_count) {
+            view.setBackground(FloatingBrowserWindow.shape(this, chrome.raised, chrome.outline, 11));
+        } else if (id == R.id.btn_update_rules || id == R.id.btn_close_waveguard_popup) {
+            view.setBackground(FloatingBrowserWindow.button(this, chrome, false, 11));
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleWaveguard(group.getChildAt(i), chrome);
+        }
     }
 
     private void showShieldStatusDialog() {
@@ -11325,7 +10718,7 @@ public class MainActivity extends AppCompatActivity {
         if (btnWaveguardSettings != null) {
             btnWaveguardSettings.setOnClickListener(v -> {
                 dialog.dismiss();
-                showWaveguardFlyout(anchor != null ? anchor : dialogView);
+                showWaveguardFlyout();
             });
         }
 
@@ -11645,1253 +11038,119 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    private void attachSpringPhysics(View v) {
-        if (v == null) return;
-        v.setOnTouchListener((view, event) -> {
-            switch (event.getAction()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    view.animate()
-                            .scaleX(0.92f)
-                            .scaleY(0.92f)
-                            .setDuration(110)
-                            .setInterpolator(new DecelerateInterpolator())
-                            .start();
-                    break;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate()
-                            .scaleX(1.0f)
-                            .scaleY(1.0f)
-                            .setDuration(240)
-                            .setInterpolator(new OvershootInterpolator(1.8f))
-                            .start();
-                    break;
-            }
-            return false;
-        });
-    }
-
-    private void animateGridTilesEntrance(SwipeableViewFlipper flipper) {
-        if (flipper == null) return;
-        View current = flipper.getCurrentView();
-        if (!(current instanceof ViewGroup)) return;
-        ViewGroup page = (ViewGroup) current;
-
-        int tileIndex = 0;
-        for (int i = 0; i < page.getChildCount(); i++) {
-            View child = page.getChildAt(i);
-            if (child instanceof TableLayout) {
-                TableLayout table = (TableLayout) child;
-                for (int r = 0; r < table.getChildCount(); r++) {
-                    View row = table.getChildAt(r);
-                    if (row instanceof TableRow) {
-                        TableRow tr = (TableRow) row;
-                        for (int c = 0; c < tr.getChildCount(); c++) {
-                            View tile = tr.getChildAt(c);
-                            if (tile != null && tile.getVisibility() == View.VISIBLE) {
-                                tile.setAlpha(0f);
-                                tile.setTranslationX(dpToPx(14));
-                                tile.setTranslationY(dpToPx(16));
-                                tile.setScaleX(0.88f);
-                                tile.setScaleY(0.88f);
-                                tile.animate()
-                                        .alpha(1f)
-                                        .translationX(0f)
-                                        .translationY(0f)
-                                        .scaleX(1f)
-                                        .scaleY(1f)
-                                        .setStartDelay(60 + (tileIndex * 22))
-                                        .setDuration(280)
-                                        .setInterpolator(new OvershootInterpolator(1.25f))
-                                        .start();
-                                tileIndex++;
-                            }
-                        }
-                    }
-                }
-            } else if (child != null && child.getVisibility() == View.VISIBLE) {
-                child.setAlpha(0f);
-                child.setTranslationY(dpToPx(14));
-                child.animate()
-                        .alpha(1f)
-                        .translationY(0f)
-                        .setStartDelay(60 + (tileIndex * 22))
-                        .setDuration(280)
-                        .setInterpolator(new OvershootInterpolator(1.25f))
-                        .start();
-                tileIndex++;
-            }
-        }
-    }
-
     public void showBrowserActionGrid() {
-        TabItem currentTab = getActiveOrDominantTab();
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_browser_action_grid, null);
-        dialog.setContentView(dialogView);
+        TabItem tab = getActiveOrDominantTab();
+        BrowserChrome chrome = browserChrome();
+        CaskManager manager = new CaskManager(this);
+        CaskManager.CaskItem cask = tab == null ? null : manager.getCaskById(tab.caskId);
+        if (cask == null) cask = manager.getActiveCask();
+        String host = tab == null || tab.url == null ? null : Uri.parse(tab.url).getHost();
+        String site = host == null || host.isEmpty() ? "Current tab" : host;
+        String space = cask == null ? "Casks" : cask.icon + " " + cask.name;
 
-        if (dialog.getWindow() != null) {
-            View bs = dialog.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (bs != null) bs.setBackgroundResource(android.R.color.transparent);
-        }
+        Map<String, Runnable> actions = new HashMap<>();
+        actions.put("new_tab", () -> addNewTab("hub", null));
+        actions.put("incognito", () -> addNewTab("web", null, "https://www.google.com", true));
+        actions.put("view_bookmarks", this::showBookmarksDialog);
+        actions.put("history", this::showHistoryDialog);
+        actions.put("downloads", this::openDownloadsManagerModal);
+        actions.put("find", this::showOmniboxFinder);
+        actions.put("share", () -> sharePage(tab));
+        actions.put("shield", this::showWaveguardFlyout);
+        actions.put("settings", this::openBrowserSettings);
+        actions.put("desktop_site", () -> { if (tab != null) toggleDesktopMode(tab.id); });
+        actions.put("bookmarks", this::showAddBookmarkDialog);
+        actions.put("split", this::cycleSplitViewMode);
+        actions.put("night_mode", () -> toggleHostTheme(!isDarkTheme));
+        actions.put("dual_ai", this::launchDualAIAsk);
+        actions.put("pdf", this::openPdfPicker);
+        actions.put("print", () -> showPrintAndExportDialog(tab));
+        actions.put("edit_layout", this::showCardGridEditDialog);
+        actions.put("clear_data", () -> new AlertDialog.Builder(this)
+                .setTitle("Clear Browsing Data")
+                .setMessage("Clear browser cache and history?")
+                .setPositiveButton("Clear", (dialog, which) -> {
+                    android.webkit.WebStorage.getInstance().deleteAllData();
+                    Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show());
 
-        final boolean[] isClosing = {false};
-        Runnable performSClosing = () -> {
-            if (isClosing[0]) return;
-            isClosing[0] = true;
-            ValueAnimator closeAnim = ValueAnimator.ofFloat(0f, 1f);
-            closeAnim.setDuration(240);
-            closeAnim.setInterpolator(new PathInterpolator(0.38f, 0.0f, 0.20f, 1.0f));
-            closeAnim.addUpdateListener(anim -> {
-                float f = anim.getAnimatedFraction();
-                float sX = (float) -Math.sin(f * Math.PI) * (1f - f) * dpToPx(24);
-                float rot = -2.0f * f;
-                dialogView.setTranslationX(sX);
-                dialogView.setTranslationY(dpToPx(380) * f);
-                dialogView.setRotation(rot);
-                dialogView.setScaleX(1.0f - (0.08f * f));
-                dialogView.setScaleY(1.0f - (0.08f * f));
-                dialogView.setAlpha(1.0f - f);
-            });
-            closeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(android.animation.Animator animation) {
-                    try {
-                        dialog.dismiss();
-                    } catch (Exception ignored) {}
+        List<List<BrowserActionMenu.Action>> pages = new ArrayList<>();
+        for (List<String> keys : getCardGridAllPages()) {
+            List<BrowserActionMenu.Action> page = new ArrayList<>();
+            for (String key : keys) {
+                Runnable action = actions.get(key);
+                if (action == null) continue;
+                String label = getCardGridItemCleanLabel(key);
+                int icon = getCardGridItemIconRes(key);
+                if ("night_mode".equals(key) && isDarkTheme) {
+                    label = "Light mode";
+                    icon = R.drawable.ic_menu_sun;
+                } else if ("shield".equals(key) && waveguardShield != null && tab != null) {
+                    int count = waveguardShield.getBlockedCountForTab(tab.id);
+                    if (count > 0) label += " · " + count;
                 }
-            });
-            closeAnim.start();
-        };
-
-        java.util.function.Consumer<Runnable> dismissWithAction = action -> {
-            if (isClosing[0]) return;
-            isClosing[0] = true;
-            ValueAnimator closeAnim = ValueAnimator.ofFloat(0f, 1f);
-            closeAnim.setDuration(220);
-            closeAnim.setInterpolator(new PathInterpolator(0.38f, 0.0f, 0.20f, 1.0f));
-            closeAnim.addUpdateListener(anim -> {
-                float f = anim.getAnimatedFraction();
-                float sX = (float) -Math.sin(f * Math.PI) * (1f - f) * dpToPx(24);
-                float rot = -2.0f * f;
-                dialogView.setTranslationX(sX);
-                dialogView.setTranslationY(dpToPx(380) * f);
-                dialogView.setRotation(rot);
-                dialogView.setScaleX(1.0f - (0.08f * f));
-                dialogView.setScaleY(1.0f - (0.08f * f));
-                dialogView.setAlpha(1.0f - f);
-            });
-            closeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(android.animation.Animator animation) {
-                    try {
-                        dialog.dismiss();
-                    } catch (Exception ignored) {}
-                    if (action != null) action.run();
-                }
-            });
-            closeAnim.start();
-        };
-
-        // Top drag handle tap dismiss
-        View dragHandle = dialogView.findViewById(R.id.action_grid_drag_handle);
-        if (dragHandle != null) {
-            dragHandle.setOnClickListener(v -> performSClosing.run());
-        }
-
-        // Back key intercept
-        dialog.setOnKeyListener((dialogInterface, keyCode, event) -> {
-            if (keyCode == android.view.KeyEvent.KEYCODE_BACK && event.getAction() == android.view.KeyEvent.ACTION_UP) {
-                if (!isClosing[0]) {
-                    performSClosing.run();
-                    return true;
-                }
-            }
-            return false;
-        });
-
-        // Outside backdrop tap intercept
-        if (dialog.getWindow() != null) {
-            View touchOutside = dialog.getWindow().findViewById(com.google.android.material.R.id.touch_outside);
-            if (touchOutside != null) {
-                touchOutside.setOnClickListener(v -> performSClosing.run());
-            }
-        }
-
-        // SwipeableViewFlipper Page Switcher & Dynamic Indicator Dots
-        SwipeableViewFlipper flipper = dialogView.findViewById(R.id.action_grid_flipper);
-        LinearLayout dotsLayout = dialogView.findViewById(R.id.action_grid_dots_layout);
-
-        dialog.setOnShowListener(dialogInterface -> {
-            com.google.android.material.bottomsheet.BottomSheetDialog d = (com.google.android.material.bottomsheet.BottomSheetDialog) dialogInterface;
-            FrameLayout bottomSheet = d.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (bottomSheet != null) {
-                com.google.android.material.bottomsheet.BottomSheetBehavior<FrameLayout> behavior =
-                        com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottomSheet);
-                ViewGroup.LayoutParams lp = bottomSheet.getLayoutParams();
-                if (lp != null) {
-                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                    bottomSheet.setLayoutParams(lp);
-                }
-                behavior.setFitToContents(true);
-                behavior.setSkipCollapsed(true);
-                behavior.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-            }
-
-            // Smooth Apple-like S-shaped entrance animation
-            dialogView.setAlpha(0f);
-            dialogView.setTranslationY(dpToPx(380));
-            dialogView.setScaleX(0.90f);
-            dialogView.setScaleY(0.90f);
-
-            ValueAnimator sAnim = ValueAnimator.ofFloat(0f, 1f);
-            sAnim.setDuration(380);
-            sAnim.setInterpolator(new PathInterpolator(0.24f, 1.0f, 0.32f, 1.0f));
-            sAnim.addUpdateListener(anim -> {
-                float f = anim.getAnimatedFraction(); // 0 -> 1
-                float sX = (float) Math.sin(f * Math.PI) * (1f - f) * dpToPx(30);
-                float rot = 2.2f * (1f - f) * (float) Math.cos(f * Math.PI * 0.75f);
-                dialogView.setTranslationX(sX);
-                dialogView.setTranslationY(dpToPx(380) * (1f - f));
-                dialogView.setRotation(rot);
-                dialogView.setScaleX(0.90f + (0.10f * f));
-                dialogView.setScaleY(0.90f + (0.10f * f));
-                dialogView.setAlpha(Math.min(1f, f * 2.2f));
-            });
-            sAnim.start();
-
-            // Button physics cascade: tiles and widgets react to the momentum!
-            animateGridTilesEntrance(flipper);
-        });
-
-        List<List<String>> pages = getCardGridAllPages();
-
-        TextView badgeVersion = dialogView.findViewById(R.id.badge_app_version);
-        if (badgeVersion != null) {
-            try {
-                String vName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                badgeVersion.setText("v" + vName);
-            } catch (Exception ignored) {}
-            badgeVersion.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                playUiFeedbackSound("tap");
-                openCaspianUpdateMenu();
-            }));
-        }
-
-        // Caspian Cask Interactive Pill on Page 1
-        View widgetCaskBar = dialogView.findViewById(R.id.widget_grid_cask_bar);
-        TextView iconCask = dialogView.findViewById(R.id.icon_grid_cask);
-        TextView textCaskName = dialogView.findViewById(R.id.text_grid_cask_name);
-        View btnCaskSwitch = dialogView.findViewById(R.id.btn_grid_cask_switch);
-
-        CaskManager cm = new CaskManager(this);
-        String activeCaskId = (currentTab != null && currentTab.caskId != null) ? currentTab.caskId : cm.getActiveCaskId();
-        CaskManager.CaskItem activeCask = cm.getCaskById(activeCaskId);
-        if (activeCask == null) activeCask = cm.getActiveCask();
-
-        if (iconCask != null && activeCask != null && activeCask.icon != null) {
-            iconCask.setText(activeCask.icon);
-        }
-        if (textCaskName != null && activeCask != null && activeCask.name != null) {
-            textCaskName.setText(activeCask.name);
-        }
-
-        View.OnClickListener caskSwitchListener = v -> dismissWithAction.accept(() -> {
-            playUiFeedbackSound("tap");
-            showCaskSwitcherDialog(currentTab);
-        });
-        if (btnCaskSwitch != null) btnCaskSwitch.setOnClickListener(caskSwitchListener);
-        if (widgetCaskBar != null) widgetCaskBar.setOnClickListener(caskSwitchListener);
-
-        // Zoom Stepper Interactive Pill on Page 2
-        View widgetZoom = dialogView.findViewById(R.id.widget_grid_zoom_stepper);
-
-        // Detach widgets from default layout so they can be placed dynamically into pages
-        if (widgetCaskBar != null && widgetCaskBar.getParent() instanceof ViewGroup) {
-            ((ViewGroup) widgetCaskBar.getParent()).removeView(widgetCaskBar);
-        }
-        if (widgetZoom != null && widgetZoom.getParent() instanceof ViewGroup) {
-            ((ViewGroup) widgetZoom.getParent()).removeView(widgetZoom);
-        }
-
-        // Collect action tile views
-        Map<String, View> tileMap = new HashMap<>();
-        tileMap.put("night_mode", dialogView.findViewById(R.id.tile_night_mode));
-        tileMap.put("desktop_site", dialogView.findViewById(R.id.tile_desktop_site));
-        tileMap.put("bookmarks", dialogView.findViewById(R.id.tile_bookmarks));
-        tileMap.put("history", dialogView.findViewById(R.id.tile_history));
-        tileMap.put("downloads", dialogView.findViewById(R.id.tile_downloads));
-        tileMap.put("incognito", dialogView.findViewById(R.id.tile_incognito));
-        tileMap.put("find", dialogView.findViewById(R.id.tile_find));
-        tileMap.put("share", dialogView.findViewById(R.id.tile_share));
-        tileMap.put("split", dialogView.findViewById(R.id.tile_split));
-        tileMap.put("settings", dialogView.findViewById(R.id.tile_settings));
-
-        tileMap.put("new_tab", dialogView.findViewById(R.id.tile_new_tab));
-        tileMap.put("dual_ai", dialogView.findViewById(R.id.tile_dual_ai));
-        tileMap.put("pdf", dialogView.findViewById(R.id.tile_pdf));
-        tileMap.put("print", dialogView.findViewById(R.id.tile_print));
-        tileMap.put("shield", dialogView.findViewById(R.id.tile_shield));
-        tileMap.put("clear_data", dialogView.findViewById(R.id.tile_clear_data));
-        tileMap.put("view_bookmarks", dialogView.findViewById(R.id.tile_view_bookmarks));
-        tileMap.put("edit_layout", dialogView.findViewById(R.id.tile_edit_layout));
-
-        // Detach tiles from static layout to dynamically order into pages
-        for (View tileView : tileMap.values()) {
-            if (tileView != null && tileView.getParent() instanceof ViewGroup) {
-                ((ViewGroup) tileView.getParent()).removeView(tileView);
-            }
-        }
-
-        final SharedPreferences gridPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        int savedPage = gridPrefs.getInt("last_card_grid_page", 0);
-        int initialPage = Math.max(0, Math.min(savedPage, pages.size() - 1));
-
-        try {
-            if (flipper != null) {
-                flipper.removeAllViews();
-                for (int p = 0; p < pages.size(); p++) {
-                    LinearLayout pageWrapper = new LinearLayout(this);
-                    pageWrapper.setOrientation(LinearLayout.VERTICAL);
-                    pageWrapper.setLayoutParams(new ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                    TableLayout pageTable = new TableLayout(this);
-                    pageTable.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                    populateGridTable(pageTable, pages.get(p), tileMap);
-                    pageWrapper.addView(pageTable);
-
-                    if (p == 0 && widgetCaskBar != null) {
-                        if (widgetCaskBar.getParent() instanceof ViewGroup) {
-                            ((ViewGroup) widgetCaskBar.getParent()).removeView(widgetCaskBar);
-                        }
-                        pageWrapper.addView(widgetCaskBar);
-                    } else if (p == 1 && widgetZoom != null) {
-                        if (widgetZoom.getParent() instanceof ViewGroup) {
-                            ((ViewGroup) widgetZoom.getParent()).removeView(widgetZoom);
-                        }
-                        pageWrapper.addView(widgetZoom);
-                    }
-
-                    flipper.addView(pageWrapper);
-                }
-
-                flipper.setOnPageChangeListener(pageIndex -> {
-                    gridPrefs.edit().putInt("last_card_grid_page", pageIndex).apply();
-                    updateDynamicIndicatorDots(dotsLayout, flipper, pageIndex, pages.size(), isDarkTheme);
-                });
-
-                if (initialPage > 0 && initialPage < pages.size()) {
-                    flipper.setDisplayedChild(initialPage);
-                }
-            }
-        } catch (Throwable t) {
-            android.util.Log.e("MainActivity", "Error populating action grid flipper", t);
-        }
-
-        updateDynamicIndicatorDots(dotsLayout, flipper, initialPage, pages.size(), isDarkTheme);
-
-        // Wire tile click actions with smooth dismiss and spring physics
-        View tileNight = tileMap.get("night_mode");
-        if (tileNight != null) {
-            tileNight.setOnClickListener(v -> dismissWithAction.accept(() -> toggleHostTheme(!isDarkTheme)));
-        }
-        View tileDesktop = tileMap.get("desktop_site");
-        if (tileDesktop != null) {
-            tileDesktop.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                if (currentTab != null) toggleDesktopMode(currentTab.id);
-            }));
-        }
-        View tileBookmarks = tileMap.get("bookmarks");
-        if (tileBookmarks != null) {
-            tileBookmarks.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                showAddBookmarkDialog();
-            }));
-        }
-        View tileViewBookmarks = tileMap.get("view_bookmarks");
-        if (tileViewBookmarks != null) {
-            tileViewBookmarks.setOnClickListener(v -> dismissWithAction.accept(this::showBookmarksDialog));
-        }
-        View tileHistory = tileMap.get("history");
-        if (tileHistory != null) {
-            tileHistory.setOnClickListener(v -> dismissWithAction.accept(this::showHistoryDialog));
-        }
-        View tileDownloads = tileMap.get("downloads");
-        if (tileDownloads != null) {
-            tileDownloads.setOnClickListener(v -> dismissWithAction.accept(this::openDownloadsManagerModal));
-        }
-        View tileIncognito = tileMap.get("incognito");
-        if (tileIncognito != null) {
-            tileIncognito.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                addNewTab("web", null, "https://www.google.com", true);
-                Toast.makeText(this, "🕶️ Incognito tab opened", Toast.LENGTH_SHORT).show();
-            }));
-        }
-        View tileFind = tileMap.get("find");
-        if (tileFind != null) {
-            tileFind.setOnClickListener(v -> dismissWithAction.accept(this::showOmniboxFinder));
-        }
-        View tileShare = tileMap.get("share");
-        if (tileShare != null) {
-            tileShare.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                playUiFeedbackSound("tap");
-                sharePage(currentTab);
-            }));
-        }
-        View tileSplit = tileMap.get("split");
-        if (tileSplit != null) {
-            tileSplit.setOnClickListener(v -> dismissWithAction.accept(this::cycleSplitViewMode));
-        }
-        View tileSettings = tileMap.get("settings");
-        if (tileSettings != null) {
-            tileSettings.setOnClickListener(v -> dismissWithAction.accept(this::openBrowserSettings));
-        }
-
-        View tileNewTab = tileMap.get("new_tab");
-        if (tileNewTab != null) {
-            tileNewTab.setOnClickListener(v -> dismissWithAction.accept(() -> addNewTab("hub", null)));
-        }
-        View tileDualAi = tileMap.get("dual_ai");
-        if (tileDualAi != null) {
-            tileDualAi.setOnClickListener(v -> dismissWithAction.accept(this::launchDualAIAsk));
-        }
-        View tilePdf = tileMap.get("pdf");
-        if (tilePdf != null) {
-            tilePdf.setOnClickListener(v -> dismissWithAction.accept(this::openPdfPicker));
-        }
-        View tilePrint = tileMap.get("print");
-        if (tilePrint != null) {
-            tilePrint.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                playUiFeedbackSound("tap");
-                showPrintAndExportDialog(getActiveOrDominantTab());
-            }));
-        }
-        View tileShield = tileMap.get("shield");
-        if (tileShield != null) {
-            tileShield.setOnClickListener(v -> dismissWithAction.accept(() -> showWaveguardFlyout(dialogView)));
-            tileShield.setOnLongClickListener(v -> {
-                if (waveguardShield != null) {
-                    boolean nextState = !waveguardShield.isGlobalEnabled();
-                    waveguardShield.setGlobalEnabled(nextState);
-                    updateWaveguardVisuals(dialogView, nextState, isDarkTheme);
+                Runnable hold = "shield".equals(key) && waveguardShield != null ? () -> {
+                    waveguardShield.setGlobalEnabled(!waveguardShield.isGlobalEnabled());
                     updateOmniboxState();
                     syncWaveguardToControlWeb();
+                    Toast.makeText(this, waveguardShield.isGlobalEnabled() ? "Waveguard on" : "Waveguard off",
+                            Toast.LENGTH_SHORT).show();
+                    if (tab != null && tab.webView != null) tab.webView.reload();
+                } : null;
+                page.add(new BrowserActionMenu.Action(label, icon, () -> {
                     playUiFeedbackSound("tap");
-                    Toast.makeText(this, nextState ? "🛡️ Waveguard Shields ON" : "🛡️ Waveguard Shields OFF", Toast.LENGTH_SHORT).show();
-                    if (currentTab != null && currentTab.webView != null) {
-                        currentTab.webView.reload();
-                    }
-                }
-                return true;
-            });
-        }
-        View tileClearData = tileMap.get("clear_data");
-        if (tileClearData != null) {
-            tileClearData.setOnClickListener(v -> dismissWithAction.accept(() -> {
-                new AlertDialog.Builder(this)
-                        .setTitle("Clear Browsing Data")
-                        .setMessage("Clear browser cache and history?")
-                        .setPositiveButton("Clear", (d, w) -> {
-                            android.webkit.WebStorage.getInstance().deleteAllData();
-                            Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show();
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            }));
-        }
-        View tileEdit = tileMap.get("edit_layout");
-        if (tileEdit != null) {
-            tileEdit.setOnClickListener(v -> dismissWithAction.accept(this::showCardGridEditDialog));
-        }
-
-        // Zoom Stepper Controls
-        TextView textZoomVal = dialogView.findViewById(R.id.text_grid_zoom_val);
-        if (textZoomVal != null) {
-            textZoomVal.setText(getPageZoom() + "%");
-        }
-        View btnZoomMinus = dialogView.findViewById(R.id.btn_grid_zoom_minus);
-        if (btnZoomMinus != null) {
-            btnZoomMinus.setOnClickListener(v -> {
-                playUiFeedbackSound("tap");
-                int newZoom = Math.max(25, getPageZoom() - 10);
-                setPageZoom(newZoom);
-                if (textZoomVal != null) textZoomVal.setText(newZoom + "%");
-            });
-        }
-        View btnZoomPlus = dialogView.findViewById(R.id.btn_grid_zoom_plus);
-        if (btnZoomPlus != null) {
-            btnZoomPlus.setOnClickListener(v -> {
-                playUiFeedbackSound("tap");
-                int newZoom = Math.min(300, getPageZoom() + 10);
-                setPageZoom(newZoom);
-                if (textZoomVal != null) textZoomVal.setText(newZoom + "%");
-            });
-        }
-        View btnZoomReset = dialogView.findViewById(R.id.btn_grid_zoom_reset);
-        if (btnZoomReset != null) {
-            btnZoomReset.setOnClickListener(v -> {
-                playUiFeedbackSound("tap");
-                setPageZoom(100);
-                if (textZoomVal != null) textZoomVal.setText("100%");
-            });
-        }
-        if (textZoomVal != null) {
-            textZoomVal.setOnClickListener(v -> {
-                playUiFeedbackSound("tap");
-                setPageZoom(100);
-                textZoomVal.setText("100%");
-            });
-        }
-
-        // Bottom Bar Controls
-        View btnExit = dialogView.findViewById(R.id.btn_action_exit_app);
-        if (btnExit != null) {
-            btnExit.setOnClickListener(v -> dismissWithAction.accept(this::finishAffinity));
-        }
-
-        View btnCloseGrid = dialogView.findViewById(R.id.btn_action_close_grid);
-        if (btnCloseGrid != null) {
-            btnCloseGrid.setOnClickListener(v -> performSClosing.run());
-        }
-
-        View capsuleWg = dialogView.findViewById(R.id.waveguard_status_capsule);
-        if (capsuleWg != null) {
-            capsuleWg.setOnClickListener(v -> dismissWithAction.accept(() -> showWaveguardFlyout(dialogView)));
-        }
-
-        // Attach tactile spring physics to all buttons and tiles
-        for (View tileView : tileMap.values()) {
-            if (tileView != null) {
-                attachSpringPhysics(tileView);
+                    action.run();
+                }, hold));
             }
+            pages.add(page);
         }
-        attachSpringPhysics(btnExit);
-        attachSpringPhysics(btnCloseGrid);
-        attachSpringPhysics(capsuleWg);
-        attachSpringPhysics(widgetCaskBar);
-        attachSpringPhysics(btnCaskSwitch);
-        attachSpringPhysics(btnZoomMinus);
-        attachSpringPhysics(btnZoomPlus);
-        attachSpringPhysics(btnZoomReset);
-        attachSpringPhysics(badgeVersion);
 
-        applyGridTheme(dialogView, isDarkTheme);
-        dialog.show();
+        // Start on Browse each time so the browser's main destinations are one tap away.
+        BrowserActionMenu menu = new BrowserActionMenu(this, chrome, motionEnabled(),
+                "top".equalsIgnoreCase(omniboxPosition) ? Gravity.TOP : Gravity.BOTTOM,
+                site, space, () -> showCaskSwitcherDialog(tab));
+        menu.show(pages, 0, browserMenuTools(chrome, menu));
     }
 
-    private void updateDynamicIndicatorDots(LinearLayout dotsLayout, SwipeableViewFlipper flipper,
-                                            int activePage, int totalPages, boolean isDark) {
-        if (dotsLayout == null || totalPages <= 1) {
-            if (dotsLayout != null) dotsLayout.setVisibility(View.GONE);
-            return;
-        }
-        dotsLayout.setVisibility(View.VISIBLE);
-        dotsLayout.removeAllViews();
-
-        int activeWidth = dpToPx(18);
-        int inactiveWidth = dpToPx(6);
-        int dotHeight = dpToPx(6);
-        int activeColor = !isDark ? 0xFF0284C7 : 0xFF00E5FF;
-        int inactiveColor = !isDark ? 0xFFCBD5E1 : 0xFF475569;
-
-        for (int i = 0; i < totalPages; i++) {
-            final int pageIdx = i;
-            View dot = new View(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    i == activePage ? activeWidth : inactiveWidth, dotHeight);
-            if (i < totalPages - 1) {
-                lp.setMarginEnd(dpToPx(7));
-            }
-            dot.setLayoutParams(lp);
-
-            GradientDrawable gd = new GradientDrawable();
-            gd.setColor(i == activePage ? activeColor : inactiveColor);
-            gd.setCornerRadius(dpToPx(3));
-            dot.setBackground(gd);
-
-            dot.setOnClickListener(v -> {
-                if (flipper != null && flipper.getDisplayedChild() != pageIdx) {
-                    flipper.setDisplayedChildWithAnim(pageIdx);
-                    updateDynamicIndicatorDots(dotsLayout, flipper, pageIdx, totalPages, isDark);
-                }
+    private View browserMenuTools(BrowserChrome chrome, BrowserActionMenu menu) {
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        tools.setPadding(0, dpToPx(8), 0, 0);
+        LinearLayout zoom = new LinearLayout(this);
+        zoom.setGravity(Gravity.CENTER_VERTICAL);
+        zoom.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, chrome.outline, 12));
+        tools.addView(zoom);
+        TextView zoomTitle = FloatingBrowserWindow.label(this, "Page zoom", 12, chrome.text, true);
+        zoomTitle.setPadding(dpToPx(12), 0, 0, 0);
+        zoom.addView(zoomTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView value = FloatingBrowserWindow.label(this, getPageZoom() + "%", 12, chrome.accent, true);
+        String[] labels = {"−", "", "+"};
+        String[] descriptions = {"Zoom out", "Reset page zoom", "Zoom in"};
+        for (int i = 0; i < labels.length; i++) {
+            final int step = (i - 1) * 10;
+            TextView button = step == 0 ? value : FloatingBrowserWindow.label(this, labels[i], 18, chrome.accent, true);
+            button.setGravity(Gravity.CENTER);
+            button.setContentDescription(descriptions[i]);
+            zoom.addView(button, new LinearLayout.LayoutParams(dpToPx(48), dpToPx(44)));
+            button.setOnClickListener(view -> {
+                int next = step == 0 ? 100 : Math.max(25, Math.min(300, getPageZoom() + step));
+                setPageZoom(next);
+                value.setText(next + "%");
             });
-
-            dotsLayout.addView(dot);
-        }
-    }
-
-    private void animateIndicatorDots(View dot1, View dot2, int targetPage, boolean isDark, boolean animate) {
-        if (dot1 == null || dot2 == null) return;
-        int activeWidth = dpToPx(18);
-        int inactiveWidth = dpToPx(6);
-        int height = dpToPx(6);
-        int activeColor = !isDark ? 0xFF0284C7 : 0xFF00E5FF;
-        int inactiveColor = !isDark ? 0xFFCBD5E1 : 0xFF475569;
-
-        if (!animate) {
-            ViewGroup.LayoutParams lp1 = dot1.getLayoutParams();
-            if (lp1 != null) {
-                lp1.width = targetPage == 0 ? activeWidth : inactiveWidth;
-                lp1.height = height;
-                dot1.setLayoutParams(lp1);
-            }
-            GradientDrawable d1 = new GradientDrawable();
-            d1.setColor(targetPage == 0 ? activeColor : inactiveColor);
-            d1.setCornerRadius(dpToPx(3));
-            dot1.setBackground(d1);
-
-            ViewGroup.LayoutParams lp2 = dot2.getLayoutParams();
-            if (lp2 != null) {
-                lp2.width = targetPage == 1 ? activeWidth : inactiveWidth;
-                lp2.height = height;
-                dot2.setLayoutParams(lp2);
-            }
-            GradientDrawable d2 = new GradientDrawable();
-            d2.setColor(targetPage == 1 ? activeColor : inactiveColor);
-            d2.setCornerRadius(dpToPx(3));
-            dot2.setBackground(d2);
-            return;
         }
 
-        int startW1 = dot1.getWidth() > 0 ? dot1.getWidth() : (targetPage == 0 ? inactiveWidth : activeWidth);
-        int targetW1 = targetPage == 0 ? activeWidth : inactiveWidth;
-
-        int startW2 = dot2.getWidth() > 0 ? dot2.getWidth() : (targetPage == 1 ? inactiveWidth : activeWidth);
-        int targetW2 = targetPage == 1 ? activeWidth : inactiveWidth;
-
-        ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(220);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        anim.addUpdateListener(animation -> {
-            float frac = (float) animation.getAnimatedValue();
-            int w1 = (int) (startW1 + (targetW1 - startW1) * frac);
-            int w2 = (int) (startW2 + (targetW2 - startW2) * frac);
-
-            ViewGroup.LayoutParams lp1 = dot1.getLayoutParams();
-            if (lp1 != null) {
-                lp1.width = w1;
-                lp1.height = height;
-                dot1.setLayoutParams(lp1);
-            }
-            ViewGroup.LayoutParams lp2 = dot2.getLayoutParams();
-            if (lp2 != null) {
-                lp2.width = w2;
-                lp2.height = height;
-                dot2.setLayoutParams(lp2);
-            }
-
-            GradientDrawable gd1 = new GradientDrawable();
-            int col1 = (Integer) new android.animation.ArgbEvaluator().evaluate(
-                    frac,
-                    targetPage == 0 ? inactiveColor : activeColor,
-                    targetPage == 0 ? activeColor : inactiveColor
-            );
-            gd1.setColor(col1);
-            gd1.setCornerRadius(dpToPx(3));
-            dot1.setBackground(gd1);
-
-            GradientDrawable gd2 = new GradientDrawable();
-            int col2 = (Integer) new android.animation.ArgbEvaluator().evaluate(
-                    frac,
-                    targetPage == 1 ? inactiveColor : activeColor,
-                    targetPage == 1 ? activeColor : inactiveColor
-            );
-            gd2.setColor(col2);
-            gd2.setCornerRadius(dpToPx(3));
-            dot2.setBackground(gd2);
-        });
-        anim.start();
-    }
-
-    private void applyGridTheme(View root, boolean isDark) {
-        if (root == null) return;
-        try {
-            TabItem activeTab = getActiveOrDominantTab();
-            boolean isDesktopActive = activeTab != null && activeTab.isDesktop;
-
-            if (!isDark) {
-                // Pristine Light Theme for Card Grid
-                GradientDrawable rootGd = new GradientDrawable();
-                rootGd.setColor(0xFFFFFFFF);
-                rootGd.setCornerRadii(new float[]{dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24), 0, 0, 0, 0});
-                root.setBackground(rootGd);
-
-                View handle = root.findViewById(R.id.action_grid_drag_handle);
-                if (handle != null) {
-                    GradientDrawable handleGd = new GradientDrawable();
-                    handleGd.setColor(0xFFCBD5E1);
-                    handleGd.setCornerRadius(dpToPx(3));
-                    handle.setBackground(handleGd);
-                }
-
-                TextView textTitle = root.findViewById(R.id.text_menu_title);
-                if (textTitle != null) textTitle.setTextColor(0xFF64748B);
-
-                TextView badgeVer = root.findViewById(R.id.badge_app_version);
-                if (badgeVer != null) {
-                    GradientDrawable bvGd = new GradientDrawable();
-                    bvGd.setColor(0xFFE0F2FE);
-                    bvGd.setCornerRadius(dpToPx(8));
-                    badgeVer.setBackground(bvGd);
-                    badgeVer.setTextColor(0xFF0284C7);
-                }
-
-                // High-contrast icons and labels on light theme
-                int deepDarkIcon = 0xFF0F172A;
-                int deepDarkLabel = 0xFF1E293B;
-                int borderLight = 0xFFE2E8F0;
-                int bgSquircleLight = 0xFFF1F5F9;
-
-                // All Standard Squircles across Page 1 and Page 2
-                int[] squircles = {
-                        R.id.squircle_night_mode, R.id.squircle_desktop_site, R.id.squircle_bookmarks,
-                        R.id.squircle_history, R.id.squircle_downloads, R.id.squircle_incognito,
-                        R.id.squircle_find, R.id.squircle_share, R.id.squircle_split,
-                        R.id.squircle_pdf, R.id.squircle_print,
-                        R.id.squircle_new_tab, R.id.squircle_view_bookmarks, R.id.squircle_edit_layout
-                };
-                for (int id : squircles) {
-                    View sq = root.findViewById(id);
-                    if (sq != null) {
-                        GradientDrawable sqGd = new GradientDrawable();
-                        sqGd.setColor(bgSquircleLight);
-                        sqGd.setStroke(dpToPx(1), borderLight);
-                        sqGd.setCornerRadius(dpToPx(16));
-                        sq.setBackground(sqGd);
-                    }
-                }
-
-                // Highlighted / Accent Squircles
-                View sqSettings = root.findViewById(R.id.squircle_settings);
-                if (sqSettings != null) {
-                    GradientDrawable sqsGd = new GradientDrawable();
-                    sqsGd.setColor(0xFFE0F2FE);
-                    sqsGd.setStroke(dpToPx(2), 0xFF0284C7);
-                    sqsGd.setCornerRadius(dpToPx(16));
-                    sqSettings.setBackground(sqsGd);
-                }
-
-                View sqDualAi = root.findViewById(R.id.squircle_dual_ai);
-                if (sqDualAi != null) {
-                    GradientDrawable sqdGd = new GradientDrawable();
-                    sqdGd.setColor(0xFFE0F2FE);
-                    sqdGd.setStroke(dpToPx(2), 0xFF0284C7);
-                    sqdGd.setCornerRadius(dpToPx(16));
-                    sqDualAi.setBackground(sqdGd);
-                }
-
-                View sqEdit = root.findViewById(R.id.squircle_edit_layout);
-                if (sqEdit != null) {
-                    GradientDrawable sqeGd = new GradientDrawable();
-                    sqeGd.setColor(0xFFE0F2FE);
-                    sqeGd.setStroke(dpToPx(1), 0xFF0284C7);
-                    sqeGd.setCornerRadius(dpToPx(16));
-                    sqEdit.setBackground(sqeGd);
-                }
-
-                View sqShield = root.findViewById(R.id.squircle_shield);
-                if (sqShield != null) {
-                    GradientDrawable sqshGd = new GradientDrawable();
-                    sqshGd.setColor(0xFFECFDF5);
-                    sqshGd.setStroke(dpToPx(1), 0xFFA7F3D0);
-                    sqshGd.setCornerRadius(dpToPx(16));
-                    sqShield.setBackground(sqshGd);
-                }
-
-                View sqClear = root.findViewById(R.id.squircle_clear_data);
-                if (sqClear != null) {
-                    GradientDrawable sqcGd = new GradientDrawable();
-                    sqcGd.setColor(0xFFFEF2F2);
-                    sqcGd.setStroke(dpToPx(1), 0xFFFECACA);
-                    sqcGd.setCornerRadius(dpToPx(16));
-                    sqClear.setBackground(sqcGd);
-                }
-
-                // ALL Regular Tile Icons
-                int[] tileIcons = {
-                        R.id.icon_desktop_site, R.id.icon_bookmarks, R.id.icon_history,
-                        R.id.icon_downloads, R.id.icon_incognito, R.id.icon_find,
-                        R.id.icon_share, R.id.icon_split,
-                        R.id.icon_new_tab, R.id.icon_print, R.id.icon_view_bookmarks
-                };
-                for (int id : tileIcons) {
-                    ImageView iv = root.findViewById(id);
-                    if (iv != null) iv.setColorFilter(deepDarkIcon);
-                }
-
-                // Accent & Special Icons
-                ImageView ivNight = root.findViewById(R.id.icon_night_mode);
-                if (ivNight != null) {
-                    ivNight.setImageResource(R.drawable.ic_menu_moon);
-                    ivNight.setColorFilter(0xFFD97706);
-                }
-                ImageView ivSettings = root.findViewById(R.id.icon_settings);
-                if (ivSettings != null) ivSettings.setColorFilter(0xFF0284C7);
-                ImageView ivDualAi = root.findViewById(R.id.icon_dual_ai);
-                if (ivDualAi != null) ivDualAi.setColorFilter(0xFF0284C7);
-                ImageView ivEdit = root.findViewById(R.id.icon_edit_layout);
-                if (ivEdit != null) ivEdit.setColorFilter(0xFF0284C7);
-                ImageView ivShield = root.findViewById(R.id.icon_shield);
-                if (ivShield != null) ivShield.setColorFilter(0xFF059669);
-                ImageView ivPdf = root.findViewById(R.id.icon_pdf);
-                if (ivPdf != null) ivPdf.setColorFilter(0xFFE11D48);
-                ImageView ivClear = root.findViewById(R.id.icon_clear_data);
-                if (ivClear != null) ivClear.setColorFilter(0xFFDC2626);
-
-                // ALL Tile Labels
-                int[] tileLabels = {
-                        R.id.text_night_mode, R.id.text_desktop_site, R.id.text_bookmarks,
-                        R.id.text_history, R.id.text_downloads, R.id.text_incognito,
-                        R.id.text_find, R.id.text_share, R.id.text_split,
-                        R.id.text_pdf, R.id.text_print,
-                        R.id.text_new_tab, R.id.text_view_bookmarks, R.id.text_edit_layout
-                };
-                for (int id : tileLabels) {
-                    TextView tv = root.findViewById(id);
-                    if (tv != null) tv.setTextColor(deepDarkLabel);
-                }
-                TextView tvNight = root.findViewById(R.id.text_night_mode);
-                if (tvNight != null) {
-                    tvNight.setText("Night mode");
-                    tvNight.setTextColor(deepDarkLabel);
-                }
-                TextView tvSettings = root.findViewById(R.id.text_settings);
-                if (tvSettings != null) tvSettings.setTextColor(0xFF0284C7);
-                TextView tvDualAi = root.findViewById(R.id.text_dual_ai);
-                if (tvDualAi != null) tvDualAi.setTextColor(0xFF0284C7);
-                TextView tvEdit = root.findViewById(R.id.text_edit_layout);
-                if (tvEdit != null) tvEdit.setTextColor(0xFF0284C7);
-                TextView tvShield = root.findViewById(R.id.text_shield);
-                if (tvShield != null) tvShield.setTextColor(0xFF059669);
-                TextView tvClear = root.findViewById(R.id.text_clear_data);
-                if (tvClear != null) tvClear.setTextColor(0xFFDC2626);
-
-                if (isDesktopActive) {
-                    View sqDesktop = root.findViewById(R.id.squircle_desktop_site);
-                    if (sqDesktop != null) {
-                        GradientDrawable sqdGd = new GradientDrawable();
-                        sqdGd.setColor(0xFFE0F2FE);
-                        sqdGd.setStroke(dpToPx(2), 0xFF0284C7);
-                        sqdGd.setCornerRadius(dpToPx(16));
-                        sqDesktop.setBackground(sqdGd);
-                    }
-                    ImageView ivDesktop = root.findViewById(R.id.icon_desktop_site);
-                    if (ivDesktop != null) ivDesktop.setColorFilter(0xFF0284C7);
-                    TextView tvDesktop = root.findViewById(R.id.text_desktop_site);
-                    if (tvDesktop != null) tvDesktop.setTextColor(0xFF0284C7);
-                }
-
-                // Interactive Cask Pill Bar Light Theme
-                View widgetCask = root.findViewById(R.id.widget_grid_cask_bar);
-                if (widgetCask != null) {
-                    GradientDrawable wcGd = new GradientDrawable();
-                    wcGd.setColor(0xFFF1F5F9);
-                    wcGd.setStroke(dpToPx(1), borderLight);
-                    wcGd.setCornerRadius(dpToPx(16));
-                    widgetCask.setBackground(wcGd);
-                }
-                TextView tvCaskLbl = root.findViewById(R.id.text_grid_cask_label);
-                if (tvCaskLbl != null) tvCaskLbl.setTextColor(0xFF64748B);
-                TextView tvCaskNm = root.findViewById(R.id.text_grid_cask_name);
-                if (tvCaskNm != null) tvCaskNm.setTextColor(0xFF0284C7);
-
-                View btnCaskSw = root.findViewById(R.id.btn_grid_cask_switch);
-                if (btnCaskSw != null) {
-                    GradientDrawable bcGd = new GradientDrawable();
-                    bcGd.setColor(0xFFE0F2FE);
-                    bcGd.setStroke(dpToPx(1), 0xFFCBD5E1);
-                    bcGd.setCornerRadius(dpToPx(14));
-                    btnCaskSw.setBackground(bcGd);
-                }
-                ImageView ivCaskSw = root.findViewById(R.id.icon_grid_cask_switch);
-                if (ivCaskSw != null) ivCaskSw.setColorFilter(0xFF0284C7);
-                TextView tvCaskSw = root.findViewById(R.id.text_grid_cask_switch);
-                if (tvCaskSw != null) tvCaskSw.setTextColor(0xFF0284C7);
-
-                // Interactive Zoom Stepper Light Theme
-                View widgetZoom = root.findViewById(R.id.widget_grid_zoom_stepper);
-                if (widgetZoom != null) {
-                    GradientDrawable wzGd = new GradientDrawable();
-                    wzGd.setColor(0xFFF1F5F9);
-                    wzGd.setStroke(dpToPx(1), borderLight);
-                    wzGd.setCornerRadius(dpToPx(16));
-                    widgetZoom.setBackground(wzGd);
-                }
-                ImageView ivZoom = root.findViewById(R.id.icon_grid_zoom);
-                if (ivZoom != null) ivZoom.setColorFilter(deepDarkIcon);
-                TextView tvZoomLabel = root.findViewById(R.id.text_grid_zoom_label);
-                if (tvZoomLabel != null) tvZoomLabel.setTextColor(deepDarkLabel);
-
-                View capsuleZoom = root.findViewById(R.id.capsule_grid_zoom_stepper);
-                if (capsuleZoom != null) {
-                    GradientDrawable czGd = new GradientDrawable();
-                    czGd.setColor(0xFFFFFFFF);
-                    czGd.setStroke(dpToPx(1), 0xFFCBD5E1);
-                    czGd.setCornerRadius(dpToPx(14));
-                    capsuleZoom.setBackground(czGd);
-                }
-                TextView btnZoomM = root.findViewById(R.id.btn_grid_zoom_minus);
-                if (btnZoomM != null) btnZoomM.setTextColor(0xFF0284C7);
-                TextView tvZoomVal = root.findViewById(R.id.text_grid_zoom_val);
-                if (tvZoomVal != null) tvZoomVal.setTextColor(0xFF0284C7);
-                TextView btnZoomP = root.findViewById(R.id.btn_grid_zoom_plus);
-                if (btnZoomP != null) btnZoomP.setTextColor(0xFF0284C7);
-                ImageView btnZoomR = root.findViewById(R.id.btn_grid_zoom_reset);
-                if (btnZoomR != null) btnZoomR.setColorFilter(0xFF0284C7);
-
-                // Page Indicator Dots
-                View dot1 = root.findViewById(R.id.pill_dot_page1);
-                if (dot1 != null) {
-                    GradientDrawable d1Gd = new GradientDrawable();
-                    d1Gd.setColor(0xFF0284C7);
-                    d1Gd.setCornerRadius(dpToPx(3));
-                    dot1.setBackground(d1Gd);
-                }
-                View dot2 = root.findViewById(R.id.pill_dot_page2);
-                if (dot2 != null) {
-                    GradientDrawable d2Gd = new GradientDrawable();
-                    d2Gd.setColor(0xFFCBD5E1);
-                    d2Gd.setCornerRadius(dpToPx(3));
-                    dot2.setBackground(d2Gd);
-                }
-
-                // Waveguard Capsule
-                View capsuleWg = root.findViewById(R.id.waveguard_status_capsule);
-                if (capsuleWg != null) {
-                    GradientDrawable cwgGd = new GradientDrawable();
-                    cwgGd.setColor(0xFFECFDF5);
-                    cwgGd.setStroke(dpToPx(1), 0xFFA7F3D0);
-                    cwgGd.setCornerRadius(dpToPx(18));
-                    capsuleWg.setBackground(cwgGd);
-                }
-                TextView wgTitle = root.findViewById(R.id.waveguard_capsule_title);
-                if (wgTitle != null) wgTitle.setTextColor(0xFF0F172A);
-                TextView wgCount = root.findViewById(R.id.waveguard_capsule_count);
-                if (wgCount != null) wgCount.setTextColor(0xFF059669);
-
-                // Exit & Close Buttons
-                ImageButton btnExit = root.findViewById(R.id.btn_action_exit_app);
-                if (btnExit != null) {
-                    GradientDrawable beGd = new GradientDrawable();
-                    beGd.setColor(0xFFF1F5F9);
-                    beGd.setStroke(dpToPx(1), borderLight);
-                    beGd.setShape(GradientDrawable.OVAL);
-                    btnExit.setBackground(beGd);
-                    btnExit.setColorFilter(deepDarkIcon);
-                }
-                ImageButton btnClose = root.findViewById(R.id.btn_action_close_grid);
-                if (btnClose != null) {
-                    GradientDrawable bcGd = new GradientDrawable();
-                    bcGd.setColor(0xFFF1F5F9);
-                    bcGd.setStroke(dpToPx(1), borderLight);
-                    bcGd.setShape(GradientDrawable.OVAL);
-                    btnClose.setBackground(bcGd);
-                    btnClose.setColorFilter(deepDarkIcon);
-                }
-            } else {
-                // Dark Theme Reset
-                root.setBackgroundResource(R.drawable.bg_caspian_dialog);
-                View handle = root.findViewById(R.id.action_grid_drag_handle);
-                if (handle != null) handle.setBackgroundResource(R.drawable.bg_stitch_handle_bar);
-
-                int lightText = 0xFFDFE2F0;
-
-                int[] squircles = {
-                        R.id.squircle_night_mode, R.id.squircle_desktop_site, R.id.squircle_bookmarks,
-                        R.id.squircle_history, R.id.squircle_downloads, R.id.squircle_incognito,
-                        R.id.squircle_find, R.id.squircle_share, R.id.squircle_split,
-                        R.id.squircle_pdf, R.id.squircle_print,
-                        R.id.squircle_new_tab, R.id.squircle_shield, R.id.squircle_clear_data,
-                        R.id.squircle_view_bookmarks, R.id.squircle_edit_layout
-                };
-                for (int id : squircles) {
-                    View sq = root.findViewById(id);
-                    if (sq != null) sq.setBackgroundResource(R.drawable.bg_stitch_squircle);
-                }
-
-                View sqSettings = root.findViewById(R.id.squircle_settings);
-                if (sqSettings != null) sqSettings.setBackgroundResource(R.drawable.bg_stitch_squircle_active);
-                View sqDualAi = root.findViewById(R.id.squircle_dual_ai);
-                if (sqDualAi != null) sqDualAi.setBackgroundResource(R.drawable.bg_stitch_squircle_active);
-                View sqEdit = root.findViewById(R.id.squircle_edit_layout);
-                if (sqEdit != null) sqEdit.setBackgroundResource(R.drawable.bg_stitch_squircle_active);
-
-                int[] tileIcons = {
-                        R.id.icon_desktop_site, R.id.icon_bookmarks, R.id.icon_history,
-                        R.id.icon_downloads, R.id.icon_incognito, R.id.icon_find,
-                        R.id.icon_share, R.id.icon_split,
-                        R.id.icon_new_tab, R.id.icon_print, R.id.icon_view_bookmarks
-                };
-                for (int id : tileIcons) {
-                    ImageView iv = root.findViewById(id);
-                    if (iv != null) iv.setColorFilter(lightText);
-                }
-
-                ImageView ivNight = root.findViewById(R.id.icon_night_mode);
-                if (ivNight != null) {
-                    ivNight.setImageResource(R.drawable.ic_menu_sun);
-                    ivNight.setColorFilter(lightText);
-                }
-                ImageView ivSettings = root.findViewById(R.id.icon_settings);
-                if (ivSettings != null) ivSettings.setColorFilter(0xFF00E5FF);
-                ImageView ivDualAi = root.findViewById(R.id.icon_dual_ai);
-                if (ivDualAi != null) ivDualAi.setColorFilter(0xFF00E5FF);
-                ImageView ivEdit = root.findViewById(R.id.icon_edit_layout);
-                if (ivEdit != null) ivEdit.setColorFilter(0xFF38BDF8);
-                ImageView ivShield = root.findViewById(R.id.icon_shield);
-                if (ivShield != null) ivShield.setColorFilter(0xFF10B981);
-                ImageView ivPdf = root.findViewById(R.id.icon_pdf);
-                if (ivPdf != null) ivPdf.setColorFilter(0xFFFB7185);
-                ImageView ivClear = root.findViewById(R.id.icon_clear_data);
-                if (ivClear != null) ivClear.setColorFilter(0xFFFF6B6B);
-
-                int[] tileLabels = {
-                        R.id.text_night_mode, R.id.text_desktop_site, R.id.text_bookmarks,
-                        R.id.text_history, R.id.text_downloads, R.id.text_incognito,
-                        R.id.text_find, R.id.text_share, R.id.text_split,
-                        R.id.text_pdf, R.id.text_print,
-                        R.id.text_new_tab, R.id.text_shield, R.id.text_view_bookmarks, R.id.text_edit_layout
-                };
-                for (int id : tileLabels) {
-                    TextView tv = root.findViewById(id);
-                    if (tv != null) tv.setTextColor(lightText);
-                }
-                TextView tvNight = root.findViewById(R.id.text_night_mode);
-                if (tvNight != null) tvNight.setText("Light mode");
-
-                TextView tvSettings = root.findViewById(R.id.text_settings);
-                if (tvSettings != null) tvSettings.setTextColor(0xFF00E5FF);
-                TextView tvDualAi = root.findViewById(R.id.text_dual_ai);
-                if (tvDualAi != null) tvDualAi.setTextColor(0xFF00E5FF);
-                TextView tvEdit = root.findViewById(R.id.text_edit_layout);
-                if (tvEdit != null) tvEdit.setTextColor(0xFF38BDF8);
-                TextView tvClear = root.findViewById(R.id.text_clear_data);
-                if (tvClear != null) tvClear.setTextColor(0xFFFF6B6B);
-
-                if (isDesktopActive) {
-                    View sqDesktop = root.findViewById(R.id.squircle_desktop_site);
-                    if (sqDesktop != null) sqDesktop.setBackgroundResource(R.drawable.bg_stitch_squircle_active);
-                    ImageView ivDesktop = root.findViewById(R.id.icon_desktop_site);
-                    if (ivDesktop != null) ivDesktop.setColorFilter(0xFF00E5FF);
-                    TextView tvDesktop = root.findViewById(R.id.text_desktop_site);
-                    if (tvDesktop != null) tvDesktop.setTextColor(0xFF00E5FF);
-                }
-
-                // Interactive Cask Pill Bar Dark Theme
-                View widgetCask = root.findViewById(R.id.widget_grid_cask_bar);
-                if (widgetCask != null) {
-                    GradientDrawable wcGd = new GradientDrawable();
-                    wcGd.setColor(0xFF161B22);
-                    wcGd.setStroke(dpToPx(1), 0xFF30363D);
-                    wcGd.setCornerRadius(dpToPx(16));
-                    widgetCask.setBackground(wcGd);
-                }
-                TextView tvCaskLbl = root.findViewById(R.id.text_grid_cask_label);
-                if (tvCaskLbl != null) tvCaskLbl.setTextColor(0xFF94A3B8);
-                TextView tvCaskNm = root.findViewById(R.id.text_grid_cask_name);
-                if (tvCaskNm != null) tvCaskNm.setTextColor(0xFF00E5FF);
-
-                View btnCaskSw = root.findViewById(R.id.btn_grid_cask_switch);
-                if (btnCaskSw != null) {
-                    GradientDrawable bcGd = new GradientDrawable();
-                    bcGd.setColor(0xFF0D1117);
-                    bcGd.setStroke(dpToPx(1), 0xFF30363D);
-                    bcGd.setCornerRadius(dpToPx(14));
-                    btnCaskSw.setBackground(bcGd);
-                }
-                ImageView ivCaskSw = root.findViewById(R.id.icon_grid_cask_switch);
-                if (ivCaskSw != null) ivCaskSw.setColorFilter(0xFF00E5FF);
-                TextView tvCaskSw = root.findViewById(R.id.text_grid_cask_switch);
-                if (tvCaskSw != null) tvCaskSw.setTextColor(0xFF00E5FF);
-
-                // Interactive Zoom Stepper Dark Theme
-                View widgetZoom = root.findViewById(R.id.widget_grid_zoom_stepper);
-                if (widgetZoom != null) {
-                    GradientDrawable wzGd = new GradientDrawable();
-                    wzGd.setColor(0xFF161B22);
-                    wzGd.setStroke(dpToPx(1), 0xFF30363D);
-                    wzGd.setCornerRadius(dpToPx(16));
-                    widgetZoom.setBackground(wzGd);
-                }
-                ImageView ivZoom = root.findViewById(R.id.icon_grid_zoom);
-                if (ivZoom != null) ivZoom.setColorFilter(lightText);
-                TextView tvZoomLabel = root.findViewById(R.id.text_grid_zoom_label);
-                if (tvZoomLabel != null) tvZoomLabel.setTextColor(lightText);
-
-                View capsuleZoom = root.findViewById(R.id.capsule_grid_zoom_stepper);
-                if (capsuleZoom != null) {
-                    GradientDrawable czGd = new GradientDrawable();
-                    czGd.setColor(0xFF0D1117);
-                    czGd.setStroke(dpToPx(1), 0xFF30363D);
-                    czGd.setCornerRadius(dpToPx(14));
-                    capsuleZoom.setBackground(czGd);
-                }
-                TextView btnZoomM = root.findViewById(R.id.btn_grid_zoom_minus);
-                if (btnZoomM != null) btnZoomM.setTextColor(0xFF00E5FF);
-                TextView tvZoomVal = root.findViewById(R.id.text_grid_zoom_val);
-                if (tvZoomVal != null) tvZoomVal.setTextColor(0xFF00E5FF);
-                TextView btnZoomP = root.findViewById(R.id.btn_grid_zoom_plus);
-                if (btnZoomP != null) btnZoomP.setTextColor(0xFF00E5FF);
-                ImageView btnZoomR = root.findViewById(R.id.btn_grid_zoom_reset);
-                if (btnZoomR != null) btnZoomR.setColorFilter(0xFF00E5FF);
-
-                View capsuleWg = root.findViewById(R.id.waveguard_status_capsule);
-                if (capsuleWg != null) capsuleWg.setBackgroundResource(R.drawable.bg_stitch_waveguard_pill);
-
-                TextView wgTitle = root.findViewById(R.id.waveguard_capsule_title);
-                if (wgTitle != null) wgTitle.setTextColor(lightText);
-                TextView wgCount = root.findViewById(R.id.waveguard_capsule_count);
-                if (wgCount != null) wgCount.setTextColor(0xFF10B981);
-
-                ImageButton btnExit = root.findViewById(R.id.btn_action_exit_app);
-                if (btnExit != null) {
-                    btnExit.setBackgroundResource(R.drawable.bg_stitch_round_button);
-                    btnExit.setColorFilter(lightText);
-                }
-                ImageButton btnClose = root.findViewById(R.id.btn_action_close_grid);
-                if (btnClose != null) {
-                    btnClose.setBackgroundResource(R.drawable.bg_stitch_round_button);
-                    btnClose.setColorFilter(lightText);
-                }
-            }
-
-            TabItem currentTab = getActiveOrDominantTab();
-            boolean isWgOn = waveguardShield != null && waveguardShield.isGlobalEnabled();
-            if (isWgOn && currentTab != null && currentTab.url != null) {
-                try {
-                    String host = Uri.parse(currentTab.url).getHost();
-                    if (host != null && waveguardShield.isSiteWhitelisted(host)) {
-                        isWgOn = false;
-                    }
-                } catch (Exception ignored) {}
-            }
-            updateWaveguardVisuals(root, isWgOn, isDark);
-        } catch (Throwable ignored) {}
-    }
-
-    private void updateWaveguardVisuals(View root, boolean isEnabled, boolean isDark) {
-        if (root == null) return;
-        try {
-            TabItem currentTab = getActiveOrDominantTab();
-            int tabBlocks = (currentTab != null && waveguardShield != null) ? waveguardShield.getBlockedCountForTab(currentTab.id) : 0;
-
-            View sqShield = root.findViewById(R.id.squircle_shield);
-            ImageView ivShield = root.findViewById(R.id.icon_shield);
-            TextView tvShield = root.findViewById(R.id.text_shield);
-            View capsuleWg = root.findViewById(R.id.waveguard_status_capsule);
-            ImageView ivCapsuleWg = root.findViewById(R.id.icon_waveguard_capsule);
-            TextView wgTitle = root.findViewById(R.id.waveguard_capsule_title);
-            TextView wgCount = root.findViewById(R.id.waveguard_capsule_count);
-
-            int deepDarkLabel = 0xFF1E293B;
-            int lightText = 0xFFDFE2F0;
-
-            if (isEnabled) {
-                // Waveguard ON: Active Green Visuals
-                if (!isDark) {
-                    if (sqShield != null) {
-                        GradientDrawable sqshGd = new GradientDrawable();
-                        sqshGd.setColor(0xFFECFDF5);
-                        sqshGd.setStroke(dpToPx(1), 0xFFA7F3D0);
-                        sqshGd.setCornerRadius(dpToPx(16));
-                        sqShield.setBackground(sqshGd);
-                    }
-                    if (ivShield != null) ivShield.setColorFilter(0xFF059669);
-                    if (tvShield != null) {
-                        tvShield.setText("Waveguard");
-                        tvShield.setTextColor(0xFF059669);
-                    }
-                    if (capsuleWg != null) {
-                        GradientDrawable cwgGd = new GradientDrawable();
-                        cwgGd.setColor(0xFFECFDF5);
-                        cwgGd.setStroke(dpToPx(1), 0xFFA7F3D0);
-                        cwgGd.setCornerRadius(dpToPx(18));
-                        capsuleWg.setBackground(cwgGd);
-                    }
-                    if (ivCapsuleWg != null) ivCapsuleWg.setColorFilter(0xFF059669);
-                    if (wgTitle != null) wgTitle.setTextColor(deepDarkLabel);
-                    if (wgCount != null) {
-                        wgCount.setText(tabBlocks + " blocked");
-                        wgCount.setTextColor(0xFF059669);
-                    }
-                } else {
-                    if (sqShield != null) {
-                        GradientDrawable sqshGd = new GradientDrawable();
-                        sqshGd.setColor(0xFF0B291B);
-                        sqshGd.setStroke(dpToPx(1), 0xFF10B981);
-                        sqshGd.setCornerRadius(dpToPx(16));
-                        sqShield.setBackground(sqshGd);
-                    }
-                    if (ivShield != null) ivShield.setColorFilter(0xFF10B981);
-                    if (tvShield != null) {
-                        tvShield.setText("Waveguard");
-                        tvShield.setTextColor(0xFF10B981);
-                    }
-                    if (capsuleWg != null) {
-                        capsuleWg.setBackgroundResource(R.drawable.bg_stitch_waveguard_pill);
-                    }
-                    if (ivCapsuleWg != null) ivCapsuleWg.setColorFilter(0xFF10B981);
-                    if (wgTitle != null) wgTitle.setTextColor(lightText);
-                    if (wgCount != null) {
-                        wgCount.setText(tabBlocks + " blocked");
-                        wgCount.setTextColor(0xFF10B981);
-                    }
-                }
-            } else {
-                // Waveguard OFF: Turn OFF the green color on both waveguard button and bottom bar!
-                if (!isDark) {
-                    if (sqShield != null) {
-                        GradientDrawable sqshGd = new GradientDrawable();
-                        sqshGd.setColor(0xFFF1F5F9);
-                        sqshGd.setStroke(dpToPx(1), 0xFFE2E8F0);
-                        sqshGd.setCornerRadius(dpToPx(16));
-                        sqShield.setBackground(sqshGd);
-                    }
-                    if (ivShield != null) ivShield.setColorFilter(0xFF64748B);
-                    if (tvShield != null) {
-                        tvShield.setText("Waveguard");
-                        tvShield.setTextColor(0xFF64748B);
-                    }
-                    if (capsuleWg != null) {
-                        GradientDrawable cwgGd = new GradientDrawable();
-                        cwgGd.setColor(0xFFF1F5F9);
-                        cwgGd.setStroke(dpToPx(1), 0xFFCBD5E1);
-                        cwgGd.setCornerRadius(dpToPx(18));
-                        capsuleWg.setBackground(cwgGd);
-                    }
-                    if (ivCapsuleWg != null) ivCapsuleWg.setColorFilter(0xFF64748B);
-                    if (wgTitle != null) wgTitle.setTextColor(0xFF64748B);
-                    if (wgCount != null) {
-                        wgCount.setText("Paused");
-                        wgCount.setTextColor(0xFF64748B);
-                    }
-                } else {
-                    if (sqShield != null) {
-                        sqShield.setBackgroundResource(R.drawable.bg_stitch_squircle);
-                    }
-                    if (ivShield != null) ivShield.setColorFilter(0xFF64748B);
-                    if (tvShield != null) {
-                        tvShield.setText("Waveguard");
-                        tvShield.setTextColor(0xFF64748B);
-                    }
-                    if (capsuleWg != null) {
-                        GradientDrawable cwgGd = new GradientDrawable();
-                        cwgGd.setColor(0xFF161B22);
-                        cwgGd.setStroke(dpToPx(1), 0xFF30363D);
-                        cwgGd.setCornerRadius(dpToPx(18));
-                        capsuleWg.setBackground(cwgGd);
-                    }
-                    if (ivCapsuleWg != null) ivCapsuleWg.setColorFilter(0xFF64748B);
-                    if (wgTitle != null) wgTitle.setTextColor(0xFF64748B);
-                    if (wgCount != null) {
-                        wgCount.setText("Paused");
-                        wgCount.setTextColor(0xFF64748B);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
+        LinearLayout footer = new LinearLayout(this);
+        for (String label : Arrays.asList("Check for updates", "Exit Caspian")) {
+            TextView button = FloatingBrowserWindow.label(this, label, 12, chrome.muted, false);
+            button.setGravity(Gravity.CENTER);
+            footer.addView(button, new LinearLayout.LayoutParams(0, dpToPx(44), 1));
+            button.setOnClickListener(view -> menu.closeAndRun("Exit Caspian".equals(label)
+                    ? this::finishAffinity : this::openCaspianUpdateMenu));
+        }
+        tools.addView(footer);
+        return tools;
     }
 
     public void updateOmniboxScrimBackground() {
@@ -12916,18 +11175,12 @@ public class MainActivity extends AppCompatActivity {
             fadeMid   = 0x881A0B2E;
             fadeLow   = 0x221A0B2E;
             fadeZero  = 0x001A0B2E;
-        } else if (!isDarkTheme) {
-            solidBase = 0xFFFFFFFF;
-            fadeHigh  = 0xEEFFFFFF;
-            fadeMid   = 0x88FFFFFF;
-            fadeLow   = 0x22FFFFFF;
-            fadeZero  = 0x00FFFFFF;
         } else {
-            solidBase = 0xFF0D1117;
-            fadeHigh  = 0xEE0D1117;
-            fadeMid   = 0x880D1117;
-            fadeLow   = 0x220D1117;
-            fadeZero  = 0x000D1117;
+            solidBase = browserChrome().background;
+            fadeZero = solidBase & 0xffffff;
+            fadeHigh = fadeZero | 0xee000000;
+            fadeMid = fadeZero | 0x88000000;
+            fadeLow = fadeZero | 0x22000000;
         }
 
         // Multi-stop gradient with solid base directly behind the capsule and feathered soft fade into the web UI (no hard outline)
@@ -12942,11 +11195,17 @@ public class MainActivity extends AppCompatActivity {
     private static final int CARD_GRID_PAGE_CAPACITY = 10;
 
     private static final List<String> DEFAULT_P1_GRID_KEYS = Arrays.asList(
-            "night_mode", "pdf", "dual_ai", "new_tab", "desktop_site",
-            "downloads", "find", "shield", "split", "settings"
+            "new_tab", "incognito", "view_bookmarks", "history", "downloads",
+            "find", "share", "shield", "settings", "desktop_site"
     );
     private static final List<String> DEFAULT_P2_GRID_KEYS = Arrays.asList(
-            "bookmarks", "view_bookmarks", "history", "incognito", "share", "print", "clear_data", "edit_layout"
+            "bookmarks", "split", "night_mode", "dual_ai", "pdf", "print", "clear_data", "edit_layout"
+    );
+    private static final List<List<String>> ORIGINAL_GRID_PAGES = Arrays.asList(
+            Arrays.asList("night_mode", "pdf", "dual_ai", "new_tab", "desktop_site",
+                    "downloads", "find", "shield", "split", "settings"),
+            Arrays.asList("bookmarks", "view_bookmarks", "history", "incognito",
+                    "share", "print", "clear_data", "edit_layout")
     );
 
     public void resetCardGridLayout() {
@@ -13024,6 +11283,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     pages.add(page);
                 }
+                if (ORIGINAL_GRID_PAGES.equals(pages)) return defaultCardGridPages();
                 pruneEmptyPages(pages);
 
                 Set<String> existing = new HashSet<>();
@@ -13058,7 +11318,10 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
 
-        // Fallback to legacy keys or default
+        return defaultCardGridPages();
+    }
+
+    private List<List<String>> defaultCardGridPages() {
         List<List<String>> defaultPages = new ArrayList<>();
         defaultPages.add(new ArrayList<>(DEFAULT_P1_GRID_KEYS));
         defaultPages.add(new ArrayList<>(DEFAULT_P2_GRID_KEYS));
@@ -13137,51 +11400,6 @@ public class MainActivity extends AppCompatActivity {
                 .apply();
     }
 
-    private void populateGridTable(TableLayout table, List<String> keys, Map<String, View> tileMap) {
-        if (table == null || keys == null || tileMap == null) return;
-        table.setStretchAllColumns(true);
-        int columnsPerRow = 5;
-        TableRow currentRow = null;
-        int colCount = 0;
-
-        for (int i = 0; i < keys.size(); i++) {
-            if (i % columnsPerRow == 0) {
-                currentRow = new TableRow(this);
-                TableLayout.LayoutParams trLp = new TableLayout.LayoutParams(
-                        TableLayout.LayoutParams.MATCH_PARENT, TableLayout.LayoutParams.WRAP_CONTENT);
-                trLp.bottomMargin = dpToPx(12);
-                currentRow.setLayoutParams(trLp);
-                table.addView(currentRow);
-                colCount = 0;
-            }
-            String key = keys.get(i);
-            View tile = tileMap.get(key);
-            if (tile != null && currentRow != null) {
-                try {
-                    if (tile.getParent() instanceof ViewGroup) {
-                        ((ViewGroup) tile.getParent()).removeView(tile);
-                    }
-                    TableRow.LayoutParams tLp = new TableRow.LayoutParams(0, TableRow.LayoutParams.WRAP_CONTENT, 1f);
-                    tile.setLayoutParams(tLp);
-                    currentRow.addView(tile);
-                    colCount++;
-                } catch (Throwable t) {
-                    android.util.Log.e("MainActivity", "Error adding grid tile: " + key, t);
-                }
-            }
-        }
-        if (currentRow != null && colCount > 0 && colCount < columnsPerRow) {
-            for (int p = colCount; p < columnsPerRow; p++) {
-                try {
-                    View dummy = new View(this);
-                    TableRow.LayoutParams dLp = new TableRow.LayoutParams(0, TableRow.LayoutParams.WRAP_CONTENT, 1f);
-                    dummy.setLayoutParams(dLp);
-                    currentRow.addView(dummy);
-                } catch (Throwable ignored) {}
-            }
-        }
-    }
-
     private int getCardGridItemIconRes(String key) {
         if (key == null) return R.drawable.ic_pod_settings;
         switch (key) {
@@ -13211,23 +11429,23 @@ public class MainActivity extends AppCompatActivity {
         if (key == null) return "Unknown";
         switch (key) {
             case "night_mode": return "Night mode";
-            case "desktop_site": return "Desktop";
+            case "desktop_site": return "Desktop site";
             case "bookmarks": return "Save Bookmark";
             case "view_bookmarks": return "Bookmarks";
             case "history": return "History";
             case "downloads": return "Downloads";
             case "incognito": return "Incognito";
-            case "find": return "Find";
+            case "find": return "Find in page";
             case "share": return "Share";
-            case "split": return "Dual Split";
+            case "split": return "Split screen";
             case "settings": return "Settings";
             case "new_tab": return "New tab";
             case "dual_ai": return "Dual AI";
             case "pdf": return "Open PDF";
-            case "print": return "Print";
+            case "print": return "Print & export";
             case "shield": return "Waveguard";
             case "clear_data": return "Clear Data";
-            case "edit_layout": return "Edit Menu";
+            case "edit_layout": return "Customize menu";
             default: return key;
         }
     }
@@ -14058,18 +12276,18 @@ public class MainActivity extends AppCompatActivity {
     private void updateOmniboxViewportInsets() {
         if (webviewsParentContainer == null) return;
         FrameLayout.LayoutParams layout = (FrameLayout.LayoutParams) webviewsParentContainer.getLayoutParams();
-        int top = 0;
-        int bottom = 0;
+        int gutter = dpToPx(5);
+        int top = gutter;
+        int bottom = gutter;
         if (isApplePieMode()) {
-            bottom = isSoftKeyboardVisible ? 0 : dpToPx(68);
+            bottom = isSoftKeyboardVisible ? 0 : dpToPx(68) + gutter;
         } else if ("bottom".equals(omniboxPosition)) {
-            bottom = getToolbarHeight();
+            bottom = getToolbarHeight() + gutter;
         } else {
-            top = getToolbarHeight();
+            top = getToolbarHeight() + gutter;
         }
-        if (layout.topMargin != top || layout.bottomMargin != bottom) {
-            layout.topMargin = top;
-            layout.bottomMargin = bottom;
+        if (layout.topMargin != top || layout.bottomMargin != bottom || layout.leftMargin != gutter || layout.rightMargin != gutter) {
+            layout.setMargins(gutter, top, gutter, bottom);
             webviewsParentContainer.setLayoutParams(layout);
         }
     }
@@ -16576,7 +14794,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void applyCaspianPillTheme() {
-        BrowserChrome chrome = new BrowserChrome(isDarkTheme);
+        BrowserChrome chrome = browserChrome();
         if (caspianFloatingPill != null) {
             caspianFloatingPill.setBackground(chrome.panel(this, 24));
         }
@@ -17409,257 +15627,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void showCaskSwitcherDialog(TabItem currentTab) {
-        try {
-            CaskManager cm = new CaskManager(this);
-            List<CaskManager.CaskItem> casks = cm.getAllCasks();
-            if (casks == null || casks.isEmpty()) return;
-
-            String activeCaskId = (currentTab != null && currentTab.caskId != null) ? currentTab.caskId : cm.getActiveCaskId();
-
-            com.google.android.material.bottomsheet.BottomSheetDialog caskDialog =
-                    new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-            LinearLayout layout = new LinearLayout(this);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            layout.setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(20));
-
-            GradientDrawable rootBg = new GradientDrawable();
-            rootBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF0D1117);
-            rootBg.setCornerRadii(new float[]{dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24), 0, 0, 0, 0});
-            layout.setBackground(rootBg);
-
-            View handle = new View(this);
-            LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(dpToPx(44), dpToPx(5));
-            hLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hLp.bottomMargin = dpToPx(14);
-            handle.setLayoutParams(hLp);
-            GradientDrawable hBg = new GradientDrawable();
-            hBg.setColor(!isDarkTheme ? 0xFFCBD5E1 : 0xFF30363D);
-            hBg.setCornerRadius(dpToPx(3));
-            handle.setBackground(hBg);
-            layout.addView(handle);
-
-            TextView title = new TextView(this);
-            title.setText("Switch Caspian Cask");
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFDFE2F0);
-            title.setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(4));
-            layout.addView(title);
-
-            TextView sub = new TextView(this);
-            sub.setText("Each Cask maintains its own isolated cookie & session vault");
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-            sub.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF94A3B8);
-            sub.setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(14));
-            layout.addView(sub);
-
-            ScrollView sv = new ScrollView(this);
-            LinearLayout itemsLayout = new LinearLayout(this);
-            itemsLayout.setOrientation(LinearLayout.VERTICAL);
-
-            for (CaskManager.CaskItem cask : casks) {
-                boolean isCurrent = cask.id.equals(activeCaskId);
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dpToPx(14), dpToPx(12), dpToPx(14), dpToPx(12));
-                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.bottomMargin = dpToPx(8);
-                row.setLayoutParams(rLp);
-
-                GradientDrawable rBg = new GradientDrawable();
-                if (isCurrent) {
-                    rBg.setColor(!isDarkTheme ? 0xFFE0F2FE : 0xFF0B293B);
-                    rBg.setStroke(dpToPx(2), !isDarkTheme ? 0xFF0284C7 : 0xFF00E5FF);
-                } else {
-                    rBg.setColor(!isDarkTheme ? 0xFFF8FAFC : 0xFF161B22);
-                    rBg.setStroke(dpToPx(1), !isDarkTheme ? 0xFFE2E8F0 : 0xFF21262D);
-                }
-                rBg.setCornerRadius(dpToPx(14));
-                row.setBackground(rBg);
-
-                TextView tvIcon = new TextView(this);
-                tvIcon.setText(cask.icon != null ? cask.icon : "🌊");
-                tvIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-                tvIcon.setPadding(0, 0, dpToPx(12), 0);
-                row.addView(tvIcon);
-
-                LinearLayout nameBox = new LinearLayout(this);
-                nameBox.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                nameBox.setLayoutParams(nbLp);
-
-                TextView tvName = new TextView(this);
-                tvName.setText(cask.name);
-                tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                tvName.setTypeface(Typeface.DEFAULT_BOLD);
-                tvName.setTextColor(!isDarkTheme ? (isCurrent ? 0xFF0284C7 : 0xFF0F172A) : (isCurrent ? 0xFF00E5FF : 0xFFDFE2F0));
-                nameBox.addView(tvName);
-
-                if (cask.isDefault) {
-                    TextView tvDef = new TextView(this);
-                    tvDef.setText("Default Vault");
-                    tvDef.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-                    tvDef.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF94A3B8);
-                    nameBox.addView(tvDef);
-                }
-                row.addView(nameBox);
-
-                if (isCurrent) {
-                    TextView check = new TextView(this);
-                    check.setText("✓ ACTIVE");
-                    check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-                    check.setTypeface(Typeface.DEFAULT_BOLD);
-                    check.setTextColor(!isDarkTheme ? 0xFF0284C7 : 0xFF00E5FF);
-                    row.addView(check);
-                }
-
-                row.setOnClickListener(v -> {
-                    caskDialog.dismiss();
-                    playUiFeedbackSound("tap");
-                    cm.switchCask(cask.id, null);
-                    if (currentTab != null) {
-                        changeTabCask(currentTab.id, cask.id);
-                    }
-                });
-
-                itemsLayout.addView(row);
-            }
-
-            sv.addView(itemsLayout);
-            layout.addView(sv);
-
-            caskDialog.setContentView(layout);
-            if (caskDialog.getWindow() != null) {
-                View bs = caskDialog.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                if (bs != null) bs.setBackgroundResource(android.R.color.transparent);
-            }
-            caskDialog.show();
-        } catch (Throwable t) {
-            Log.e(TAG, "showCaskSwitcherDialog error", t);
+        CaskManager manager = new CaskManager(this);
+        List<CaskManager.CaskItem> casks = manager.getAllCasks();
+        if (casks == null || casks.isEmpty()) return;
+        CaskManager.CaskItem current = currentTab == null ? null : manager.getCaskById(currentTab.caskId);
+        String activeId = current == null ? manager.getActiveCaskId() : current.id;
+        BrowserChoiceWindow choices = new BrowserChoiceWindow(this, browserChrome(), motionEnabled(), "Switch Cask");
+        for (CaskManager.CaskItem cask : casks) {
+            boolean selected = cask.id.equals(activeId);
+            String detail = selected ? "Current workspace" : cask.isDefault ? "Default workspace" : null;
+            choices.add(cask.icon == null ? "🌊" : cask.icon, cask.name, detail, selected, () -> {
+                playUiFeedbackSound("tap");
+                manager.switchCask(cask.id, null);
+                if (currentTab != null) changeTabCask(currentTab.id, cask.id);
+            });
         }
+        choices.show();
     }
 
     public void showPrintAndExportDialog(TabItem currentTab) {
-        try {
-            com.google.android.material.bottomsheet.BottomSheetDialog printDialog =
-                    new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-            LinearLayout layout = new LinearLayout(this);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            layout.setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(20));
+        BrowserChoiceWindow choices = new BrowserChoiceWindow(this, browserChrome(), motionEnabled(), "Print & export");
+        choices.add("↗", "Print page", "Android print dialog", false, this::printActivePageViaSystem);
+        addExportChoice(choices, "PDF", "Save as PDF", "Formatted document", "styledpdf");
+        addExportChoice(choices, "MD", "Markdown", null, "md");
+        addExportChoice(choices, "TXT", "Plain text", null, "txt");
+        addExportChoice(choices, "DOC", "Word document", null, "doc");
+        addExportChoice(choices, "AI", "Send to another AI", "Move the conversation to another service", "convert");
+        choices.show();
+    }
 
-            GradientDrawable rootBg = new GradientDrawable();
-            rootBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF0D1117);
-            rootBg.setCornerRadii(new float[]{dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24), 0, 0, 0, 0});
-            layout.setBackground(rootBg);
-
-            View handle = new View(this);
-            LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(dpToPx(44), dpToPx(5));
-            hLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hLp.bottomMargin = dpToPx(14);
-            handle.setLayoutParams(hLp);
-            GradientDrawable hBg = new GradientDrawable();
-            hBg.setColor(!isDarkTheme ? 0xFFCBD5E1 : 0xFF30363D);
-            hBg.setCornerRadius(dpToPx(3));
-            handle.setBackground(hBg);
-            layout.addView(handle);
-
-            TextView title = new TextView(this);
-            title.setText("Print & Export");
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFDFE2F0);
-            title.setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(4));
-            layout.addView(title);
-
-            TextView sub = new TextView(this);
-            sub.setText("Print or export web pages and AI conversations in various formats");
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-            sub.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF94A3B8);
-            sub.setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(14));
-            layout.addView(sub);
-
-            class ExportOpt {
-                String icon, title, desc, action;
-                ExportOpt(String icon, String title, String desc, String action) {
-                    this.icon = icon; this.title = title; this.desc = desc; this.action = action;
-                }
-            }
-
-            List<ExportOpt> options = Arrays.asList(
-                    new ExportOpt("🖨️", "Print Page (Android System Print)", "Send document to connected printers or save as system PDF", "print_system"),
-                    new ExportOpt("📄", "Save as PDF (.pdf)", "Clean, styled PDF document with reader formatting", "styledpdf"),
-                    new ExportOpt("📝", "Markdown File (.md)", "Universal Markdown file for notes, Obsidian, and Notion", "md"),
-                    new ExportOpt("📄", "Plain Text Transcript (.txt)", "Raw text without styling for lightweight sharing", "txt"),
-                    new ExportOpt("📑", "Word Document (.doc)", "Microsoft Word compatible formatted document", "doc"),
-                    new ExportOpt("🤖", "Convert Chat to Another AI", "Port conversation to ChatGPT, Claude, Gemini, or Grok", "convert")
-            );
-
-            for (ExportOpt opt : options) {
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10));
-                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.bottomMargin = dpToPx(6);
-                row.setLayoutParams(rLp);
-
-                GradientDrawable rBg = new GradientDrawable();
-                rBg.setColor(!isDarkTheme ? 0xFFF8FAFC : 0xFF161B22);
-                rBg.setStroke(dpToPx(1), !isDarkTheme ? 0xFFE2E8F0 : 0xFF21262D);
-                rBg.setCornerRadius(dpToPx(14));
-                row.setBackground(rBg);
-
-                TextView tvIcon = new TextView(this);
-                tvIcon.setText(opt.icon);
-                tvIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-                tvIcon.setPadding(0, 0, dpToPx(12), 0);
-                row.addView(tvIcon);
-
-                LinearLayout textBox = new LinearLayout(this);
-                textBox.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                textBox.setLayoutParams(tbLp);
-
-                TextView tvT = new TextView(this);
-                tvT.setText(opt.title);
-                tvT.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                tvT.setTypeface(Typeface.DEFAULT_BOLD);
-                tvT.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFDFE2F0);
-                textBox.addView(tvT);
-
-                TextView tvD = new TextView(this);
-                tvD.setText(opt.desc);
-                tvD.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-                tvD.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF94A3B8);
-                textBox.addView(tvD);
-
-                row.addView(textBox);
-
-                row.setOnClickListener(v -> {
-                    printDialog.dismiss();
-                    playUiFeedbackSound("tap");
-                    if ("print_system".equals(opt.action)) {
-                        printActivePageViaSystem();
-                    } else {
-                        showExportConfigModal(opt.action);
-                    }
-                });
-
-                layout.addView(row);
-            }
-
-            printDialog.setContentView(layout);
-            if (printDialog.getWindow() != null) {
-                View bs = printDialog.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                if (bs != null) bs.setBackgroundResource(android.R.color.transparent);
-            }
-            printDialog.show();
-        } catch (Throwable t) {
-            Log.e(TAG, "showPrintAndExportDialog error", t);
-        }
+    private void addExportChoice(BrowserChoiceWindow choices, String mark, String title, String detail, String format) {
+        choices.add(mark, title, detail, false, () -> {
+            playUiFeedbackSound("tap");
+            showExportConfigModal(format);
+        });
     }
 
     public void printActivePageViaSystem() {
@@ -17731,55 +15732,29 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            com.google.android.material.bottomsheet.BottomSheetDialog modal =
-                    new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+            BrowserChrome chrome = browserChrome();
+            FloatingBrowserWindow modal = new FloatingBrowserWindow(this, chrome, motionEnabled(), false);
+            LinearLayout windowBody = new LinearLayout(this);
+            windowBody.setOrientation(LinearLayout.VERTICAL);
+            windowBody.setPadding(dpToPx(14), 0, dpToPx(14), dpToPx(12));
+            TextView title = FloatingBrowserWindow.label(this, "Export conversation", 20, chrome.text, true);
+            title.setPadding(dpToPx(3), 0, dpToPx(3), dpToPx(10));
+            windowBody.addView(title);
 
             ScrollView scroll = new ScrollView(this);
-            scroll.setFillViewport(true);
-
+            scroll.setVerticalScrollBarEnabled(false);
             LinearLayout root = new LinearLayout(this);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setPadding(dpToPx(20), dpToPx(12), dpToPx(20), dpToPx(24));
-
-            GradientDrawable rootBg = new GradientDrawable();
-            rootBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF0D1117);
-            rootBg.setCornerRadii(new float[]{dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24), 0, 0, 0, 0});
-            root.setBackground(rootBg);
-
-            // Drag handle
-            View handle = new View(this);
-            LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(dpToPx(38), dpToPx(4));
-            hLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hLp.bottomMargin = dpToPx(14);
-            handle.setLayoutParams(hLp);
-            GradientDrawable hBg = new GradientDrawable();
-            hBg.setColor(!isDarkTheme ? 0xFFCBD5E1 : 0xFF30363D);
-            hBg.setCornerRadius(dpToPx(2));
-            handle.setBackground(hBg);
-            root.addView(handle);
-
-            // Header title & subtitle
-            TextView title = new TextView(this);
-            title.setText("Export Conversation");
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
-            title.setPadding(0, 0, 0, dpToPx(2));
-            root.addView(title);
-
-            TextView subtitle = new TextView(this);
-            subtitle.setText("Select format, message scope, and save options");
-            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            subtitle.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
-            subtitle.setPadding(0, 0, 0, dpToPx(16));
-            root.addView(subtitle);
+            root.setPadding(0, 0, 0, dpToPx(10));
+            scroll.addView(root);
+            windowBody.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
             // 1. CONVERSATION SCOPE
             TextView scopeLabel = new TextView(this);
             scopeLabel.setText("CONVERSATION SCOPE");
             scopeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
             scopeLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            scopeLabel.setTextColor(!isDarkTheme ? 0xFF475569 : 0xFF8B949E);
+            scopeLabel.setTextColor(chrome.muted);
             scopeLabel.setLetterSpacing(0.05f);
             scopeLabel.setPadding(0, 0, 0, dpToPx(6));
             root.addView(scopeLabel);
@@ -17789,7 +15764,7 @@ public class MainActivity extends AppCompatActivity {
             scopeContainer.setOrientation(LinearLayout.HORIZONTAL);
             scopeContainer.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4));
             GradientDrawable scBg = new GradientDrawable();
-            scBg.setColor(!isDarkTheme ? 0xFFF1F5F9 : 0xFF161B22);
+            scBg.setColor(chrome.surface);
             scBg.setCornerRadius(dpToPx(12));
             scopeContainer.setBackground(scBg);
             LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -17824,15 +15799,15 @@ public class MainActivity extends AppCompatActivity {
                         GradientDrawable pBg = new GradientDrawable();
                         pBg.setCornerRadius(dpToPx(9));
                         if (sel) {
-                            pBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF21262D);
-                            scopePills.get(k).setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+                            pBg.setColor(chrome.tint);
+                            scopePills.get(k).setTextColor(chrome.onTint);
                             scopePills.get(k).setTypeface(Typeface.DEFAULT_BOLD);
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                                 scopePills.get(k).setElevation(dpToPx(1));
                             }
                         } else {
                             pBg.setColor(0x00000000);
-                            scopePills.get(k).setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
+                            scopePills.get(k).setTextColor(chrome.muted);
                             scopePills.get(k).setTypeface(Typeface.DEFAULT);
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                                 scopePills.get(k).setElevation(0);
@@ -17846,13 +15821,13 @@ public class MainActivity extends AppCompatActivity {
                 GradientDrawable pBg = new GradientDrawable();
                 pBg.setCornerRadius(dpToPx(9));
                 if (isSel) {
-                    pBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF21262D);
-                    pill.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+                    pBg.setColor(chrome.tint);
+                    pill.setTextColor(chrome.onTint);
                     pill.setTypeface(Typeface.DEFAULT_BOLD);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) pill.setElevation(dpToPx(1));
                 } else {
                     pBg.setColor(0x00000000);
-                    pill.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
+                    pill.setTextColor(chrome.muted);
                     pill.setTypeface(Typeface.DEFAULT);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) pill.setElevation(0);
                 }
@@ -17868,7 +15843,7 @@ public class MainActivity extends AppCompatActivity {
             fmtLabel.setText("EXPORT FORMAT");
             fmtLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
             fmtLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            fmtLabel.setTextColor(!isDarkTheme ? 0xFF475569 : 0xFF8B949E);
+            fmtLabel.setTextColor(chrome.muted);
             fmtLabel.setLetterSpacing(0.05f);
             fmtLabel.setPadding(0, 0, 0, dpToPx(6));
             root.addView(fmtLabel);
@@ -17962,7 +15937,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView sView = new TextView(this);
                 sView.setText(opt.subtitle);
                 sView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-                sView.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
+                sView.setTextColor(chrome.muted);
                 sView.setSingleLine(true);
                 sView.setEllipsize(android.text.TextUtils.TruncateAt.END);
 
@@ -17988,8 +15963,8 @@ public class MainActivity extends AppCompatActivity {
             portAiRow.setGravity(Gravity.CENTER_VERTICAL);
             portAiRow.setPadding(dpToPx(12), dpToPx(9), dpToPx(12), dpToPx(9));
             GradientDrawable paiBg = new GradientDrawable();
-            paiBg.setColor(!isDarkTheme ? 0xFFF8FAFC : 0xFF161B22);
-            paiBg.setStroke(dpToPx(1), !isDarkTheme ? 0xFFE2E8F0 : 0xFF30363D);
+            paiBg.setColor(chrome.surface);
+            paiBg.setStroke(dpToPx(1), chrome.outline);
             paiBg.setCornerRadius(dpToPx(10));
             portAiRow.setBackground(paiBg);
             LinearLayout.LayoutParams paiLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -18005,7 +15980,7 @@ public class MainActivity extends AppCompatActivity {
             TextView paiText = new TextView(this);
             paiText.setText("Port directly to another AI (ChatGPT / Gemini)");
             paiText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-            paiText.setTextColor(!isDarkTheme ? 0xFF334155 : 0xFFCBD5E1);
+            paiText.setTextColor(chrome.muted);
             LinearLayout.LayoutParams pitLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             paiText.setLayoutParams(pitLp);
             portAiRow.addView(paiText);
@@ -18013,7 +15988,7 @@ public class MainActivity extends AppCompatActivity {
             TextView paiArrow = new TextView(this);
             paiArrow.setText("→");
             paiArrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            paiArrow.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+            paiArrow.setTextColor(chrome.accent);
             portAiRow.addView(paiArrow);
             root.addView(portAiRow);
 
@@ -18022,7 +15997,7 @@ public class MainActivity extends AppCompatActivity {
             nameLabel.setText("FILE NAME");
             nameLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
             nameLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            nameLabel.setTextColor(!isDarkTheme ? 0xFF475569 : 0xFF8B949E);
+            nameLabel.setTextColor(chrome.muted);
             nameLabel.setLetterSpacing(0.05f);
             nameLabel.setPadding(0, 0, 0, dpToPx(6));
             root.addView(nameLabel);
@@ -18032,8 +16007,8 @@ public class MainActivity extends AppCompatActivity {
             nameBox.setGravity(Gravity.CENTER_VERTICAL);
             nameBox.setPadding(dpToPx(12), dpToPx(4), dpToPx(8), dpToPx(4));
             GradientDrawable nbBg = new GradientDrawable();
-            nbBg.setColor(!isDarkTheme ? 0xFFF8FAFC : 0xFF161B22);
-            nbBg.setStroke(dpToPx(1), !isDarkTheme ? 0xFFCBD5E1 : 0xFF30363D);
+            nbBg.setColor(chrome.surface);
+            nbBg.setStroke(dpToPx(1), chrome.outline);
             nbBg.setCornerRadius(dpToPx(12));
             nameBox.setBackground(nbBg);
             LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -18048,7 +16023,7 @@ public class MainActivity extends AppCompatActivity {
             EditText etFileName = new EditText(this);
             etFileName.setText(cleanDefaultName);
             etFileName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            etFileName.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFDFE2F0);
+            etFileName.setTextColor(chrome.text);
             etFileName.setHintTextColor(!isDarkTheme ? 0xFF94A3B8 : 0xFF64748B);
             etFileName.setSingleLine(true);
             etFileName.setBackground(null);
@@ -18062,10 +16037,10 @@ public class MainActivity extends AppCompatActivity {
             extBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             extBadge.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4));
             GradientDrawable ebBg = new GradientDrawable();
-            ebBg.setColor(!isDarkTheme ? 0xFFE2E8F0 : 0xFF30363D);
+            ebBg.setColor(chrome.outline);
             ebBg.setCornerRadius(dpToPx(6));
             extBadge.setBackground(ebBg);
-            extBadge.setTextColor(!isDarkTheme ? 0xFF334155 : 0xFFCBD5E1);
+            extBadge.setTextColor(chrome.muted);
             extBadge.setText(".pdf");
             nameBox.addView(extBadge);
             root.addView(nameBox);
@@ -18076,14 +16051,14 @@ public class MainActivity extends AppCompatActivity {
                     GradientDrawable cBg = new GradientDrawable();
                     cBg.setCornerRadius(dpToPx(12));
                     if (isSelected) {
-                        cBg.setColor(!isDarkTheme ? 0xFFF0F7FF : 0xFF142438);
-                        cBg.setStroke(dpToPx(1.8f), !isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
-                        opt.titleView.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+                        cBg.setColor(chrome.raised);
+                        cBg.setStroke(dpToPx(1.8f), chrome.accent);
+                        opt.titleView.setTextColor(chrome.accent);
                         extBadge.setText(opt.extension);
                     } else {
-                        cBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF161B22);
-                        cBg.setStroke(dpToPx(1f), !isDarkTheme ? 0xFFE2E8F0 : 0xFF30363D);
-                        opt.titleView.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+                        cBg.setColor(chrome.surface);
+                        cBg.setStroke(dpToPx(1f), chrome.outline);
+                        opt.titleView.setTextColor(chrome.text);
                     }
                     opt.cardView.setBackground(cBg);
                 }
@@ -18109,7 +16084,7 @@ public class MainActivity extends AppCompatActivity {
             destLabel.setText("SAVE DESTINATION");
             destLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
             destLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            destLabel.setTextColor(!isDarkTheme ? 0xFF475569 : 0xFF8B949E);
+            destLabel.setTextColor(chrome.muted);
             destLabel.setLetterSpacing(0.05f);
             destLabel.setPadding(0, 0, 0, dpToPx(6));
             root.addView(destLabel);
@@ -18148,7 +16123,7 @@ public class MainActivity extends AppCompatActivity {
             TextView dtSub = new TextView(this);
             dtSub.setText("Downloads/Caspian/Export");
             dtSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-            dtSub.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
+            dtSub.setTextColor(chrome.muted);
 
             dTextCol.addView(dtTitle);
             dTextCol.addView(dtSub);
@@ -18158,7 +16133,7 @@ public class MainActivity extends AppCompatActivity {
             dCheck.setText("✓");
             dCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             dCheck.setTypeface(Typeface.DEFAULT_BOLD);
-            dCheck.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+            dCheck.setTextColor(chrome.accent);
             cardDefault.addView(dCheck);
 
             // Card 2: SAF
@@ -18186,7 +16161,7 @@ public class MainActivity extends AppCompatActivity {
             TextView stSub = new TextView(this);
             stSub.setText("Select folder via Android file picker (SAF)");
             stSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-            stSub.setTextColor(!isDarkTheme ? 0xFF64748B : 0xFF8B949E);
+            stSub.setTextColor(chrome.muted);
 
             sTextCol.addView(stTitle);
             sTextCol.addView(stSub);
@@ -18196,7 +16171,7 @@ public class MainActivity extends AppCompatActivity {
             sCheck.setText("✓");
             sCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             sCheck.setTypeface(Typeface.DEFAULT_BOLD);
-            sCheck.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+            sCheck.setTextColor(chrome.accent);
             cardSaf.addView(sCheck);
 
             Runnable updateDestSelection = () -> {
@@ -18204,14 +16179,14 @@ public class MainActivity extends AppCompatActivity {
                 GradientDrawable cdBg = new GradientDrawable();
                 cdBg.setCornerRadius(dpToPx(12));
                 if (isDefault) {
-                    cdBg.setColor(!isDarkTheme ? 0xFFF0F7FF : 0xFF142438);
-                    cdBg.setStroke(dpToPx(1.5f), !isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
-                    dtTitle.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+                    cdBg.setColor(chrome.raised);
+                    cdBg.setStroke(dpToPx(1.5f), chrome.accent);
+                    dtTitle.setTextColor(chrome.accent);
                     dCheck.setVisibility(View.VISIBLE);
                 } else {
-                    cdBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF161B22);
-                    cdBg.setStroke(dpToPx(1f), !isDarkTheme ? 0xFFE2E8F0 : 0xFF30363D);
-                    dtTitle.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+                    cdBg.setColor(chrome.surface);
+                    cdBg.setStroke(dpToPx(1f), chrome.outline);
+                    dtTitle.setTextColor(chrome.text);
                     dCheck.setVisibility(View.INVISIBLE);
                 }
                 cardDefault.setBackground(cdBg);
@@ -18219,14 +16194,14 @@ public class MainActivity extends AppCompatActivity {
                 GradientDrawable csBg = new GradientDrawable();
                 csBg.setCornerRadius(dpToPx(12));
                 if (!isDefault) {
-                    csBg.setColor(!isDarkTheme ? 0xFFF0F7FF : 0xFF142438);
-                    csBg.setStroke(dpToPx(1.5f), !isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
-                    stTitle.setTextColor(!isDarkTheme ? 0xFF1B4264 : 0xFF38BDF8);
+                    csBg.setColor(chrome.raised);
+                    csBg.setStroke(dpToPx(1.5f), chrome.accent);
+                    stTitle.setTextColor(chrome.accent);
                     sCheck.setVisibility(View.VISIBLE);
                 } else {
-                    csBg.setColor(!isDarkTheme ? 0xFFFFFFFF : 0xFF161B22);
-                    csBg.setStroke(dpToPx(1f), !isDarkTheme ? 0xFFE2E8F0 : 0xFF30363D);
-                    stTitle.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+                    csBg.setColor(chrome.surface);
+                    csBg.setStroke(dpToPx(1f), chrome.outline);
+                    stTitle.setTextColor(chrome.text);
                     sCheck.setVisibility(View.INVISIBLE);
                 }
                 cardSaf.setBackground(csBg);
@@ -18252,33 +16227,36 @@ public class MainActivity extends AppCompatActivity {
             // 5. ACTION BUTTONS
             LinearLayout actionsRow = new LinearLayout(this);
             actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+            actionsRow.setPadding(0, dpToPx(7), 0, 0);
             actionsRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             Button btnShare = new Button(this);
-            btnShare.setText("↗  Share");
+            btnShare.setText("Share");
+            btnShare.setAllCaps(false);
             btnShare.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             btnShare.setTypeface(Typeface.DEFAULT_BOLD);
-            btnShare.setTextColor(!isDarkTheme ? 0xFF0F172A : 0xFFF1F5F9);
+            btnShare.setTextColor(chrome.text);
             LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(0, dpToPx(46), 1f);
             shareLp.rightMargin = dpToPx(10);
             btnShare.setLayoutParams(shareLp);
 
             GradientDrawable shareBg = new GradientDrawable();
-            shareBg.setColor(!isDarkTheme ? 0xFFF1F5F9 : 0xFF161B22);
-            shareBg.setStroke(dpToPx(1.5f), !isDarkTheme ? 0xFFCBD5E1 : 0xFF30363D);
+            shareBg.setColor(chrome.surface);
+            shareBg.setStroke(dpToPx(1.5f), chrome.outline);
             shareBg.setCornerRadius(dpToPx(14));
             btnShare.setBackground(shareBg);
 
             Button btnExport = new Button(this);
-            btnExport.setText("Export Document");
+            btnExport.setText("Export");
+            btnExport.setAllCaps(false);
             btnExport.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             btnExport.setTypeface(Typeface.DEFAULT_BOLD);
-            btnExport.setTextColor(0xFFFFFFFF);
+            btnExport.setTextColor(chrome.onTint);
             LinearLayout.LayoutParams expLp = new LinearLayout.LayoutParams(0, dpToPx(46), 1.6f);
             btnExport.setLayoutParams(expLp);
 
             GradientDrawable expBg = new GradientDrawable();
-            expBg.setColor(0xFF1B4264);
+            expBg.setColor(chrome.tint);
             expBg.setCornerRadius(dpToPx(14));
             btnExport.setBackground(expBg);
 
@@ -18298,14 +16276,8 @@ public class MainActivity extends AppCompatActivity {
 
             actionsRow.addView(btnShare);
             actionsRow.addView(btnExport);
-            root.addView(actionsRow);
-
-            scroll.addView(root);
-            modal.setContentView(scroll);
-            if (modal.getWindow() != null) {
-                View bs = modal.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                if (bs != null) bs.setBackgroundResource(android.R.color.transparent);
-            }
+            windowBody.addView(actionsRow);
+            modal.setBody(windowBody);
             modal.show();
         } catch (Throwable t) {
             Log.e(TAG, "showExportConfigModal error", t);
@@ -20643,7 +18615,6 @@ public class MainActivity extends AppCompatActivity {
                 && com.caspian.betac.security.OriginVerifier.LAUNCH_HUB_URL.equals(tab.url)) {
             tab.webView.evaluateJavascript("if (typeof loadRecentTabs === 'function') loadRecentTabs();", null);
         }
-        updatePreviousTabButton();
         playUiFeedbackSound("tm_tabs");
         saveOpenTabsState();
     }
@@ -21205,7 +19176,7 @@ public class MainActivity extends AppCompatActivity {
         }
         TabItem currentTab = getActiveOrDominantTab();
         updateCaskIndicator(currentTab);
-        int themeAccent = Color.parseColor(podStartColor);
+        int themeAccent = browserChrome().accent;
 
         if (currentTab != null) {
             String url = currentTab.url != null ? currentTab.url : "";
@@ -23006,7 +20977,7 @@ public class MainActivity extends AppCompatActivity {
                     if (!isRecordingSpeechMode) return false;
                     stopSpeechToText();
                     return true;
-                }, () -> closeContextualPod(false), () -> new BrowserChrome(isDarkTheme),
+                }, () -> closeContextualPod(false), this::browserChrome,
                 this::loadRadialShortcuts, new CabRadialMenuView.OnRadialActionSelectedListener() {
                     @Override public void onActionSelected(int action) { runPodShortcut(action); }
                     @Override public void onCancelled() {}
@@ -23102,7 +21073,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showContextualPod(TabItem tab, boolean chat, boolean webPage, boolean video, boolean youtube) {
         if (contextualPod == null) contextualPod = new PodMenu(rootContainer, floatingCaspianCard);
-        contextualPod.reset(new BrowserChrome(isDarkTheme), motionEnabled());
+        contextualPod.reset(browserChrome(), motionEnabled());
 
         if (tab != null && tab.webView != null) {
             String url = tab.url != null ? tab.url : "";
@@ -23136,7 +21107,7 @@ public class MainActivity extends AppCompatActivity {
         addPodAction("Engine", R.drawable.ic_launcher_wave, () -> openControlSheet("engine"));
         addPodAction("Tabs", R.drawable.ic_browser_tabs, () -> openControlSheet("sites"));
         addPodAction("Settings", R.drawable.ic_pod_settings, this::openBrowserSettings);
-        if (webPage) addPodAction("Open in Firefox engine", R.drawable.ic_tab_globe, this::openFirefoxBrowser);
+        if (webPage) addPodAction("Open in Firefox", R.drawable.ic_tab_globe, this::openFirefoxBrowser);
 
         contextualPod.open(rootContainer);
     }
@@ -23214,7 +21185,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupControlSheet() {
         browserPanels = new BrowserPanels(findViewById(R.id.sheet_overlay_container),
                 findViewById(R.id.sheet_backdrop), controlWebView, new CaspianBridge(this),
-                this::motionEnabled, () -> isDarkTheme, this::prepareBrowserPanel, this::restoreFloatingWidgetsOnClose);
+                this::motionEnabled, this::browserChrome, this::prepareBrowserPanel, this::restoreFloatingWidgetsOnClose);
         new Thread(() -> GitHubUpdateManager.cleanOldApks(this), "old-apk-cleanup").start();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (isDestroyed()) return;
@@ -23229,11 +21200,9 @@ public class MainActivity extends AppCompatActivity {
         }, 3000);
     }
 
-    private void prepareBrowserPanel(BrowserPanels.Destination destination) {
+    private void prepareBrowserPanel() {
         closeContextualPod(false);
-        if (destination == BrowserPanels.Destination.SHEET) {
-            restorePodAfterBrowserPage();
-        } else if (floatingCaspianCard != null && floatingCaspianCard.getVisibility() == View.VISIBLE) {
+        if (floatingCaspianCard != null && floatingCaspianCard.getVisibility() == View.VISIBLE) {
             if (podGestures != null) podGestures.cancel();
             podHiddenForBrowserPage = true;
             floatingCaspianCard.setVisibility(View.INVISIBLE);
@@ -23267,14 +21236,50 @@ public class MainActivity extends AppCompatActivity {
         return browserPreferences;
     }
 
+    private BrowserChrome browserChrome() {
+        if (browserChrome == null) {
+            BrowserPreferences prefs = browserPreferences != null ? browserPreferences : new BrowserPreferences(this);
+            browserChrome = prefs.chrome(isDarkTheme);
+        }
+        return browserChrome;
+    }
+
+    public void setBrowserPalette(String start, String end) {
+        if (browserPreferences != null && browserPreferences.setPalette(start, end)) scheduleBrowserPaletteUpdate();
+    }
+
+    public void setBrowserTone(String color) {
+        if (browserPreferences != null && browserPreferences.setTone(color)) scheduleBrowserPaletteUpdate();
+    }
+
+    private void scheduleBrowserPaletteUpdate() {
+        if (browserPaletteUpdatePending || rootContainer == null) return;
+        browserPaletteUpdatePending = true;
+        rootContainer.postOnAnimation(() -> {
+            browserPaletteUpdatePending = false;
+            if (isDestroyed()) return;
+            browserChrome = null;
+            updateThemeStyling();
+            if (browserPanels != null) browserPanels.refreshTheme();
+            for (TabItem tab : tabsList) syncHubPalette(tab.webView, tab.url);
+        });
+    }
+
+    private void syncHubPalette(WebView webView, String url) {
+        if (webView == null || !com.caspian.betac.security.OriginVerifier.LAUNCH_HUB_URL.equals(url)
+                || !url.equals(webView.getUrl())) return;
+        webView.evaluateJavascript("window.setHubPalette?.(" + browserChrome().cssArguments() + ");", null);
+    }
+
     public void openBrowserSettings() {
-        openBrowserPanel(BrowserPanels.Destination.SETTINGS, null);
+        openControlSheet("settings");
     }
 
     public void openFirefoxBrowser() {
         TabItem current = getActiveOrDominantTab();
-        startActivity(FirefoxBrowserActivity.intent(this, current != null ? current.url : null,
-                current != null && current.isIncognito, isDarkTheme));
+        startActivityForResult(FirefoxBrowserActivity.intent(this, current == null ? null : current.url,
+                current != null && current.isIncognito, isDarkTheme, current == null ? null : current.caskId),
+                FirefoxBrowserActivity.REQUEST_BROWSER_HANDOFF);
     }
 
     public void openBrowserTool(String tool) {

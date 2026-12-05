@@ -1,8 +1,8 @@
 {
   "Caspian-Android/app/build.gradle.kts": {
-    "mtime": 1786719649.333336,
-    "seen": 1789062562.2363493,
-    "ast_hash": "520f3620f63a817ce8bf8ecd4d227308",
+    "mtime": 1795090549.0379794,
+    "seen": 1795095555.7098482,
+    "ast_hash": "0c0a8ec6ed1388c7b6d91d93977c8421",
     "semantic_hash": ""
   },
   "Caspian-Android/app/src/main/java/com/caspian/ai/CaspianBridge.java": {
@@ -276,33 +276,33 @@
     "semantic_hash": ""
   },
   "Caspian/background.js": {
-    "mtime": 1788503118.5385208,
-    "seen": 1789062562.2364743,
-    "ast_hash": "465fd2f27636c62db7303b0f69f0ca2b",
+    "mtime": 1795066585.4070895,
+    "seen": 1795095555.7099946,
+    "ast_hash": "daf3e7e0189903bf2e30cddfa6130e9c",
     "semantic_hash": ""
   },
   "Caspian/content.js": {
-    "mtime": 1788000969.9534137,
-    "seen": 1789062562.236477,
-    "ast_hash": "52a207e3fa83d98e8f4e9580dee06e66",
+    "mtime": 1795061346.0947416,
+    "seen": 1795095555.7099967,
+    "ast_hash": "d4a9b643cf0d07182f02270220516374",
     "semantic_hash": ""
   },
   "Caspian/manifest.json": {
-    "mtime": 1790752106.50689,
-    "seen": 1790752392.7778182,
-    "ast_hash": "3efb7ff3aa116c0b7dceb28786aba3b0",
+    "mtime": 1795066489.2634575,
+    "seen": 1795095555.709999,
+    "ast_hash": "f0b2c91078eb3d0430aad576b7ad200c",
     "semantic_hash": ""
   },
   "Caspian/popup.js": {
-    "mtime": 1790752172.6584427,
-    "seen": 1790752392.7778196,
-    "ast_hash": "51d3c09889b03e35357f6cfe9d761b19",
+    "mtime": 1795066574.8052504,
+    "seen": 1795095555.710002,
+    "ast_hash": "5c962d828603bc0c7a1a9cb96b321ac1",
     "semantic_hash": ""
   },
   "Caspian/rippleframe.js": {
-    "mtime": 1788502404.2524023,
-    "seen": 1789062562.2364838,
-    "ast_hash": "6fe476c4079000bde1763f8f19b3a4f7",
+    "mtime": 1795064642.5551627,
+    "seen": 1795095555.7100046,
+    "ast_hash": "651d5277982992740849c424fe42247a",
     "semantic_hash": ""
   },
   "Caspian/rippleframe_capture.js": {
@@ -312,21 +312,21 @@
     "semantic_hash": ""
   },
   "Caspian/speed_content.js": {
-    "mtime": 1790744781.3034625,
-    "seen": 1790752392.777824,
-    "ast_hash": "c70577c657d28ef06407f04fd4d5bc35",
+    "mtime": 1795066650.2502418,
+    "seen": 1795095555.7100103,
+    "ast_hash": "1c5977a504a70e092b94c2858a4df7f9",
     "semantic_hash": ""
   },
   "Caspian/youtube_content.js": {
-    "mtime": 1788068067.9450636,
-    "seen": 1789062562.2364907,
-    "ast_hash": "19681b24c587084bd7b1a467e95ef5d9",
+    "mtime": 1795066585.7275116,
+    "seen": 1795095555.7100189,
+    "ast_hash": "a2b2c4aeeda8a5d6d19ea0ed3fbc1193",
     "semantic_hash": ""
   },
   "betaC/app/build.gradle.kts": {
-    "mtime": 1792320888.3856566,
-    "seen": 1792323131.7799163,
-    "ast_hash": "1d8bdadbfbe30c13773b77966d466e42",
+    "mtime": 1795094372.8666015,
+    "seen": 1795095555.7100213,
+    "ast_hash": "42cc1c8f419f1e986d2791e0ce4d39b1",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/adblock_rules.json": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/browser_control.js": {
-    "mtime": 1792309634.2442293,
-    "seen": 1792309890.6402352,
-    "ast_hash": "3cfe50bbf0e9eb962c42f1a54ba3504f",
+    "mtime": 1795094852.3174796,
+    "seen": 1795095555.710031,
+    "ast_hash": "e4081f3981bf45b92c1e839877fab807",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/chatgpt_network_interceptor.js": {
@@ -396,21 +396,21 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CabRadialMenuView.java": {
-    "mtime": 1789635161.971591,
-    "seen": 1789637084.105985,
-    "ast_hash": "0eb04d9b59a22bdf75f097d261021881",
+    "mtime": 1795094541.2674294,
+    "seen": 1795095555.7100654,
+    "ast_hash": "4119c8a1f25c6de8cb08e66e24c9ee5e",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CaskManager.java": {
-    "mtime": 1789317826.5159986,
-    "seen": 1789318060.1478338,
-    "ast_hash": "0e169a577c5db06be7a4351711ca68d0",
+    "mtime": 1795072641.9443429,
+    "seen": 1795095555.7100677,
+    "ast_hash": "86d6ee47d5645076701ee4530b79a281",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CaspianBridge.java": {
-    "mtime": 1789662702.0069706,
-    "seen": 1789663287.2039416,
-    "ast_hash": "6d845ff06e26b9873a20eb666b80b789",
+    "mtime": 1795094109.4133394,
+    "seen": 1795095555.7100701,
+    "ast_hash": "75b4b50a460f2a5be88aee7a6e96e30f",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CaspianDownloadManager.java": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CaspianWebView.java": {
-    "mtime": 1789360150.6363466,
-    "seen": 1789360537.1303086,
-    "ast_hash": "5742a3e8f3a5db03480808ba85ee0142",
+    "mtime": 1795090425.5587642,
+    "seen": 1795095555.7100828,
+    "ast_hash": "f96e15e88aac9ffbce1591851e4c9132",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/GitHubUpdateManager.java": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/MainActivity.java": {
-    "mtime": 1792322968.3971965,
-    "seen": 1792323131.779988,
-    "ast_hash": "58cf13874ea8e755cad2d7d27aa69d06",
+    "mtime": 1795094896.8534071,
+    "seen": 1795095555.7100904,
+    "ast_hash": "0daca84ac1b9727bcd2bfe69acc587e2",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/SearchSuggestionService.java": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "betaC/build.gradle.kts": {
-    "mtime": 1786769596.2455144,
-    "seen": 1789062562.2365584,
-    "ast_hash": "aa668827e0fd0be9c0c37f8e52587d6d",
+    "mtime": 1795094108.3933513,
+    "seen": 1795095555.710189,
+    "ast_hash": "5f85087634c44c7ec163b4e916899cb5",
     "semantic_hash": ""
   },
   "betaC/build_control_assets.py": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "betaC/settings.gradle.kts": {
-    "mtime": 1786769586.7921607,
-    "seen": 1789062562.2365687,
-    "ast_hash": "0cc6e5b2534f5f32c4b8a728e4c060b2",
+    "mtime": 1795093289.4671805,
+    "seen": 1795095555.7102013,
+    "ast_hash": "2e86dd8cd911803d8304f2af88314cf4",
     "semantic_hash": ""
   },
   "betaC/temp_test.js": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1790743623.9295619,
-    "seen": 1790752392.7779436,
-    "ast_hash": "8661d7a2a1aa5943869ddaa01ebcfbde",
+    "mtime": 1795094108.7253792,
+    "seen": 1795095555.7102532,
+    "ast_hash": "9bd997750204cc4a02291beed81adaed",
     "semantic_hash": ""
   },
   "Caspian-Android/README.md": {
@@ -630,27 +630,27 @@
     "semantic_hash": ""
   },
   "Caspian/popup.html": {
-    "mtime": 1790752052.2165978,
-    "seen": 1790752392.777966,
-    "ast_hash": "a6e5cc4189e60f189ab2c7d0a0d510b6",
+    "mtime": 1795066489.59585,
+    "seen": 1795095555.7102954,
+    "ast_hash": "e63ff91f9d5bd91e491558018c58292d",
     "semantic_hash": ""
   },
   "Caspian/rippleframe.html": {
-    "mtime": 1790744794.8196385,
-    "seen": 1790752392.7779677,
-    "ast_hash": "261d56abb8f8ad82389fe96e85292aca",
+    "mtime": 1795064640.2092965,
+    "seen": 1795095555.710298,
+    "ast_hash": "9d476082e57bde5f4862325a0112487c",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1790689609.5512395,
-    "seen": 1790752392.777969,
-    "ast_hash": "1dcd9c5e7b2a53c8ee425d64185a21af",
+    "mtime": 1795068701.8467116,
+    "seen": 1795095555.7103007,
+    "ast_hash": "3698de44b4877ede04d492dd5f20ecc1",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/browser_control.html": {
-    "mtime": 1792320888.5514984,
-    "seen": 1792323131.7801561,
-    "ast_hash": "a6769ae79567c3aee32ba4497d8eef44",
+    "mtime": 1795094730.6235325,
+    "seen": 1795095555.7103035,
+    "ast_hash": "60fc446f37c4d6cb99c8791332de3b67",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/incognito_hub.html": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/launch_hub.html": {
-    "mtime": 1789666839.65882,
-    "seen": 1789666964.587022,
-    "ast_hash": "479932255e3cd247dc9ef6991bf07cdf",
+    "mtime": 1795094110.0410578,
+    "seen": 1795095555.7103086,
+    "ast_hash": "01d8af532cb0debe41d617c6e15de18c",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/pdf_viewer.html": {
@@ -1626,9 +1626,9 @@
     "semantic_hash": ""
   },
   ".github/scripts/publish-releases.sh": {
-    "mtime": 1790743669.2497692,
-    "seen": 1790752392.7777307,
-    "ast_hash": "abe9c170e90d65120347d7d8bb29652c",
+    "mtime": 1795068184.9105647,
+    "seen": 1795095555.7098308,
+    "ast_hash": "122fba8829b5e9135c7622696ce2dc8e",
     "semantic_hash": ""
   },
   "betaC/app/src/main/assets/scrobby_engine.js": {
@@ -1638,9 +1638,9 @@
     "semantic_hash": ""
   },
   "scripts/bump_and_release.py": {
-    "mtime": 1789309903.3284197,
-    "seen": 1789310419.3015757,
-    "ast_hash": "6988b72ed03779ae4fdb38d850df6ad2",
+    "mtime": 1795068184.2328765,
+    "seen": 1795095555.710244,
+    "ast_hash": "d351cecf9006b309b8c5936c9eb0a4fc",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/RecentsHorizontalScrollView.java": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/tabs/TabState.java": {
-    "mtime": 1789636575.7295017,
-    "seen": 1789637084.1060388,
-    "ast_hash": "d1dac1eee849e0e887eda84a1cc58e54",
+    "mtime": 1795072687.6060102,
+    "seen": 1795095555.7101557,
+    "ast_hash": "fc3a10620e8c7670cc04c420a35800bd",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/tabs/TabStateRepository.java": {
@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/test/java/com/caspian/betac/tabs/TabStateRepositoryTest.java": {
-    "mtime": 1789636595.2842536,
-    "seen": 1789637084.1060534,
-    "ast_hash": "a73c6ff9fc8799144d162a09935063bd",
+    "mtime": 1795072688.0652654,
+    "seen": 1795095555.710186,
+    "ast_hash": "c84bb5ad2d112743b314c4d863369df2",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/security/TrustedMediaMessageHandler.java": {
@@ -1716,9 +1716,9 @@
     "semantic_hash": ""
   },
   "betaC/app/src/test/java/com/caspian/betac/security/WebViewSecurityPolicyTest.java": {
-    "mtime": 1789644478.8013837,
-    "seen": 1789644542.4397962,
-    "ast_hash": "f38eb9c46eac507d1da43dfda7ec46c6",
+    "mtime": 1795094836.8832102,
+    "seen": 1795095555.7101803,
+    "ast_hash": "11a4e613209a710f6d11f4a73711b97c",
     "semantic_hash": ""
   },
   "betaC/app/src/androidTest/java/com/caspian/betac/tabs/TabControllerDeviceTest.java": {
@@ -1728,45 +1728,45 @@
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/security/TrustedHubMessageHandler.java": {
-    "mtime": 1789666804.408212,
-    "seen": 1789666964.5868957,
-    "ast_hash": "5f7aae425139f81b1c0d77bfa363a4bc",
+    "mtime": 1795094109.7330346,
+    "seen": 1795095555.7101457,
+    "ast_hash": "a468f1f2829f79c0a22bca5c33dc5ba6",
     "semantic_hash": ""
   },
   "betaC/app/src/test/java/com/caspian/betac/security/TrustedHubMessageHandlerTest.java": {
-    "mtime": 1789666858.6922574,
-    "seen": 1789666964.5869172,
-    "ast_hash": "882d7e40dc4013fce1f89da9237eeb6c",
+    "mtime": 1795071389.6639636,
+    "seen": 1795095555.7101748,
+    "ast_hash": "414622a636e73da02c978a951fcb6891",
     "semantic_hash": ""
   },
   "caspian fox extension/background.js": {
-    "mtime": 1790688630.2284324,
-    "seen": 1790688769.7485428,
-    "ast_hash": "d72e48bc095dd516e42aa2ba96cb2464",
+    "mtime": 1795067325.0000966,
+    "seen": 1795095555.7102075,
+    "ast_hash": "ff78ff827e327a495710b53d196aef2a",
     "semantic_hash": ""
   },
   "caspian fox extension/content.js": {
-    "mtime": 1789811555.666172,
-    "seen": 1789811691.9232237,
-    "ast_hash": "90103fa5aa5041da232e009475ec87da",
+    "mtime": 1795067118.552522,
+    "seen": 1795095555.7102108,
+    "ast_hash": "efe1bbdcb97f7dc5c89c922e31129249",
     "semantic_hash": ""
   },
   "caspian fox extension/manifest.json": {
-    "mtime": 1790752158.7342117,
-    "seen": 1790752392.7779245,
-    "ast_hash": "452a4d27b36e463603c65677fc9a4bd5",
+    "mtime": 1795067118.230231,
+    "seen": 1795095555.710214,
+    "ast_hash": "73c6b4f724bc44ecbf13b54e39aa7fda",
     "semantic_hash": ""
   },
   "caspian fox extension/popup.js": {
-    "mtime": 1790752184.9662395,
-    "seen": 1790752392.7779267,
-    "ast_hash": "51d3c09889b03e35357f6cfe9d761b19",
+    "mtime": 1795067185.5209079,
+    "seen": 1795095555.710217,
+    "ast_hash": "9cf3ecc16aba70ce909faf70336b4901",
     "semantic_hash": ""
   },
   "caspian fox extension/rippleframe.js": {
-    "mtime": 1788502404.2524023,
-    "seen": 1789811691.9232285,
-    "ast_hash": "6fe476c4079000bde1763f8f19b3a4f7",
+    "mtime": 1795067051.1801505,
+    "seen": 1795095555.7102196,
+    "ast_hash": "651d5277982992740849c424fe42247a",
     "semantic_hash": ""
   },
   "caspian fox extension/rippleframe_capture.js": {
@@ -1776,33 +1776,33 @@
     "semantic_hash": ""
   },
   "caspian fox extension/speed_content.js": {
-    "mtime": 1790752184.9672458,
-    "seen": 1790752392.777931,
-    "ast_hash": "c70577c657d28ef06407f04fd4d5bc35",
+    "mtime": 1795067051.6523583,
+    "seen": 1795095555.7102244,
+    "ast_hash": "1c5977a504a70e092b94c2858a4df7f9",
     "semantic_hash": ""
   },
   "caspian fox extension/youtube_content.js": {
-    "mtime": 1788068067.9450636,
-    "seen": 1789811691.9232323,
-    "ast_hash": "19681b24c587084bd7b1a467e95ef5d9",
+    "mtime": 1795067052.1776488,
+    "seen": 1795095555.7102313,
+    "ast_hash": "a2b2c4aeeda8a5d6d19ea0ed3fbc1193",
     "semantic_hash": ""
   },
   "caspian fox extension/README.md": {
-    "mtime": 1790752221.3787303,
-    "seen": 1790752392.7779765,
-    "ast_hash": "f6d4eeec3d3dc89d19e73c8ef67a2f96",
+    "mtime": 1795068701.8503666,
+    "seen": 1795095555.7103145,
+    "ast_hash": "1d09b13dc9c6b5f5890ba836166d7071",
     "semantic_hash": ""
   },
   "caspian fox extension/popup.html": {
-    "mtime": 1790752184.965238,
-    "seen": 1790752392.7779782,
-    "ast_hash": "a6e5cc4189e60f189ab2c7d0a0d510b6",
+    "mtime": 1795067185.1956937,
+    "seen": 1795095555.7103171,
+    "ast_hash": "ac24c1e5a0641cf2ad572c7160edf700",
     "semantic_hash": ""
   },
   "caspian fox extension/rippleframe.html": {
-    "mtime": 1790752184.9672458,
-    "seen": 1790752392.7779791,
-    "ast_hash": "261d56abb8f8ad82389fe96e85292aca",
+    "mtime": 1795067050.7775555,
+    "seen": 1795095555.7103195,
+    "ast_hash": "9d476082e57bde5f4862325a0112487c",
     "semantic_hash": ""
   },
   "caspian fox extension/developer.png": {
@@ -1860,39 +1860,39 @@
     "semantic_hash": ""
   },
   "scripts/generate_amo_assets.py": {
-    "mtime": 1790688558.738726,
-    "seen": 1790688769.748562,
-    "ast_hash": "95b4050c8d92c8fd68111d007a0c8296",
+    "mtime": 1795068658.0436692,
+    "seen": 1795095555.7102468,
+    "ast_hash": "608b1664d9e9a1542eb41377e92ff29f",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/1_ai_chat_pruner.png": {
-    "mtime": 1790688565.5512245,
-    "seen": 1790688769.7487183,
-    "ast_hash": "8e1008ff7623a324943e64156d70a853",
+    "mtime": 1795068702.5738204,
+    "seen": 1795095555.7105658,
+    "ast_hash": "dc908c607835d40914aaa1c1bc4d850c",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/2_universal_flow_speed.png": {
-    "mtime": 1790688565.8624067,
-    "seen": 1790688769.7487202,
-    "ast_hash": "7c434ea3437ec4385f01f5cf10a423fe",
+    "mtime": 1795068702.8702826,
+    "seen": 1795095555.710569,
+    "ast_hash": "1efa8aca0d2e5e7efb7ae428251a79ab",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/3_youtube_feed_cleaner.png": {
-    "mtime": 1790688566.1942794,
-    "seen": 1790688769.7487214,
-    "ast_hash": "7d6be54bb836030fef62c9647cffa7c6",
+    "mtime": 1795068703.256514,
+    "seen": 1795095555.7105718,
+    "ast_hash": "8bfb643e33e2d71aea8fbd6d45306958",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/4_rippleframe_and_vault.png": {
-    "mtime": 1790688566.4800203,
-    "seen": 1790688769.7487228,
-    "ast_hash": "94c411f1ac1b241fc3e3003729a1ac0f",
+    "mtime": 1795068703.932438,
+    "seen": 1795095555.7105746,
+    "ast_hash": "96c0794fe2ae5146b7e11cc31da04d08",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/5_modern_adaptive_ui.png": {
-    "mtime": 1790688566.7296839,
-    "seen": 1790688769.748724,
-    "ast_hash": "b5fcdfdb7edc60d842b545317e8b9b3b",
+    "mtime": 1795068703.6156795,
+    "seen": 1795095555.7105775,
+    "ast_hash": "c17c93a19498c8874fe59f207a395833",
     "semantic_hash": ""
   },
   "Images/AMO_Showcase/amo_developer_256x256.png": {
@@ -1908,15 +1908,147 @@
     "semantic_hash": ""
   },
   "scripts/package_extensions.py": {
-    "mtime": 1790743597.5169303,
-    "seen": 1790752392.7779417,
-    "ast_hash": "356a522b30d0c43c55f6b8f3e1aa7328",
+    "mtime": 1795068183.78731,
+    "seen": 1795095555.7102504,
+    "ast_hash": "f3f32009da7482464fecfb735c85ac2d",
     "semantic_hash": ""
   },
   "betaC/app/src/main/java/com/caspian/betac/CaspianPdfExporter.java": {
-    "mtime": 1792323029.9077756,
-    "seen": 1792323131.7799745,
-    "ast_hash": "62f213d75daf94d3487377f9d77476e3",
+    "mtime": 1792327362.5470505,
+    "seen": 1795095555.7100778,
+    "ast_hash": "2d7fb4c7ae197b060d6e847a60def0c9",
+    "semantic_hash": ""
+  },
+  ".vscode/settings.json": {
+    "mtime": 1792323241.918394,
+    "seen": 1795095555.709842,
+    "ast_hash": "2d06b60b7caf61c40b4ebbd7f8a1afa2",
+    "semantic_hash": ""
+  },
+  "Caspian/speed_shortcuts.js": {
+    "mtime": 1795065381.7995028,
+    "seen": 1795095555.710013,
+    "ast_hash": "8401e37a14f71b2937c9636739b9f633",
+    "semantic_hash": ""
+  },
+  "Caspian/theme.js": {
+    "mtime": 1795064610.5884864,
+    "seen": 1795095555.710016,
+    "ast_hash": "7b36a4e428bc26bf2475c5bb483b1bf2",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/browser_downloads.js": {
+    "mtime": 1795094730.610232,
+    "seen": 1795095555.7100337,
+    "ast_hash": "c572d806968a355a08d870d1da994460",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/browser_settings.js": {
+    "mtime": 1795093615.5813212,
+    "seen": 1795095555.7100358,
+    "ast_hash": "4192f4f2d67229ff9d3fc6a7c1a06975",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/BrowserChrome.java": {
+    "mtime": 1795093399.9085736,
+    "seen": 1795095555.710116,
+    "ast_hash": "b3106d5bafdda5f14c37bd897f224b3f",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/BrowserGestures.java": {
+    "mtime": 1795093839.2087736,
+    "seen": 1795095555.7101192,
+    "ast_hash": "bb688f88fc9f3f378f6d9bbe9596f226",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/BrowserLibrary.java": {
+    "mtime": 1795094537.7897415,
+    "seen": 1795095555.7101212,
+    "ast_hash": "fa983123b1349b90a4ca203cc8ba7e62",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/BrowserPanels.java": {
+    "mtime": 1795094716.9466205,
+    "seen": 1795095555.7101233,
+    "ast_hash": "468458d28080c3ee715cabc84758a597",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/BrowserPreferences.java": {
+    "mtime": 1795093400.2417223,
+    "seen": 1795095555.7101257,
+    "ast_hash": "ae693c5cbc549c8958602739eea67312",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/PodGestures.java": {
+    "mtime": 1795093881.0793476,
+    "seen": 1795095555.7101278,
+    "ast_hash": "e4175fd53f431c318802697cba1c4923",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/PodMenu.java": {
+    "mtime": 1795093838.6959825,
+    "seen": 1795095555.710131,
+    "ast_hash": "d906adafa56f9456173f879d8216ac7a",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/gecko/FirefoxBrowserActivity.java": {
+    "mtime": 1795094265.475926,
+    "seen": 1795095555.7101336,
+    "ast_hash": "bc41556a50648c7506b0768bc1ed76d1",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/java/com/caspian/betac/browser/gecko/FirefoxEngine.java": {
+    "mtime": 1795094160.9867375,
+    "seen": 1795095555.7101364,
+    "ast_hash": "a93c5a26143ee2d93dfa075c1a4495d3",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/test/java/com/caspian/betac/browser/BrowserGesturesTest.java": {
+    "mtime": 1795094585.8098636,
+    "seen": 1795095555.7101645,
+    "ast_hash": "2e5a81d013945476d103e94c7805ea14",
+    "semantic_hash": ""
+  },
+  "caspian fox extension/speed_shortcuts.js": {
+    "mtime": 1795067052.6352732,
+    "seen": 1795095555.7102265,
+    "ast_hash": "8401e37a14f71b2937c9636739b9f633",
+    "semantic_hash": ""
+  },
+  "caspian fox extension/theme.js": {
+    "mtime": 1795067053.4713564,
+    "seen": 1795095555.7102287,
+    "ast_hash": "7b36a4e428bc26bf2475c5bb483b1bf2",
+    "semantic_hash": ""
+  },
+  "scripts/build_android.ps1": {
+    "mtime": 1795090549.3645453,
+    "seen": 1795095555.7102406,
+    "ast_hash": "ceb1efedeeb7bd4a5ed68751bba1d7db",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/shortcut_icons/chatgpt.png": {
+    "mtime": 1795090272.006936,
+    "seen": 1795095555.7106056,
+    "ast_hash": "252c4a2016aabc73e60528fd8be005aa",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/shortcut_icons/gemini.png": {
+    "mtime": 1795090279.1364748,
+    "seen": 1795095555.7106085,
+    "ast_hash": "ad634768c54f6abbbec10908b55884c6",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/shortcut_icons/reddit.png": {
+    "mtime": 1795090279.297003,
+    "seen": 1795095555.710611,
+    "ast_hash": "a365db2536d6caa3de40200d6e59bac5",
+    "semantic_hash": ""
+  },
+  "betaC/app/src/main/assets/shortcut_icons/youtube.png": {
+    "mtime": 1795090271.8144135,
+    "seen": 1795095555.7106135,
+    "ast_hash": "7c82a7a04760d0b212be4d2880e3520c",
     "semantic_hash": ""
   }
 }

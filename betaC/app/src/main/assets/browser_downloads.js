@@ -114,13 +114,14 @@
     if (activeCountEl) activeCountEl.textContent = '(' + activeItems.length + ')';
     if (completedCountEl) completedCountEl.textContent = '(' + completedItems.length + ')';
     updateDownloadsBadge(activeItems.length);
+    document.getElementById('downloads-clear-btn').disabled = completedItems.length === 0;
 
     // Render Active
     activeListEl.innerHTML = '';
     if (activeItems.length === 0) {
       activeListEl.innerHTML = `
-        <div id="downloads-active-empty" style="padding: 30px 10px; text-align: center; color: var(--text-muted); font-size: 12px;">
-          <div style="font-size: 28px; margin-bottom: 8px;">⚡</div>
+        <div id="downloads-active-empty" style="padding: 16px 10px; text-align: center; color: var(--text-muted); font-size: 12px;">
+          <span class="browser-download-empty-icon" aria-hidden="true">↓</span>
           No active downloads right now
         </div>`;
     } else {
@@ -196,8 +197,8 @@
     completedListEl.innerHTML = '';
     if (completedItems.length === 0) {
       completedListEl.innerHTML = `
-        <div id="downloads-completed-empty" style="padding: 30px 10px; text-align: center; color: var(--text-muted); font-size: 12px;">
-          <div style="font-size: 28px; margin-bottom: 8px;">📂</div>
+        <div id="downloads-completed-empty" style="padding: 16px 10px; text-align: center; color: var(--text-muted); font-size: 12px;">
+          <span class="browser-download-empty-icon" aria-hidden="true">↓</span>
           No downloaded files yet
         </div>`;
     } else {

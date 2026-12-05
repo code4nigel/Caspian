@@ -1555,8 +1555,8 @@
           });
           if (typeof window.syncWaveguardUI === 'function') window.syncWaveguardUI();
 
-          const startCol = prefs.theme_start_color || localStorage.getItem('theme_start_color') || '#A2A9A9';
-          const endCol = prefs.theme_end_color || localStorage.getItem('theme_end_color') || '#1B4264';
+          const startCol = prefs.theme_start_color || localStorage.getItem('theme_start_color') || '#a997ff';
+          const endCol = prefs.theme_end_color || localStorage.getItem('theme_end_color') || '#553fc0';
           const bgCol = prefs.theme_bg_color || localStorage.getItem('theme_bg_color') || '#050811';
 
           applyCustomGradient(startCol, endCol);
@@ -2079,15 +2079,20 @@
 
   // Theme Presets Map
   const presets = {
+    iris: { start: '#a997ff', end: '#553fc0' },
+    ember: { start: '#ff986c', end: '#972e42' },
+    rose: { start: '#ee94c7', end: '#8a3762' },
     caspian: { start: '#A2A9A9', end: '#1B4264' },
     flow: { start: '#627D94', end: '#183652' },
-    cyan: { start: '#06b6d4', end: '#0891b2' },
+    cyan: { start: '#06b6d4', end: '#164e63' },
     violet: { start: '#a855f7', end: '#7c3aed' },
     azure: { start: '#3b82f6', end: '#1d4ed8' },
-    emerald: { start: '#10b981', end: '#047857' }
+    emerald: { start: '#10b981', end: '#064e3b' }
   };
 
   function applyCustomGradient(start, end) {
+    const color = /^#[0-9a-f]{6}$/i;
+    if (!color.test(start) || !color.test(end)) return;
     document.documentElement.style.setProperty('--accent', start, 'important');
     document.documentElement.style.setProperty('--secondary', end, 'important');
     document.documentElement.style.setProperty('--accent-glow', `${start}55`, 'important');
@@ -2117,14 +2122,13 @@
 
     localStorage.setItem('theme_start_color', start);
     localStorage.setItem('theme_end_color', end);
-    if (window.CaspianBridge && typeof window.CaspianBridge.saveSetting === 'function') {
-      window.CaspianBridge.saveSetting('theme_start_color', start);
-      window.CaspianBridge.saveSetting('theme_end_color', end);
-    }
+    window.previewBrowserPalette?.(start, end);
+    window.CaspianBridge?.setBrowserPalette?.(start, end);
 
     const shapeSelect = document.getElementById('icon-shape-select');
     updateIconPreview(start, end, selectedShapeVal);
   }
+  window.applyBrowserPalette = applyCustomGradient;
 
 
   var selectedShapeVal = 'circle';
@@ -2351,7 +2355,7 @@
   if (resetThemeBtn) {
     resetThemeBtn.addEventListener('click', () => {
       playSFX('tm_header');
-      applyCustomGradient('#A2A9A9', '#1B4264');
+      applyCustomGradient('#a997ff', '#553fc0');
       applyCustomBg('#ffffff');
       setTheme('light');
     });
@@ -3866,17 +3870,11 @@
   // Mobile Tab Navigation (Engine, Tabs, Settings) with Scroll-to-Top & Memory Return
   const tabSavedScrollPos = { engine: 0, sites: 0, settings: 0 };
 
-  const getSheetScroll = () => {
-    const sc = document.querySelector('.mobile-sheet-content') || document.querySelector('.mobile-content') || document.documentElement || document.body;
-    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || (sc ? sc.scrollTop : 0);
-  };
+  const getSheetScroll = () => bottomSheet.scrollTop;
 
   const setSheetScroll = (y) => {
-    window.scrollTo({ top: y, behavior: 'smooth' });
-    const sc = document.querySelector('.mobile-sheet-content') || document.querySelector('.mobile-content');
-    if (sc && sc.scrollTo) {
-      sc.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    const reduced = document.body.classList.contains('browser-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bottomSheet.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
   };
 
   function selectSheetTab(btn, keepCurrentScroll) {
@@ -3901,6 +3899,8 @@
       return;
     }
 
+    const previousTab = document.querySelector('.tab-nav-btn.active')?.dataset.tab;
+    if (!keepCurrentScroll && previousTab) tabSavedScrollPos[previousTab] = getSheetScroll();
     playSFX('tm_tabs');
     document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-pane').forEach(p => {
@@ -3919,9 +3919,11 @@
     if (targetTab === 'sites') {
       requestAnimationFrame(() => {
         renderOpenTabs();
+        if (!keepCurrentScroll) bottomSheet.scrollTop = tabSavedScrollPos[targetTab] || 0;
       });
-    } else if (targetTab === 'engine') {
-      if (typeof window.syncWaveguardUI === 'function') window.syncWaveguardUI();
+    } else {
+      if (!keepCurrentScroll) bottomSheet.scrollTop = tabSavedScrollPos[targetTab] || 0;
+      if (targetTab === 'engine') window.syncWaveguardUI?.();
     }
   }
 
@@ -3932,8 +3934,8 @@
 
   document.querySelectorAll('.tab-nav-btn').forEach(button => {
     button.addEventListener('click', () => {
-      if (button.dataset.tab === 'settings') window.openBrowserSettingsPage();
-      else selectSheetTab(button, false);
+      selectSheetTab(button, false);
+      if (button.dataset.tab === 'settings') window.refreshBrowserSettings?.();
     });
   });
 
@@ -4547,67 +4549,35 @@
     const initialCask = casksList.find(c => c.id === currentCaskId) || casksList[0];
     if (caskIconDisp) caskIconDisp.textContent = initialCask.icon || '🌊';
     if (caskNameDisp) caskNameDisp.textContent = initialCask.name || 'Caspian Cask';
-    if (caskTagDisp) caskTagDisp.textContent = initialCask.isDefault ? 'Default' : 'Vault';
+    if (caskTagDisp) caskTagDisp.textContent = initialCask.isDefault ? 'Default' : 'Cask';
 
     if (caskMenu) {
       caskMenu.style.display = 'none';
       if (caskChevron) caskChevron.style.transform = 'rotate(0deg)';
 
-      caskMenu.innerHTML = casksList.map(c => {
-        const isSel = (c.id === currentCaskId);
-        return `
-          <div class="cask-dropdown-item" data-cask-id="${c.id}" style="display:flex; align-items:center; justify-content:space-between; padding:9px 10px; border-radius:10px; background:${isSel ? 'var(--accent-glow, rgba(0,229,255,0.1))' : 'transparent'}; border:1px solid ${isSel ? 'var(--accent, #00E5FF)' : 'transparent'}; cursor:pointer; transition:all 0.15s ease;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <div style="width:30px; height:30px; border-radius:8px; background:var(--input-bg, rgba(128,128,128,0.08)); border:1px solid ${c.color || 'var(--border-glass)'}; display:flex; align-items:center; justify-content:center; font-size:15px;">
-                ${c.icon || '🌊'}
-              </div>
-              <div>
-                <div style="font-size:12px; font-weight:700; color:var(--text-main);">${c.name}</div>
-                <div style="font-size:9.5px; color:var(--text-muted);">${c.isDefault ? 'Default Cask' : 'Custom Vault'}</div>
-              </div>
-            </div>
-            <div>
-              ${isSel ? '<span style="font-size:11px; color:#10b981; font-weight:800;">✓ Active</span>' : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
+      const selectCask = id => {
+        const chosen = casksList.find(cask => cask.id === id);
+        if (!chosen) return;
+        playSFX('tb_clicks');
+        caskHiddenInput.value = chosen.id;
+        caskIconDisp.textContent = chosen.icon || '🌊';
+        caskNameDisp.textContent = chosen.name;
+        caskTagDisp.textContent = chosen.isDefault ? 'Default' : 'Cask';
+        caskMenu.style.display = 'none';
+        caskTrigger.setAttribute('aria-expanded', 'false');
+        caskChevron.style.transform = 'rotate(0deg)';
+      };
 
-      if (caskTrigger) {
-        caskTrigger.onclick = (e) => {
-          e.stopPropagation();
-          playSFX('tb_clicks');
-          const isExpanded = caskMenu.style.display === 'flex';
-          caskMenu.style.display = isExpanded ? 'none' : 'flex';
-          if (caskChevron) caskChevron.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
-        };
-      }
-
-      caskMenu.querySelectorAll('.cask-dropdown-item').forEach(item => {
-        item.onclick = (e) => {
-          e.stopPropagation();
-          playSFX('tb_clicks');
-          const selId = item.getAttribute('data-cask-id');
-          if (caskHiddenInput) caskHiddenInput.value = selId;
-          const chosen = casksList.find(c => c.id === selId);
-          if (chosen) {
-            if (caskIconDisp) caskIconDisp.textContent = chosen.icon || '🌊';
-            if (caskNameDisp) caskNameDisp.textContent = chosen.name;
-            if (caskTagDisp) caskTagDisp.textContent = chosen.isDefault ? 'Default' : 'Vault';
-          }
-          caskMenu.querySelectorAll('.cask-dropdown-item').forEach(other => {
-            const isIt = (other.getAttribute('data-cask-id') === selId);
-            other.style.background = isIt ? 'var(--accent-glow, rgba(0,229,255,0.1))' : 'transparent';
-            other.style.borderColor = isIt ? 'var(--accent, #00E5FF)' : 'transparent';
-            const checkContainer = other.querySelector('div:last-child');
-            if (checkContainer) {
-              checkContainer.innerHTML = isIt ? '<span style="font-size:11px; color:#10b981; font-weight:800;">✓ Active</span>' : '';
-            }
-          });
-          caskMenu.style.display = 'none';
-          if (caskChevron) caskChevron.style.transform = 'rotate(0deg)';
-        };
-      });
+      caskTrigger.setAttribute('aria-expanded', 'false');
+      caskTrigger.onclick = event => {
+        event.stopPropagation();
+        playSFX('tb_clicks');
+        const willOpen = caskMenu.style.display !== 'flex';
+        if (willOpen) window.renderBrowserCasks(caskMenu, casksList, caskHiddenInput.value, selectCask);
+        caskMenu.style.display = willOpen ? 'flex' : 'none';
+        caskTrigger.setAttribute('aria-expanded', String(willOpen));
+        caskChevron.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      };
     }
 
     const clearNicknameBtn = document.getElementById('modal-clear-nickname-btn');
@@ -6391,51 +6361,8 @@
     function renderControlCasksList() {
       const container = document.getElementById('control-casks-list');
       if (!container) return;
-      container.innerHTML = '';
-
-      const casks = controlCasksData.casks || [];
-      casks.forEach(cask => {
-        const isActive = cask.id === controlCasksData.activeCaskId;
-        const row = document.createElement('div');
-        row.className = 'cask-item-row' + (isActive ? ' active' : '');
-
-        row.innerHTML = `
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:34px; height:34px; border-radius:10px; background:var(--input-bg, rgba(128,128,128,0.08)); border:1.5px solid ${cask.color || 'var(--accent, #00E5FF)'}; display:flex; align-items:center; justify-content:center; font-size:16px;">
-              ${cask.icon || '🌊'}
-            </div>
-            <div>
-              <div style="font-size:12px; font-weight:700; color:var(--text-main);">${cask.name}</div>
-              <div style="font-size:9px; color:var(--text-muted);">${cask.isDefault ? 'Default Cask' : 'Custom Vault'}</div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            ${isActive ? '<span style="font-size:10px; font-weight:700; color:#fff; background:var(--accent-gradient, #00E5FF); padding:4px 10px; border-radius:8px; box-shadow:0 2px 8px var(--accent-glow);">Active</span>' : '<button class="btn-ctrl-switch" style="padding:5px 12px; border-radius:8px; background:var(--accent-gradient, #00E5FF); border:none; color:#fff; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px var(--accent-glow);">Switch</button>'}
-            ${(!cask.isDefault && !isActive) ? `<button class="btn-ctrl-del" style="background:none; border:none; color:#F43F5E; font-size:15px; cursor:pointer; padding:4px;" title="Delete Cask">🗑️</button>` : ''}
-          </div>
-        `;
-
-        if (!isActive) {
-          const switchBtn = row.querySelector('.btn-ctrl-switch');
-          if (switchBtn) {
-            switchBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              switchControlCask(cask.id);
-            });
-          }
-          row.addEventListener('click', () => switchControlCask(cask.id));
-        }
-
-        const delBtn = row.querySelector('.btn-ctrl-del');
-        if (delBtn) {
-          delBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteControlCask(cask.id);
-          });
-        }
-
-        container.appendChild(row);
-      });
+      window.renderBrowserCasks(container, controlCasksData.casks || [], controlCasksData.activeCaskId,
+        switchControlCask, deleteControlCask, false);
     }
 
     function switchControlCask(caskId) {

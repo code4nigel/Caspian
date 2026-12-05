@@ -17,7 +17,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -57,6 +56,7 @@ public final class BrowserLibrary {
     private final MainActivity activity;
     private final BooleanSupplier dark;
     private final BooleanSupplier motion;
+    private final Supplier<BrowserChrome> palette;
     private final Supplier<MainActivity.TabItem> activeTab;
     private final Consumer<String> sound;
     private final Function<String, String> displayUrl;
@@ -65,10 +65,11 @@ public final class BrowserLibrary {
 
     public BrowserLibrary(MainActivity activity, BooleanSupplier dark, BooleanSupplier motion,
                           Supplier<MainActivity.TabItem> activeTab, Consumer<String> sound,
-                          Function<String, String> displayUrl) {
+                          Function<String, String> displayUrl, Supplier<BrowserChrome> palette) {
         this.activity = activity;
         this.dark = dark;
         this.motion = motion;
+        this.palette = palette;
         this.activeTab = activeTab;
         this.sound = sound;
         this.displayUrl = displayUrl;
@@ -83,26 +84,10 @@ public final class BrowserLibrary {
 
     public void showBookmarksDialog(int enterDirection) {
         sound.accept("tap");
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        BrowserChrome chrome = palette.get();
         View dialogView = activity.getLayoutInflater().inflate(R.layout.dialog_bookmarks, null);
-        builder.setView(dialogView);
-        AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC));
-            dialog.getWindow().setWindowAnimations(0);
-        }
-        dialogView.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
-
-        // Single iOS Slide Entrance Transition
-        if (motion.getAsBoolean() && enterDirection > 0) {
-            dialogView.setTranslationX(dpToPx(80));
-            dialogView.setAlpha(0.3f);
-            dialogView.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-        } else if (motion.getAsBoolean() && enterDirection < 0) {
-            dialogView.setTranslationX(-dpToPx(80));
-            dialogView.setAlpha(0.3f);
-            dialogView.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-        }
+        FloatingBrowserWindow dialog = new FloatingBrowserWindow(activity, chrome, motion.getAsBoolean(), true);
+        dialog.setBody(dialogView);
 
         // Header Views
         View bookmarksRoot = dialogView.findViewById(R.id.bookmarks_root);
@@ -150,99 +135,97 @@ public final class BrowserLibrary {
         TextView iconDockPlus = dialogView.findViewById(R.id.icon_dock_plus);
 
         // Apply Theme Backgrounds and Colors (Liquid Island Tokens)
-        if (bookmarksRoot != null) bookmarksRoot.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
-        if (headerBar != null) headerBar.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
-        if (btnBack != null) btnBack.setColorFilter(dark.getAsBoolean() ? 0xFFBAC9CC : 0xFF334155);
+        if (bookmarksRoot != null) bookmarksRoot.setBackgroundColor(Color.TRANSPARENT);
+        if (headerBar != null) headerBar.setBackgroundColor(Color.TRANSPARENT);
+        if (btnBack != null) {
+            btnBack.setColorFilter(chrome.accent);
+            btnBack.setBackground(FloatingBrowserWindow.button(activity, chrome, false, 11));
+        }
 
         // Header Capsule: Liquid Glass squircle with Cyan glow
         if (capsuleCenter != null) {
             GradientDrawable capBg = new GradientDrawable();
             capBg.setCornerRadius(dpToPx(16));
-            capBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xE6FFFFFF);
-            capBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            capBg.setColor(chrome.surface);
+            capBg.setStroke(dpToPx(1), chrome.tint);
             capsuleCenter.setBackground(capBg);
         }
-        if (textBookmarksHeader != null) textBookmarksHeader.setTextColor(dark.getAsBoolean() ? 0xFFFFFFFF : 0xFF0284C7);
-        if (iconBookmarksHeader != null) iconBookmarksHeader.setColorFilter(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+        if (textBookmarksHeader != null) textBookmarksHeader.setTextColor(chrome.text);
+        if (iconBookmarksHeader != null) iconBookmarksHeader.setColorFilter(chrome.accent);
 
         if (badgeHeaderCount != null) {
             GradientDrawable bBg = new GradientDrawable();
             bBg.setCornerRadius(dpToPx(10));
-            bBg.setColor(dark.getAsBoolean() ? 0x3322D3EE : 0x180284C7);
-            bBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x5522D3EE : 0x300284C7);
+            bBg.setColor(chrome.raised);
+            bBg.setStroke(dpToPx(1), chrome.outline);
             badgeHeaderCount.setBackground(bBg);
-            badgeHeaderCount.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            badgeHeaderCount.setTextColor(chrome.accent);
         }
 
-        if (btnGotoHistory != null) btnGotoHistory.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF475569);
-        if (btnGotoSettings != null) btnGotoSettings.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF475569);
+        if (btnGotoHistory != null) btnGotoHistory.setTextColor(chrome.muted);
+        if (btnGotoSettings != null) btnGotoSettings.setTextColor(chrome.muted);
 
-        if (textVaultTitle != null) textVaultTitle.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
+        if (textVaultTitle != null) textVaultTitle.setTextColor(chrome.text);
         if (badgeVaultSaved != null) {
             GradientDrawable vBg = new GradientDrawable();
             vBg.setCornerRadius(dpToPx(8));
-            vBg.setColor(dark.getAsBoolean() ? 0x2822D3EE : 0x180284C7);
-            vBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x4422D3EE : 0x300284C7);
+            vBg.setColor(chrome.raised);
+            vBg.setStroke(dpToPx(1), chrome.outline);
             badgeVaultSaved.setBackground(vBg);
-            badgeVaultSaved.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            badgeVaultSaved.setTextColor(chrome.accent);
         }
 
         if (btnBatchToggle != null) {
             GradientDrawable btBg = new GradientDrawable();
             btBg.setCornerRadius(dpToPx(12));
-            btBg.setColor(dark.getAsBoolean() ? 0x20FFFFFF : 0x0C0F172A);
-            btBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x28FFFFFF : 0x140F172A);
+            btBg.setColor(chrome.raised);
+            btBg.setStroke(dpToPx(1), chrome.outline);
             btnBatchToggle.setBackground(btBg);
-            btnBatchToggle.setTextColor(dark.getAsBoolean() ? 0xFFE2E8F0 : 0xFF334155);
+            btnBatchToggle.setTextColor(chrome.text);
         }
 
         // Search Bar: Frosted Glass Capsule with Specular Border
         if (searchBar != null) {
             GradientDrawable sbBg = new GradientDrawable();
             sbBg.setCornerRadius(dpToPx(16));
-            sbBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xF0FFFFFF);
-            sbBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x22FFFFFF : 0x140F172A);
+            sbBg.setColor(chrome.surface);
+            sbBg.setStroke(dpToPx(1), chrome.outline);
             searchBar.setBackground(sbBg);
         }
-        if (iconSearch != null) iconSearch.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
+        if (iconSearch != null) iconSearch.setColorFilter(chrome.muted);
         if (searchInput != null) {
-            searchInput.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
-            searchInput.setHintTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF94A3B8);
+            searchInput.setTextColor(chrome.text);
+            searchInput.setHintTextColor(chrome.muted);
         }
 
         if (btnSort != null) {
             GradientDrawable sBg = new GradientDrawable();
             sBg.setCornerRadius(dpToPx(10));
-            sBg.setColor(dark.getAsBoolean() ? 0x20FFFFFF : 0x0C0F172A);
-            sBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x28FFFFFF : 0x140F172A);
+            sBg.setColor(chrome.raised);
+            sBg.setStroke(dpToPx(1), chrome.outline);
             btnSort.setBackground(sBg);
         }
-        if (textSortLabel != null) textSortLabel.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+        if (textSortLabel != null) textSortLabel.setTextColor(chrome.accent);
 
         // Bottom Dock: HyperGlass Pill with Floating Cyan Glow FAB
         if (bottomDock != null) {
             GradientDrawable dockBg = new GradientDrawable();
             dockBg.setCornerRadius(dpToPx(26));
-            dockBg.setColor(dark.getAsBoolean() ? 0xEE121826 : 0xF5FFFFFF);
-            dockBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x33FFFFFF : 0x1E0F172A);
+            dockBg.setColor(chrome.surface);
+            dockBg.setStroke(dpToPx(1), chrome.outline);
             bottomDock.setBackground(dockBg);
             bottomDock.setElevation(dpToPx(24));
         }
-        if (textDockExport != null) textDockExport.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
-        if (textDockImport != null) textDockImport.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
-        if (iconDockExport != null) iconDockExport.setColorFilter(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
-        if (iconDockImport != null) iconDockImport.setColorFilter(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+        if (textDockExport != null) textDockExport.setTextColor(chrome.text);
+        if (textDockImport != null) textDockImport.setTextColor(chrome.text);
+        if (iconDockExport != null) iconDockExport.setColorFilter(chrome.accent);
+        if (iconDockImport != null) iconDockImport.setColorFilter(chrome.accent);
 
         if (btnDockAdd != null) {
-            GradientDrawable plusBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF22D3EE, 0xFF06B6D4}
-            );
-            plusBg.setShape(GradientDrawable.OVAL);
-            btnDockAdd.setBackground(plusBg);
+            btnDockAdd.setBackground(chrome.control(activity, 15));
         }
         if (iconDockPlus != null) {
-            iconDockPlus.setTextColor(0xFF070A10);
+            iconDockPlus.setTextColor(chrome.onTint);
         }
 
         // State variables
@@ -266,21 +249,21 @@ public final class BrowserLibrary {
             boolean isAllAct = "all".equalsIgnoreCase(activeCategory[0]);
             GradientDrawable allBg = new GradientDrawable();
             allBg.setCornerRadius(dpToPx(14));
-            allBg.setColor(isAllAct ? (dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7) : (dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A));
-            if (!isAllAct) allBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+            allBg.setColor(isAllAct ? chrome.tint : chrome.raised);
+            if (!isAllAct) allBg.setStroke(dpToPx(1), chrome.outline);
             if (chipAll != null) {
                 chipAll.setBackground(allBg);
-                chipAll.setTextColor(isAllAct ? (dark.getAsBoolean() ? 0xFF070A10 : 0xFFFFFFFF) : (dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B));
+                chipAll.setTextColor(isAllAct ? chrome.onTint : chrome.muted);
             }
 
             boolean isFavAct = "favorites".equalsIgnoreCase(activeCategory[0]);
             GradientDrawable favBg = new GradientDrawable();
             favBg.setCornerRadius(dpToPx(14));
-            favBg.setColor(isFavAct ? (dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7) : (dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A));
-            if (!isFavAct) favBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+            favBg.setColor(isFavAct ? chrome.tint : chrome.raised);
+            if (!isFavAct) favBg.setStroke(dpToPx(1), chrome.outline);
             if (chipFav != null) {
                 chipFav.setBackground(favBg);
-                chipFav.setTextColor(isFavAct ? (dark.getAsBoolean() ? 0xFF070A10 : 0xFFFFFFFF) : (dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B));
+                chipFav.setTextColor(isFavAct ? chrome.onTint : chrome.muted);
             }
 
             // Dynamic Custom Groups Chips
@@ -306,10 +289,10 @@ public final class BrowserLibrary {
                 boolean isAct = folder.equalsIgnoreCase(activeCategory[0]);
                 GradientDrawable cBg = new GradientDrawable();
                 cBg.setCornerRadius(dpToPx(14));
-                cBg.setColor(isAct ? (dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7) : (dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A));
-                if (!isAct) cBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+                cBg.setColor(isAct ? chrome.tint : chrome.raised);
+                if (!isAct) cBg.setStroke(dpToPx(1), chrome.outline);
                 chip.setBackground(cBg);
-                chip.setTextColor(isAct ? (dark.getAsBoolean() ? 0xFF070A10 : 0xFFFFFFFF) : (dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B));
+                chip.setTextColor(isAct ? chrome.onTint : chrome.muted);
 
                 chip.setOnClickListener(v -> {
                     sound.accept("tap");
@@ -445,8 +428,8 @@ public final class BrowserLibrary {
                 if (itemRoot != null) {
                     GradientDrawable cBg = new GradientDrawable();
                     cBg.setCornerRadius(dpToPx(18));
-                    cBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xF2FFFFFF);
-                    cBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x22FFFFFF : 0x120F172A);
+                    cBg.setColor(chrome.surface);
+                    cBg.setStroke(dpToPx(1), chrome.outline);
                     itemRoot.setBackground(cBg);
                 }
 
@@ -467,7 +450,7 @@ public final class BrowserLibrary {
                 // Title & Tag
                 if (titleView != null) {
                     titleView.setText(item.title);
-                    titleView.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
+                    titleView.setTextColor(chrome.text);
                 }
                 if (tagView != null) {
                     if (item.folder != null && !item.folder.isEmpty() && !"Default".equalsIgnoreCase(item.folder)) {
@@ -477,10 +460,10 @@ public final class BrowserLibrary {
                         tagView.setText(tagShort.toUpperCase());
                         GradientDrawable tBg = new GradientDrawable();
                         tBg.setCornerRadius(dpToPx(6));
-                        tBg.setColor(dark.getAsBoolean() ? 0x2822D3EE : 0x180284C7);
-                        tBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x4422D3EE : 0x300284C7);
+                        tBg.setColor(chrome.raised);
+                        tBg.setStroke(dpToPx(1), chrome.outline);
                         tagView.setBackground(tBg);
-                        tagView.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+                        tagView.setTextColor(chrome.accent);
                     } else {
                         tagView.setVisibility(View.GONE);
                     }
@@ -494,7 +477,7 @@ public final class BrowserLibrary {
                         if (u != null && u.getHost() != null) domain = u.getHost();
                     } catch (Exception ignored) {}
                     domainView.setText(domain);
-                    domainView.setTextColor(dark.getAsBoolean() ? 0xFF849396 : 0xFF64748B);
+                    domainView.setTextColor(chrome.muted);
                 }
 
                 if (timeView != null) {
@@ -546,7 +529,7 @@ public final class BrowserLibrary {
                 // Favorite Star Button
                 if (starBtn != null) {
                     starBtn.setImageResource(R.drawable.ic_menu_bookmark);
-                    starBtn.setColorFilter(item.isFavorite ? 0xFFFBBF24 : (dark.getAsBoolean() ? 0xFF475569 : 0xFFCBD5E1));
+                    starBtn.setColorFilter(item.isFavorite ? 0xFFFBBF24 : chrome.muted);
                     starBtn.setOnClickListener(v -> {
                         sound.accept("tap");
                         bookmarkManager.toggleFavorite(item.id);
@@ -556,7 +539,7 @@ public final class BrowserLibrary {
 
                 // Pencil Button: Options (Move to group, Edit, Tabs, Copy, Delete)
                 if (moreBtn != null) {
-                    moreBtn.setColorFilter(dark.getAsBoolean() ? 0xFF849396 : 0xFF64748B);
+                    moreBtn.setColorFilter(chrome.muted);
                     moreBtn.setOnClickListener(v -> {
                         sound.accept("tap");
                         PopupMenu popup = new PopupMenu(activity, moreBtn);
@@ -1497,26 +1480,10 @@ public final class BrowserLibrary {
 
     public void showHistoryDialog(int enterDirection) {
         sound.accept("tap");
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        BrowserChrome chrome = palette.get();
         View dialogView = activity.getLayoutInflater().inflate(R.layout.dialog_history, null);
-        builder.setView(dialogView);
-        AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC));
-            dialog.getWindow().setWindowAnimations(0);
-        }
-        dialogView.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
-
-        // Single iOS Slide Entrance Transition
-        if (motion.getAsBoolean() && enterDirection > 0) {
-            dialogView.setTranslationX(dpToPx(80));
-            dialogView.setAlpha(0.3f);
-            dialogView.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-        } else if (motion.getAsBoolean() && enterDirection < 0) {
-            dialogView.setTranslationX(-dpToPx(80));
-            dialogView.setAlpha(0.3f);
-            dialogView.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-        }
+        FloatingBrowserWindow dialog = new FloatingBrowserWindow(activity, chrome, motion.getAsBoolean(), true);
+        dialog.setBody(dialogView);
 
         View historyRoot = dialogView.findViewById(R.id.history_root);
         View historyHeaderSection = dialogView.findViewById(R.id.history_header_section);
@@ -1534,79 +1501,78 @@ public final class BrowserLibrary {
         ImageView closeBtn = dialogView.findViewById(R.id.history_close_btn);
 
         if (historyRoot != null) {
-            historyRoot.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
+            historyRoot.setBackgroundColor(Color.TRANSPARENT);
         }
         if (historyHeaderSection != null) {
             GradientDrawable hSecBg = new GradientDrawable();
-            hSecBg.setColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFFFFFFF);
-            hSecBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x1FFFFFFF : 0x120F172A);
+            hSecBg.setColor(Color.TRANSPARENT);
             historyHeaderSection.setBackground(hSecBg);
         }
         if (historyTabCapsule != null) {
             GradientDrawable capBg = new GradientDrawable();
             capBg.setCornerRadius(dpToPx(16));
-            capBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xE6FFFFFF);
-            capBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            capBg.setColor(chrome.surface);
+            capBg.setStroke(dpToPx(1), chrome.tint);
             historyTabCapsule.setBackground(capBg);
         }
         if (historyTabCapsuleText != null) {
-            historyTabCapsuleText.setTextColor(dark.getAsBoolean() ? 0xFFFFFFFF : 0xFF0284C7);
+            historyTabCapsuleText.setTextColor(chrome.text);
         }
         if (badgeCount != null) {
             GradientDrawable bcBg = new GradientDrawable();
             bcBg.setCornerRadius(dpToPx(10));
-            bcBg.setColor(dark.getAsBoolean() ? 0x3322D3EE : 0x180284C7);
-            bcBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x5522D3EE : 0x300284C7);
+            bcBg.setColor(chrome.raised);
+            bcBg.setStroke(dpToPx(1), chrome.outline);
             badgeCount.setBackground(bcBg);
-            badgeCount.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            badgeCount.setTextColor(chrome.accent);
         }
         if (tabBookmarks != null) {
-            tabBookmarks.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF475569);
+            tabBookmarks.setTextColor(chrome.muted);
         }
         if (tabSettings != null) {
-            tabSettings.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF475569);
+            tabSettings.setTextColor(chrome.muted);
         }
 
         if (historySearchCapsule != null) {
             GradientDrawable sBg = new GradientDrawable();
             sBg.setCornerRadius(dpToPx(16));
-            sBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xF0FFFFFF);
-            sBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x22FFFFFF : 0x140F172A);
+            sBg.setColor(chrome.surface);
+            sBg.setStroke(dpToPx(1), chrome.outline);
             historySearchCapsule.setBackground(sBg);
         }
         if (historySearchIcon != null) {
-            historySearchIcon.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
+            historySearchIcon.setColorFilter(chrome.muted);
         }
         if (historySearchDivider != null) {
-            historySearchDivider.setBackgroundColor(dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+            historySearchDivider.setBackgroundColor(chrome.outline);
         }
         if (searchInput != null) {
-            searchInput.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
-            searchInput.setHintTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF94A3B8);
+            searchInput.setTextColor(chrome.text);
+            searchInput.setHintTextColor(chrome.muted);
         }
         if (btnSelect != null) {
             GradientDrawable selBg = new GradientDrawable();
             selBg.setCornerRadius(dpToPx(8));
-            selBg.setColor(dark.getAsBoolean() ? 0x2822D3EE : 0x180284C7);
-            selBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x4422D3EE : 0x300284C7);
+            selBg.setColor(chrome.raised);
+            selBg.setStroke(dpToPx(1), chrome.outline);
             btnSelect.setBackground(selBg);
-            btnSelect.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+            btnSelect.setTextColor(chrome.accent);
         }
         if (btnOptions != null) {
             GradientDrawable optBg = new GradientDrawable();
             optBg.setCornerRadius(dpToPx(8));
-            optBg.setColor(dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A);
-            optBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+            optBg.setColor(chrome.raised);
+            optBg.setStroke(dpToPx(1), chrome.outline);
             btnOptions.setBackground(optBg);
-            btnOptions.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF475569);
+            btnOptions.setColorFilter(chrome.muted);
         }
         if (closeBtn != null) {
             GradientDrawable clsBg = new GradientDrawable();
             clsBg.setCornerRadius(dpToPx(8));
-            clsBg.setColor(dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A);
-            clsBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
+            clsBg.setColor(chrome.raised);
+            clsBg.setStroke(dpToPx(1), chrome.outline);
             closeBtn.setBackground(clsBg);
-            closeBtn.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF475569);
+            closeBtn.setColorFilter(chrome.muted);
         }
 
         TextView chipAll = dialogView.findViewById(R.id.chip_filter_all);
@@ -1619,9 +1585,19 @@ public final class BrowserLibrary {
 
         View historyBottomToolbar = dialogView.findViewById(R.id.history_bottom_toolbar);
         if (historyBottomToolbar != null) {
-            historyBottomToolbar.setBackgroundColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFF8FAFC);
+            historyBottomToolbar.setBackgroundColor(Color.TRANSPARENT);
         }
         View historyBottomBarCard = dialogView.findViewById(R.id.history_bottom_bar_card);
+        TextView clearToggle = dialogView.findViewById(R.id.history_clear_toggle);
+        View clearOptions = dialogView.findViewById(R.id.history_clear_options);
+        clearToggle.setText("Manage browsing data  ⌄");
+        clearToggle.setTextColor(chrome.accent);
+        clearToggle.setBackground(FloatingBrowserWindow.button(activity, chrome, false, 12));
+        clearToggle.setOnClickListener(view -> {
+            boolean expanded = clearOptions.getVisibility() == View.VISIBLE;
+            clearOptions.setVisibility(expanded ? View.GONE : View.VISIBLE);
+            clearToggle.setText(expanded ? "Manage browsing data  ⌄" : "Manage browsing data  ⌃");
+        });
         View bottomNormalBar = dialogView.findViewById(R.id.bottom_normal_bar);
         View bottomSelectBar = dialogView.findViewById(R.id.bottom_select_bar);
         View timeRangeSelector = dialogView.findViewById(R.id.layout_time_range_selector);
@@ -1646,8 +1622,8 @@ public final class BrowserLibrary {
         if (historyBottomBarCard != null) {
             GradientDrawable bcBg = new GradientDrawable();
             bcBg.setCornerRadius(dpToPx(18));
-            bcBg.setColor(dark.getAsBoolean() ? 0xEE121826 : 0xF5FFFFFF);
-            bcBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x33FFFFFF : 0x1E0F172A);
+            bcBg.setColor(chrome.surface);
+            bcBg.setStroke(dpToPx(1), chrome.outline);
             historyBottomBarCard.setBackground(bcBg);
         }
         if (bottomNormalBar != null) {
@@ -1659,34 +1635,34 @@ public final class BrowserLibrary {
         if (pillTimeRangeDropdown != null) {
             GradientDrawable pillBg = new GradientDrawable();
             pillBg.setCornerRadius(dpToPx(12));
-            pillBg.setColor(dark.getAsBoolean() ? 0x20FFFFFF : 0x0C0F172A);
-            pillBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x26FFFFFF : 0x140F172A);
+            pillBg.setColor(chrome.raised);
+            pillBg.setStroke(dpToPx(1), chrome.outline);
             pillTimeRangeDropdown.setBackground(pillBg);
         }
-        if (iconTimeRangeClock != null) iconTimeRangeClock.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
-        if (labelTimeRange != null) labelTimeRange.setTextColor(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
-        if (iconTimeRangeChevron != null) iconTimeRangeChevron.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
-        if (textSelectedTimeRange != null) textSelectedTimeRange.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
+        if (iconTimeRangeClock != null) iconTimeRangeClock.setColorFilter(chrome.muted);
+        if (labelTimeRange != null) labelTimeRange.setTextColor(chrome.muted);
+        if (iconTimeRangeChevron != null) iconTimeRangeChevron.setColorFilter(chrome.muted);
+        if (textSelectedTimeRange != null) textSelectedTimeRange.setTextColor(chrome.text);
 
         if (btnClearCookies != null) {
             GradientDrawable cBg = new GradientDrawable();
             cBg.setCornerRadius(dpToPx(10));
-            cBg.setColor(dark.getAsBoolean() ? 0x20FFFFFF : 0x0C0F172A);
-            cBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x26FFFFFF : 0x140F172A);
+            cBg.setColor(chrome.raised);
+            cBg.setStroke(dpToPx(1), chrome.outline);
             btnClearCookies.setBackground(cBg);
         }
-        if (iconClearCookies != null) iconClearCookies.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF0284C7);
-        if (textClearCookies != null) textClearCookies.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
+        if (iconClearCookies != null) iconClearCookies.setColorFilter(chrome.muted);
+        if (textClearCookies != null) textClearCookies.setTextColor(chrome.text);
 
         if (btnClearData != null) {
             GradientDrawable dBg = new GradientDrawable();
             dBg.setCornerRadius(dpToPx(10));
-            dBg.setColor(dark.getAsBoolean() ? 0x2822D3EE : 0x180284C7);
-            dBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x4422D3EE : 0x300284C7);
+            dBg.setColor(chrome.raised);
+            dBg.setStroke(dpToPx(1), chrome.outline);
             btnClearData.setBackground(dBg);
         }
-        if (iconClearData != null) iconClearData.setColorFilter(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
-        if (textClearData != null) textClearData.setTextColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
+        if (iconClearData != null) iconClearData.setColorFilter(chrome.accent);
+        if (textClearData != null) textClearData.setTextColor(chrome.accent);
 
         if (btnClearBoth != null) {
             GradientDrawable bBg = new GradientDrawable();
@@ -1722,13 +1698,13 @@ public final class BrowserLibrary {
                 GradientDrawable cBg = new GradientDrawable();
                 cBg.setCornerRadius(dpToPx(14));
                 if (act) {
-                    cBg.setColor(dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
-                    cBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0xFF22D3EE : 0xFF0284C7);
-                    cp.setTextColor(dark.getAsBoolean() ? 0xFF070A10 : 0xFFFFFFFF);
+                    cBg.setColor(chrome.tint);
+                    cBg.setStroke(dpToPx(1), chrome.tint);
+                    cp.setTextColor(chrome.onTint);
                 } else {
-                    cBg.setColor(dark.getAsBoolean() ? 0x1CFFFFFF : 0x0C0F172A);
-                    cBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x140F172A);
-                    cp.setTextColor(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
+                    cBg.setColor(chrome.raised);
+                    cBg.setStroke(dpToPx(1), chrome.outline);
+                    cp.setTextColor(chrome.muted);
                 }
                 cp.setBackground(cBg);
             }
@@ -1802,14 +1778,14 @@ public final class BrowserLibrary {
                     TextView secTitle = new TextView(activity);
                     secTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                     secTitle.setText(dateKey);
-                    secTitle.setTextColor(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF475569);
+                    secTitle.setTextColor(chrome.muted);
                     secTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
                     secTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                     secHeader.addView(secTitle);
 
                     TextView secDelete = new TextView(activity);
                     secDelete.setText(dateKey.startsWith("TODAY") ? "Delete Today" : (dateKey.startsWith("YESTERDAY") ? "Delete Yesterday" : "Delete Day"));
-                    secDelete.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF94A3B8);
+                    secDelete.setTextColor(chrome.muted);
                     secDelete.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
                     secDelete.setClickable(true);
                     secDelete.setFocusable(true);
@@ -1833,8 +1809,8 @@ public final class BrowserLibrary {
 
                         GradientDrawable cardBg = new GradientDrawable();
                         cardBg.setCornerRadius(dpToPx(18));
-                        cardBg.setColor(dark.getAsBoolean() ? 0xD0121826 : 0xF2FFFFFF);
-                        cardBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x22FFFFFF : 0x120F172A);
+                        cardBg.setColor(chrome.surface);
+                        cardBg.setStroke(dpToPx(1), chrome.outline);
                         card.setBackground(cardBg);
 
                         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
@@ -1847,7 +1823,7 @@ public final class BrowserLibrary {
                             TextView checkIcon = new TextView(activity);
                             boolean isChecked = selectedIds.contains(entry.id);
                             checkIcon.setText(isChecked ? "✓" : "○");
-                            checkIcon.setTextColor(isChecked ? 0xFF22D3EE : 0xFF64748B);
+                            checkIcon.setTextColor(isChecked ? chrome.accent : chrome.muted);
                             checkIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                             checkIcon.setTypeface(null, Typeface.BOLD);
                             checkIcon.setPadding(0, 0, dpToPx(10), 0);
@@ -1861,9 +1837,9 @@ public final class BrowserLibrary {
                         iconBox.setLayoutParams(ibLp);
 
                         GradientDrawable ibGd = new GradientDrawable();
-                        ibGd.setColor(dark.getAsBoolean() ? 0x1AFFFFFF : 0x0A0F172A);
+                        ibGd.setColor(chrome.raised);
                         ibGd.setCornerRadius(dpToPx(10));
-                        ibGd.setStroke(dpToPx(1), dark.getAsBoolean() ? 0x24FFFFFF : 0x100F172A);
+                        ibGd.setStroke(dpToPx(1), chrome.outline);
                         iconBox.setBackground(ibGd);
 
                         ImageView iv = new ImageView(activity);
@@ -1874,7 +1850,7 @@ public final class BrowserLibrary {
                             iv.setImageResource(R.drawable.ic_stitch_google);
                         } else {
                             iv.setImageResource(R.drawable.ic_stitch_globe);
-                            iv.setColorFilter(0xFF38BDF8);
+                            iv.setColorFilter(chrome.accent);
                         }
                         iconBox.addView(iv);
                         card.addView(iconBox);
@@ -1887,7 +1863,7 @@ public final class BrowserLibrary {
 
                         TextView titleTv = new TextView(activity);
                         titleTv.setText(entry.title != null && !entry.title.isEmpty() ? entry.title : entry.url);
-                        titleTv.setTextColor(dark.getAsBoolean() ? 0xFFF8FAFC : 0xFF0F172A);
+                        titleTv.setTextColor(chrome.text);
                         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
                         titleTv.setTypeface(null, Typeface.BOLD);
                         titleTv.setSingleLine(true);
@@ -1895,7 +1871,7 @@ public final class BrowserLibrary {
 
                         TextView urlTv = new TextView(activity);
                         urlTv.setText(displayUrl.apply(entry.url));
-                        urlTv.setTextColor(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
+                        urlTv.setTextColor(chrome.muted);
                         urlTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
                         urlTv.setSingleLine(true);
                         urlTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1912,7 +1888,7 @@ public final class BrowserLibrary {
 
                         TextView timeTv = new TextView(activity);
                         timeTv.setText(timeSdf.format(new Date(entry.timestamp)));
-                        timeTv.setTextColor(dark.getAsBoolean() ? 0xFF64748B : 0xFF94A3B8);
+                        timeTv.setTextColor(chrome.muted);
                         timeTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
                         timeTv.setTypeface(Typeface.MONOSPACE);
                         rightCol.addView(timeTv);
@@ -1922,11 +1898,11 @@ public final class BrowserLibrary {
                         mbLp.setMarginStart(dpToPx(4));
                         moreBtn.setLayoutParams(mbLp);
                         moreBtn.setImageResource(R.drawable.ic_stitch_more_vert);
-                        moreBtn.setColorFilter(dark.getAsBoolean() ? 0xFF94A3B8 : 0xFF64748B);
+                        moreBtn.setColorFilter(chrome.muted);
                         GradientDrawable mbBg = new GradientDrawable();
                         mbBg.setShape(GradientDrawable.OVAL);
-                        mbBg.setColor(dark.getAsBoolean() ? 0xFF161B22 : 0xFFF1F5F9);
-                        mbBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0xFF21262D : 0xFFE2E8F0);
+                        mbBg.setColor(chrome.raised);
+                        mbBg.setStroke(dpToPx(1), chrome.outline);
                         moreBtn.setBackground(mbBg);
                         moreBtn.setClickable(true);
                         moreBtn.setFocusable(true);
@@ -2114,8 +2090,8 @@ public final class BrowserLibrary {
             View pickerView = LayoutInflater.from(activity).inflate(R.layout.dialog_stitch_time_range_picker, null);
             GradientDrawable pickerBg = new GradientDrawable();
             pickerBg.setCornerRadii(new float[]{dpToPx(20), dpToPx(20), dpToPx(20), dpToPx(20), 0, 0, 0, 0});
-            pickerBg.setColor(dark.getAsBoolean() ? 0xFF0A0E17 : 0xFFFFFFFF);
-            pickerBg.setStroke(dpToPx(1), dark.getAsBoolean() ? 0xFF1E2433 : 0xFFE2E8F0);
+            pickerBg.setColor(chrome.raised);
+            pickerBg.setStroke(dpToPx(1), chrome.outline);
             pickerView.setBackground(pickerBg);
 
             if (!dark.getAsBoolean()) {
@@ -2281,9 +2257,7 @@ public final class BrowserLibrary {
         }
 
         dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        }
+
     }
 
 }

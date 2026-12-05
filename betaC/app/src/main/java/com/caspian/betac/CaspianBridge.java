@@ -108,6 +108,10 @@ public class CaspianBridge {
     @JavascriptInterface
     public void saveSetting(String key, String val) {
         if (activity != null) {
+            if ("theme_bg_color".equals(key)) {
+                if (boundTabId == null) activity.runOnUiThread(() -> activity.setBrowserTone(val));
+                return;
+            }
             bgExecutor.execute(() -> {
                 SharedPreferences prefs = activity.getSharedPreferences("CaspianFlowPrefs", Context.MODE_PRIVATE);
                 prefs.edit().putString(key, val).apply();
@@ -119,6 +123,13 @@ public class CaspianBridge {
                 boolean isDark = !"light".equalsIgnoreCase(val);
                 activity.runOnUiThread(() -> activity.toggleHostTheme(isDark));
             }
+        }
+    }
+
+    @JavascriptInterface
+    public void setBrowserPalette(String start, String end) {
+        if (activity != null && boundTabId == null) {
+            activity.runOnUiThread(() -> activity.setBrowserPalette(start, end));
         }
     }
 

@@ -1,6 +1,6 @@
 package com.caspian.betac.browser;
 
-import android.content.Context;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -12,6 +12,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -22,6 +23,7 @@ public final class PodMenu extends ScrollView {
     private BrowserChrome chrome;
     private boolean open;
     private boolean motion;
+    private boolean hasHeading;
 
     public PodMenu(FrameLayout root, View anchor) {
         super(root.getContext());
@@ -42,7 +44,21 @@ public final class PodMenu extends ScrollView {
         this.chrome = chrome;
         this.motion = motion;
         actions.removeAllViews();
+        hasHeading = false;
         setBackground(chrome.panel(getContext(), 24));
+    }
+
+    public void addHeading(String title) {
+        TextView heading = new TextView(getContext());
+        heading.setText(title);
+        heading.setTextColor(chrome.muted);
+        heading.setTextSize(12f);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        heading.setPaddingRelative(dp(10), 0, dp(8), 0);
+        actions.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
+        ViewCompat.setAccessibilityHeading(heading, true);
+        hasHeading = true;
     }
 
     public void addAction(String label, int icon, Runnable action) {
@@ -74,12 +90,19 @@ public final class PodMenu extends ScrollView {
     public void open(FrameLayout root) {
         int edge = dp(8);
         int width = Math.min(dp(218), Math.max(dp(48), root.getWidth() - edge * 2));
-        int height = Math.min(dp(48) * actions.getChildCount() + dp(12), Math.max(dp(48), root.getHeight() - dp(72)));
-        float x = anchor.getX() + anchor.getWidth() / 2f;
-        float y = anchor.getY() + anchor.getHeight() / 2f;
+        int menuHeight = dp(48) * actions.getChildCount() + dp(12) - (hasHeading ? dp(16) : 0);
+        int height = Math.min(menuHeight, Math.max(dp(48), root.getHeight() - dp(72)));
+        int[] rootPosition = new int[2];
+        int[] anchorPosition = new int[2];
+        root.getLocationOnScreen(rootPosition);
+        anchor.getLocationOnScreen(anchorPosition);
+        int anchorX = anchorPosition[0] - rootPosition[0];
+        int anchorY = anchorPosition[1] - rootPosition[1];
+        float x = anchorX + anchor.getWidth() / 2f;
+        float y = anchorY + anchor.getHeight() / 2f;
         int left = Math.max(edge, Math.min(Math.round(x - width / 2f), root.getWidth() - width - edge));
-        int above = Math.round(anchor.getY()) - height - dp(10);
-        int below = Math.round(anchor.getY()) + anchor.getHeight() + dp(10);
+        int above = anchorY - height - dp(10);
+        int below = anchorY + anchor.getHeight() + dp(10);
         int top = Math.max(edge, Math.min(above >= edge ? above : below, root.getHeight() - height - dp(64)));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.TOP | Gravity.LEFT);
         params.leftMargin = left;

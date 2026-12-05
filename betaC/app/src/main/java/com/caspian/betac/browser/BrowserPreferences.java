@@ -28,6 +28,26 @@ public final class BrowserPreferences {
         prefs.edit().putBoolean("browser_reduce_motion", enabled).apply();
     }
 
+    public BrowserChrome chrome(boolean dark) {
+        return new BrowserChrome(dark, prefs.getString("theme_start_color", BrowserChrome.DEFAULT_START),
+                prefs.getString("theme_end_color", BrowserChrome.DEFAULT_END),
+                dark ? prefs.getString("theme_bg_color", null) : null);
+    }
+
+    public boolean setPalette(String start, String end) {
+        if (!BrowserChrome.valid(start) || !BrowserChrome.valid(end)) return false;
+        if (start.equalsIgnoreCase(prefs.getString("theme_start_color", ""))
+                && end.equalsIgnoreCase(prefs.getString("theme_end_color", ""))) return false;
+        prefs.edit().putString("theme_start_color", start).putString("theme_end_color", end).apply();
+        return true;
+    }
+
+    public boolean setTone(String color) {
+        if (!BrowserChrome.valid(color) || color.equalsIgnoreCase(prefs.getString("theme_bg_color", ""))) return false;
+        prefs.edit().putString("theme_bg_color", color).apply();
+        return true;
+    }
+
     public AICommandRouter.SearchEngine searchEngine() {
         return searchEngine(prefs.getString("default_search_engine", "Google"));
     }

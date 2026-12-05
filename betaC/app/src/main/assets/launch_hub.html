@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Caspian Mobile Hub - Liquid Island</title>
+  <title>New Tab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -76,7 +76,6 @@
       --sc-card-border: var(--sc-card-border-light, rgba(15, 23, 42, 0.08));
     }
 
-    [data-theme="light"] .waveguard-meta-title,
     [data-theme="light"] .cask-pill-title,
     [data-theme="light"] .hub-modal-title {
       color: #0F172A !important;
@@ -89,9 +88,6 @@
       background: rgba(2, 132, 199, 0.12) !important;
       border: 1px solid rgba(2, 132, 199, 0.28) !important;
       color: #0284C7 !important;
-    }
-    [data-theme="light"] .waveguard-meta-sub {
-      color: #64748B !important;
     }
     [data-theme="light"] .hub-modal-card {
       background: rgba(255, 255, 255, 0.95) !important;
@@ -268,33 +264,6 @@
     /* ==========================================================================
        Liquid Island Bento Architecture
        ========================================================================== */
-    .liquid-island {
-      background: var(--caspian-glass);
-      backdrop-filter: blur(var(--hub-glass-blur, 28px)) saturate(190%);
-      -webkit-backdrop-filter: blur(var(--hub-glass-blur, 28px)) saturate(190%);
-      border: var(--caspian-border);
-      border-top: var(--caspian-border-top);
-      box-shadow: var(--caspian-shadow);
-    }
-
-    .bento-container {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 430px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin: 0 auto;
-    }
-
-    .bento-header-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
     .header-action-btns {
       display: flex;
       align-items: center;
@@ -369,11 +338,6 @@
     }
 
     /* Google / Liquid Omnibox Search Bar (Stadium Pill) */
-    .search-bento-card {
-      border-radius: var(--radius-pill);
-      padding: 3px;
-    }
-
     .google-search-bar {
       width: 100%;
       height: 48px;
@@ -437,32 +401,6 @@
     /* ==========================================================================
        AI Launcher Bento Card (Dual AI & Deep Web)
        ========================================================================== */
-    .bento-ai-card {
-      border-radius: var(--radius-squircle);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      text-align: left;
-    }
-
-    .bento-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .bento-card-tag {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--caspian-violet);
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
     .ai-capsules-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -508,14 +446,6 @@
     /* ==========================================================================
        Top Sites Bento Grid & Shortcuts Carousel
        ========================================================================== */
-    .bento-sites-card {
-      border-radius: var(--radius-squircle);
-      padding: 14px 14px 10px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
     .shortcuts-carousel-wrapper {
       position: relative;
       width: 100%;
@@ -581,21 +511,6 @@
       background: rgba(34, 211, 238, 0.14);
     }
 
-    [data-theme="light"] .app-icon-card {
-      background: var(--sc-card-bg-light, rgba(255, 255, 255, 0.65)) !important;
-      border: 1px solid var(--sc-card-border-light, rgba(15, 23, 42, 0.08)) !important;
-      border-top: 1.5px solid rgba(255, 255, 255, 0.95) !important;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-      backdrop-filter: blur(var(--sc-card-blur, 20px)) !important;
-      -webkit-backdrop-filter: blur(var(--sc-card-blur, 20px)) !important;
-    }
-
-    [data-theme="light"] .app-icon-card:hover {
-      background: var(--sc-card-hover-bg-light, rgba(255, 255, 255, 0.85)) !important;
-      border-color: rgba(2, 132, 199, 0.35) !important;
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.10) !important;
-    }
-
     .app-icon-img {
       width: 44px;
       height: 44px;
@@ -607,12 +522,6 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
       transition: transform 0.2s var(--caspian-spring);
-    }
-
-    [data-theme="light"] .app-icon-img {
-      background: #FFFFFF !important;
-      border: 1px solid rgba(15, 23, 42, 0.10) !important;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
     }
 
     .app-icon-emoji {
@@ -653,11 +562,6 @@
       border: 1.5px dashed rgba(255, 255, 255, 0.20);
       background: rgba(255, 255, 255, 0.04);
       box-shadow: none;
-    }
-
-    [data-theme="light"] .app-icon-card.add-card {
-      border: 1.5px dashed rgba(15, 23, 42, 0.18);
-      background: rgba(241, 245, 249, 0.7);
     }
 
     .add-icon-circle {
@@ -791,93 +695,6 @@
       box-shadow: 0 4px 18px var(--accent-glow);
     }
 
-    /* ==========================================================================
-       Waveguard Daily Snapshot Bento Card
-       ========================================================================== */
-    .bento-waveguard-card {
-      border-radius: var(--radius-squircle);
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      transition: transform 0.15s var(--caspian-spring), border-color 0.15s ease;
-      text-align: left;
-    }
-
-    .bento-waveguard-card:active {
-      transform: scale(0.97);
-      border-color: var(--caspian-emerald);
-    }
-
-    .waveguard-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .waveguard-radar-pod {
-      position: relative;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1.5px solid rgba(16, 185, 129, 0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--caspian-emerald);
-      flex-shrink: 0;
-    }
-
-    .radar-pulse-ring {
-      position: absolute;
-      inset: -3px;
-      border-radius: 15px;
-      border: 1.5px solid var(--caspian-emerald);
-      opacity: 0;
-      animation: radarPulse 2.8s infinite;
-    }
-
-    @keyframes radarPulse {
-      0% { transform: scale(0.9); opacity: 0.8; }
-      50% { transform: scale(1.15); opacity: 0; }
-      100% { transform: scale(1.15); opacity: 0; }
-    }
-
-    .waveguard-meta-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .waveguard-meta-sub {
-      font-size: 10px;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
-
-    .waveguard-count-capsule {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--caspian-emerald);
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-    }
-
-    /* ==========================================================================
-       Modals (Liquid Island Sheets & Dialogs)
-       ========================================================================== */
     .hub-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1185,11 +1002,6 @@
     }
 
     /* Recent Tabs Carousel & Chips */
-    .bento-recent-tabs-card {
-      border-radius: var(--radius-squircle);
-      padding: 10px 12px;
-      animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
     .recent-tabs-strip {
       display: flex;
       gap: 8px;
@@ -1273,6 +1085,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="browser_windows.css">
+  <link rel="stylesheet" href="launch_hub.css">
 </head>
 <body>
 
@@ -1287,9 +1101,9 @@
   <div id="hub-bg-overlay"></div>
 
   <!-- Main Bento Grid Container -->
-  <div class="bento-container">
+  <main class="hub-content">
 
-    <div class="bento-header-card">
+    <header class="hub-header">
       <button type="button" id="active-cask-selector" class="active-cask-capsule" aria-label="Switch account space">
         <span class="cask-pill-left">
           <span id="active-cask-icon" class="cask-pill-icon" aria-hidden="true">🌊</span>
@@ -1299,7 +1113,7 @@
       </button>
       <div class="header-action-btns">
         <!-- Wallpaper Customizer Button -->
-        <button id="hub-wallpaper-btn" class="hub-icon-btn" title="Change Wallpaper & Background">
+        <button id="hub-wallpaper-btn" class="hub-icon-btn" type="button" aria-label="Wallpaper and background">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
             <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
@@ -1309,44 +1123,27 @@
           </svg>
         </button>
 
-        <!-- Edit Shortcuts Button -->
-        <button id="hub-manage-shortcuts-btn" class="hub-icon-btn" title="Edit & Rearrange Shortcuts">
-          <svg id="hub-pencil-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-          <svg id="hub-check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-        </button>
       </div>
-    </div>
+    </header>
 
-    <!-- 2. SEARCH BAR: Liquid Omnibox Stadium Pill -->
-    <div class="search-bento-card liquid-island">
+    <div class="hub-search">
       <form id="google-search-form" onsubmit="event.preventDefault(); performGoogleSearch();">
         <div class="google-search-bar">
-          <div class="google-logo-icon">
-            <svg width="20" height="20" viewBox="0 0 48 48">
-              <path fill="#4285F4" d="M46.145 24.522c0-1.572-.141-3.085-.403-4.545H24v8.608h12.441c-.537 2.894-2.169 5.347-4.619 6.99v5.811h7.478c4.375-4.029 6.845-9.962 6.845-16.864z"/>
-              <path fill="#34A853" d="M24 47.091c6.236 0 11.464-2.068 15.285-5.605l-7.478-5.811c-2.069 1.385-4.716 2.203-7.807 2.203-6.002 0-11.084-4.053-12.898-9.502H3.398v5.999C7.202 41.977 15.006 47.091 24 47.091z"/>
-              <path fill="#FBBC05" d="M11.102 28.376c-.46-1.385-.722-2.864-.722-4.376s.262-2.991.722-4.376V13.625H3.398C1.865 16.671 1 20.231 1 24s.865 7.329 2.398 10.375l7.704-6z"/>
-              <path fill="#EA4335" d="M24 9.873c3.391 0 6.438 1.166 8.835 3.454l6.626-6.626C35.456 3.093 30.228 1 24 1 15.006 1 7.202 6.114 3.398 13.625l7.704 6c1.814-5.449 6.896-9.752 12.898-9.752z"/>
+          <span class="hub-search-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
             </svg>
-          </div>
-          <input id="google-search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search Google or type a URL..." autocomplete="off" autocapitalize="off" spellcheck="false" />
-          <button type="button" id="google-search-clear" class="google-clear-btn" style="display: none;">
+          </span>
+          <input id="google-search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search or enter a URL" aria-label="Search or enter a URL" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <button type="button" id="google-search-clear" class="google-clear-btn" aria-label="Clear search" style="display: none;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
-          <button type="button" id="google-search-voice" class="google-voice-btn" title="Voice Search / Keyboard">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="#4285F4"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" stroke="#EA4335" stroke-width="2" stroke-linecap="round"/>
-              <line x1="12" y1="19" x2="12" y2="23" stroke="#34A853" stroke-width="2" stroke-linecap="round"/>
-              <line x1="8" y1="23" x2="16" y2="23" stroke="#FBBC05" stroke-width="2" stroke-linecap="round"/>
+          <button type="button" id="google-search-voice" class="google-voice-btn" aria-label="Voice search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/>
             </svg>
           </button>
         </div>
@@ -1354,32 +1151,25 @@
     </div>
 
 
-    <section id="recent-tabs-bento-tile" class="bento-recent-tabs-card liquid-island" hidden aria-label="Continue browsing">
-      <button type="button" id="continue-tab">
-        <span class="continue-tab-label">Continue</span>
-        <strong id="continue-tab-title"></strong>
-        <span id="continue-tab-host"></span>
-      </button>
-      <div id="recent-tabs-strip" class="recent-tabs-strip"></div>
-    </section>
-
-    <!-- 3. SHORTCUTS BENTO TILE -->
-    <div class="bento-sites-card liquid-island">
-      <div class="bento-card-header" style="padding: 2px 4px 4px 4px;">
-        <span class="bento-card-tag" style="color: var(--caspian-cyan);">📌 Shortcuts</span>
-        <span style="font-size: 10px; color: var(--text-muted); font-weight: 600;">Swipe for More</span>
-      </div>
+    <section class="hub-shortcuts" aria-labelledby="hub-shortcuts-title">
+      <header class="hub-section-header">
+        <h2 id="hub-shortcuts-title">Shortcuts</h2>
+        <button id="hub-manage-shortcuts-btn" class="hub-icon-btn" type="button" aria-label="Edit shortcuts" aria-pressed="false">
+          <svg id="hub-pencil-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <svg id="hub-check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
+      </header>
 
       <!-- Shortcuts Edit Mode Action Toolbar (Appears in Edit Mode) -->
       <div id="shortcuts-edit-toolbar" class="shortcuts-edit-toolbar">
-        <div style="display: flex; flex-direction: column; gap: 2px; text-align: left;">
-          <span style="font-size: 11px; font-weight: 700; color: var(--caspian-cyan);">✏️ Edit Mode</span>
-          <span style="font-size: 9px; color: var(--text-muted);">Tap to edit • ◀ ▶ to move • ✕ delete</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <button id="btn-reset-shortcuts" type="button" class="oneui-pill-btn secondary" style="padding: 5px 12px; font-size: 10.5px; border-radius: 10px;">Reset</button>
-          <button id="btn-done-shortcuts" type="button" class="oneui-pill-btn primary" style="padding: 5px 14px; font-size: 10.5px; border-radius: 10px;">Done</button>
-        </div>
+        <button id="btn-add-shortcut" type="button" class="oneui-pill-btn primary">Add shortcut</button>
+        <button id="btn-reset-shortcuts" type="button" class="oneui-pill-btn secondary">Reset</button>
+        <button id="btn-done-shortcuts" type="button" class="oneui-pill-btn secondary">Done</button>
       </div>
 
       <!-- Swipeable Shortcuts Carousel (4 shortcuts per page) -->
@@ -1387,37 +1177,30 @@
         <div id="shortcuts-carousel" class="shortcuts-carousel"></div>
         <div id="shortcuts-page-dots" class="page-dots"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- 5. WAVEGUARD DAILY SNAPSHOT BENTO TILE -->
-    <div id="waveguard-bento-tile" class="bento-waveguard-card liquid-island" onclick="onWaveguardBentoClicked()">
-      <div class="waveguard-left">
-        <div class="waveguard-radar-pod">
-          <div class="radar-pulse-ring"></div>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M9 12l2 2 4-4"/>
-          </svg>
-        </div>
-        <div>
-          <div class="waveguard-meta-title">
-            <span>Waveguard Shield</span>
-            <span style="font-size: 10px; color: var(--caspian-emerald); font-weight: 800;">ACTIVE</span>
-          </div>
-          <div class="waveguard-meta-sub">Blocks trackers while you browse</div>
-        </div>
-      </div>
-      <div class="waveguard-count-capsule">
-        <span id="waveguard-blocked-count">0</span>
-        <span style="font-size: 9.5px; font-weight: 600; opacity: 0.85;">BLOCKED</span>
-      </div>
-    </div>
+    <section id="recent-tabs-bento-tile" class="hub-recent" hidden aria-label="Continue browsing">
+      <button type="button" id="continue-tab">
+        <span class="continue-tab-label">Continue</span>
+        <strong id="continue-tab-title"></strong>
+        <span id="continue-tab-host"></span>
+      </button>
+      <details id="recent-tabs-more" hidden>
+        <summary>Recent tabs</summary>
+        <div id="recent-tabs-strip" class="recent-tabs-strip"></div>
+      </details>
+    </section>
 
-  </div>
-
-  <!-- ==========================================================================
-       MODALS PRESERVED
-       ========================================================================== -->
+    <footer class="hub-footer">
+      <button id="waveguard-bento-tile" class="hub-shield" type="button" onclick="openHubWaveguard()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4"/>
+        </svg>
+        <span>Waveguard</span>
+        <span class="hub-shield-count"><span id="waveguard-blocked-count">0</span> blocked</span>
+      </button>
+    </footer>
+  </main>
 
   <!-- ADD / EDIT SHORTCUT MODAL -->
   <div id="shortcut-modal" class="hub-modal-backdrop">
@@ -1569,16 +1352,17 @@
   </div>
 
   <!-- CASPIAN CASKS MODAL -->
-  <div id="casks-modal" class="hub-modal-backdrop">
-    <div class="hub-modal-card">
-      <div class="hub-modal-header">
-        <span class="hub-modal-title">Caspian Casks</span>
-        <button id="close-casks-modal" class="hub-modal-close">✕</button>
-      </div>
+  <div id="casks-modal" class="hub-modal-backdrop browser-float-overlay">
+    <div class="hub-modal-card browser-float-card" role="dialog" aria-modal="true" aria-labelledby="hub-casks-title">
+      <header class="browser-float-titlebar">
+        <h2 id="hub-casks-title">Caspian Casks</h2>
+        <button id="close-casks-modal" class="browser-float-close" type="button" aria-label="Close Casks">×</button>
+      </header>
+      <p class="browser-float-note">Each Cask keeps its own sign-ins and cookies.</p>
       <div id="casks-list-container" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 220px; overflow-y: auto;"></div>
 
       <button id="btn-show-new-cask" class="oneui-pill-btn secondary" style="width: 100%;">
-        <span>+ Create New Cask</span>
+        <span>+ New Cask</span>
       </button>
 
       <div id="new-cask-form" style="display: none; flex-direction: column; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">
@@ -1676,12 +1460,16 @@
       const strip = document.getElementById('recent-tabs-strip');
       tile.hidden = !latest;
       strip.textContent = '';
-      strip.hidden = others.length === 0;
+      const recentTabs = document.getElementById('recent-tabs-more');
+      recentTabs.hidden = !others.length;
+      if (recentTabs.hidden) recentTabs.open = false;
       if (!latest) return;
 
       const resume = tab => postHubMessage({ action: 'resumeTab', tabId: tab.id });
       document.getElementById('continue-tab-title').textContent = latest.title || latest.host;
-      document.getElementById('continue-tab-host').textContent = latest.host;
+      const host = document.getElementById('continue-tab-host');
+      host.textContent = latest.host;
+      host.hidden = !latest.title || latest.title === latest.host;
       document.getElementById('continue-tab').onclick = () => resume(latest);
       others.forEach(tab => {
         const chip = document.createElement('button');
@@ -1757,6 +1545,22 @@
     }
 
     // 5. Theme Synchronization
+    window.setHubPalette = (background, surface, raised, outline, text, muted, accent, primary, secondary, tint = primary, onTint = "#171225") => {
+      const style = document.documentElement.style;
+      const colors = {
+        '--bg-deep': background, '--caspian-void': background, '--text-main': text, '--text-muted': muted,
+        '--caspian-cyan': accent, '--accent': accent, '--secondary': secondary,
+        '--accent-glow': primary + '55', '--caspian-violet': secondary,
+        '--accent-gradient': `linear-gradient(135deg, ${primary}, ${secondary})`,
+        '--sc-card-bg': surface + 'dd', '--caspian-glass-high': surface + 'ee',
+        '--sc-card-hover-bg': raised, '--sc-card-border': outline,
+        '--browser-background': background, '--browser-surface': surface, '--browser-raised': raised,
+        '--browser-outline': outline, '--browser-text': text, '--browser-muted': muted,
+        '--browser-accent': accent, '--browser-primary': primary, '--browser-secondary': secondary,
+        '--browser-tint': tint, '--browser-on-tint': onTint
+      };
+      for (const [token, value] of Object.entries(colors)) style.setProperty(token, value);
+    };
     function applyCaspianThemeColors() {
       try {
         let startColor = '';
@@ -2452,7 +2256,7 @@
     const DEFAULT_SHORTCUTS = [
       { id: "sc_youtube", title: "YouTube", url: "https://www.youtube.com/", domain: "youtube.com", service: "youtube", icon: KNOWN_BRAND_ICONS["youtube.com"] },
       { id: "sc_chatgpt", title: "ChatGPT", url: "https://chatgpt.com/", domain: "chatgpt.com", service: "chatgpt", icon: KNOWN_BRAND_ICONS["chatgpt.com"] },
-      { id: "sc_gemini", title: "Google Gemini", url: "https://gemini.google.com/", domain: "gemini.google.com", service: "gemini", icon: KNOWN_BRAND_ICONS["gemini.google.com"] },
+      { id: "sc_gemini", title: "Gemini", url: "https://gemini.google.com/", domain: "gemini.google.com", service: "gemini", icon: KNOWN_BRAND_ICONS["gemini.google.com"] },
       { id: "sc_reddit", title: "Reddit", url: "https://www.reddit.com/", domain: "reddit.com", service: "", icon: KNOWN_BRAND_ICONS["reddit.com"] },
       { id: "sc_github", title: "GitHub", url: "https://github.com/", domain: "github.com", service: "", icon: KNOWN_BRAND_ICONS["github.com"] },
       { id: "sc_wikipedia", title: "Wikipedia", url: "https://www.wikipedia.org/", domain: "wikipedia.org", service: "", icon: KNOWN_BRAND_ICONS["wikipedia.org"] },
@@ -2531,7 +2335,8 @@
       carouselEl.innerHTML = '';
       dotsEl.innerHTML = '';
 
-      const allItems = [...currentShortcuts, { isAddCard: true }];
+      const allItems = currentShortcuts.slice();
+      if (allItems.length === 0) allItems.push({ isAddCard: true });
       const itemsPerPage = 4;
       const totalPages = Math.ceil(allItems.length / itemsPerPage);
 
@@ -2545,7 +2350,8 @@
         const pageItems = allItems.slice(pageIdx * itemsPerPage, (pageIdx + 1) * itemsPerPage);
         pageItems.forEach((item) => {
           if (item.isAddCard) {
-            const addCard = document.createElement('div');
+            const addCard = document.createElement('button');
+            addCard.type = 'button';
             addCard.className = 'app-icon-card add-card';
             addCard.innerHTML = `
               <div class="add-icon-circle">
@@ -2554,8 +2360,7 @@
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
               </div>
-              <div class="app-icon-title" style="color:var(--text-muted);">Add Shortcut</div>
-              <div class="app-icon-domain">Any Website</div>
+              <span class="app-icon-title">Add shortcut</span>
             `;
             addCard.addEventListener('click', openAddShortcutModal);
             gridEl.appendChild(addCard);
@@ -2564,6 +2369,16 @@
             const card = document.createElement('div');
             card.className = 'app-icon-card';
             card.setAttribute('data-id', item.id);
+            if (!isEditingShortcuts) {
+              card.tabIndex = 0;
+              card.setAttribute('role', 'button');
+              card.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  card.click();
+                }
+              });
+            }
 
             const cDomain = cleanDomain(item.domain || item.url);
             const brandIcon = KNOWN_BRAND_ICONS[cDomain] || KNOWN_BRAND_ICONS[item.service + '.com'];
@@ -2599,7 +2414,7 @@
             // Icon Image with robust multi-tiered fallback
             const imgEl = document.createElement('img');
             imgEl.className = 'app-icon-img';
-            imgEl.alt = item.title || 'shortcut';
+            imgEl.alt = '';
             imgEl.loading = 'lazy';
             imgEl.dataset.triedDdg = '0';
             imgEl.onerror = function() {
@@ -2617,13 +2432,16 @@
             // Title & Domain
             const titleEl = document.createElement('div');
             titleEl.className = 'app-icon-title';
-            titleEl.textContent = item.title || 'Website';
+            titleEl.textContent = item.id === 'sc_gemini' && item.title === 'Google Gemini'
+              ? 'Gemini' : item.title || 'Website';
             card.appendChild(titleEl);
 
-            const domainEl = document.createElement('div');
-            domainEl.className = 'app-icon-domain';
-            domainEl.textContent = item.domain || 'website';
-            card.appendChild(domainEl);
+            if (isEditingShortcuts) {
+              const domainEl = document.createElement('div');
+              domainEl.className = 'app-icon-domain';
+              domainEl.textContent = item.domain || 'website';
+              card.appendChild(domainEl);
+            }
 
             // Reorder Bar
             const reorderBar = document.createElement('div');
@@ -2665,8 +2483,10 @@
         carouselEl.appendChild(pageEl);
 
         if (totalPages > 1) {
-          const dot = document.createElement('div');
+          const dot = document.createElement('button');
+          dot.type = 'button';
           dot.className = 'page-dot' + (pageIdx === 0 ? ' active' : '');
+          dot.setAttribute('aria-label', 'Shortcuts page ' + (pageIdx + 1));
           dot.addEventListener('click', () => {
             playTapSFX();
             carouselEl.scrollTo({ left: pageIdx * carouselEl.clientWidth, behavior: 'smooth' });
@@ -2675,7 +2495,8 @@
         }
       }
 
-      carouselEl.addEventListener('scroll', () => {
+      dotsEl.hidden = totalPages < 2;
+      carouselEl.onscroll = () => {
         const scrollLeft = carouselEl.scrollLeft;
         const width = carouselEl.clientWidth || 1;
         const activeIdx = Math.round(scrollLeft / width);
@@ -2684,7 +2505,7 @@
           if (idx === activeIdx) d.classList.add('active');
           else d.classList.remove('active');
         });
-      }, { passive: true });
+      };
     }
 
     function triggerShortcutLaunch(cardEl, item) {
@@ -2727,6 +2548,7 @@
       const toolbarEl = document.getElementById('shortcuts-edit-toolbar');
       const pencilIcon = document.getElementById('hub-pencil-icon');
       const checkIcon = document.getElementById('hub-check-icon');
+      document.getElementById('hub-manage-shortcuts-btn').setAttribute('aria-pressed', String(isEditingShortcuts));
 
       if (isEditingShortcuts) {
         document.body.classList.add('is-editing-shortcuts');
@@ -2747,6 +2569,7 @@
       triggerHaptic(20);
       toggleEditShortcuts();
     });
+    document.getElementById('btn-add-shortcut').addEventListener('click', openAddShortcutModal);
     document.getElementById('btn-done-shortcuts').addEventListener('click', () => {
       playTapSFX();
       toggleEditShortcuts(false);
@@ -2997,13 +2820,12 @@
       }
     });
 
-    function onWaveguardBentoClicked() {
+    function openHubWaveguard() {
       playTapSFX();
-      triggerHaptic(30);
       updateWaveguardStats();
-      const countEl = document.getElementById('waveguard-blocked-count');
-      const current = countEl ? countEl.textContent : '0';
-      showToast(`🛡️ Waveguard Shield: ${current} trackers neutralized`);
+      if (typeof window.CaspianBridge?.showWaveguardFlyout === 'function') {
+        window.CaspianBridge.showWaveguardFlyout();
+      }
     }
 
     // 10. Caspian Casks Logic (Preserved)
@@ -3050,39 +2872,8 @@
     function renderCasksList() {
       const container = document.getElementById('casks-list-container');
       if (!container) return;
-      container.innerHTML = '';
-      const casks = currentCasksData.casks || [];
-      casks.forEach(cask => {
-        const isActive = cask.id === currentCasksData.activeCaskId;
-        const row = document.createElement('div');
-        row.className = 'cask-item-row' + (isActive ? ' active' : '');
-        row.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 16px;">
-              ${cask.icon || '🌊'}
-            </div>
-            <div>
-              <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">${cask.name}</div>
-              <div style="font-size: 9.5px; color: var(--text-muted);">${isActive ? 'Active Cask' : 'Isolated Session'}</div>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            ${isActive ? `<span style="font-size: 9.5px; font-weight: 700; color: var(--caspian-cyan); background: rgba(34,211,238,0.15); border: 1px solid rgba(34,211,238,0.3); padding: 2px 8px; border-radius: 8px;">Active</span>` : `<button class="oneui-pill-btn secondary" style="padding: 4px 10px; font-size: 10.5px; border-radius: 8px;">Select</button>`}
-            ${!cask.isDefault ? `<button class="cask-btn-delete" style="background: transparent; border: none; color: var(--caspian-coral); padding: 4px; cursor: pointer;">✕</button>` : ''}
-          </div>
-        `;
-        row.addEventListener('click', () => {
-          if (!isActive) selectCask(cask.id);
-        });
-        const delBtn = row.querySelector('.cask-btn-delete');
-        if (delBtn) {
-          delBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteCask(cask.id);
-          });
-        }
-        container.appendChild(row);
-      });
+      window.renderBrowserCasks(container, currentCasksData.casks || [], currentCasksData.activeCaskId,
+        selectCask, deleteCask, true);
     }
 
     function selectCask(caskId) {
@@ -3279,5 +3070,6 @@
     loadCaspianCasks();
     updateWaveguardStats();
   </script>
+  <script src="browser_windows.js"></script>
 </body>
 </html>

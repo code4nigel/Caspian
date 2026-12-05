@@ -1,16 +1,16 @@
-# Graph Report - Chatgpt Pruner  (2026-10-18)
+# Graph Report - Chatgpt Pruner  (2026-11-19)
 
 ## Corpus Check
-- 132 files · ~671,285 words
+- 150 files · ~667,802 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2566 nodes · 6446 edges · 138 communities (73 shown, 22 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 409 edges (avg confidence: 0.81)
+- 2762 nodes · 6970 edges · 156 communities (79 shown, 36 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 506 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `96807fda`
+- Built from commit: `0ecca20b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,31 +26,34 @@
 - CaspianDownloadManager
 - betac/MainActivity.java
 - rippleframe.js
-- android.net.Uri
+- .parseAndDispatch
 - WhirlpoolOverlayView
 - MainActivity
 - MainActivity
 - MainActivity
-- CaspianWebView
+- android.graphics.Bitmap
 - CaskManager
 - caspian fox extension/popup.js
+- .getTabById
 - org.junit.Test
 - scrobby_engine.js
 - CaspianBridge
 - Caspian-Android/assets/mobile_control.js
 - Caspian-Beta-A/assets/mobile_control.js
-- GitHubUpdateManager
+- BrowserPanels
 - Caspian: AI Chat Pruner, Universal Media Speed Engine & Productivity Suite
 - .getYouTubeTab
 - pdf_viewer.js
-- android.view.MotionEvent
+- FirefoxBrowserActivity
+- RecentsHorizontalScrollView
 - .isAuthorized
 - .switchTab
 - .switchTab
+- .dpToPx
 - WaveguardShield
-- SearchSuggestionService
+- FirefoxEngine
 - content.js
-- .updateOmniboxState
+- .showCardGridEditDialog
 - stitch_designs/caspian_ai_browser/DESIGN.md
 - stitch_caspian_ai_mobile_browser/caspian_ai_browser/DESIGN.md
 - stitch_dark_card/DESIGN.md
@@ -59,11 +62,12 @@
 - stitch_light_card/DESIGN.md
 - stitch_light_list/DESIGN.md
 - AdBlockShield
-- ChatGPTApiClient
+- android.os.Handler
 - .resolve
 - caspian fox extension/rippleframe.js
 - TabController
 - .setupFloatingYouTubeRemote
+- .getInstance
 - Caspian/speed_content.js
 - main/assets/mobile_pruner.js
 - .onCreate
@@ -75,7 +79,6 @@
 - 🌊 Caspian Mobile - Standalone Android Application
 - Caspian-Beta-B/assets/mobile_control.js
 - CaspianPdfExporter.java
-- .setupFloatingYouTubeRemote
 - WhisperLib
 - publish-releases.sh
 - Caspian-Android/assets/youtube_helper.js
@@ -99,54 +102,75 @@
 - TabControllerDeviceTest
 - BookmarkManager
 - generate_amo_assets.py
-- .onBackPressed
+- BrowserChrome
 - caspian fox extension/content.js
 - .playUiFeedbackSound
-- HistoryManager
+- android.net.Uri
+- BrowserPreferences
 - Highlights & Features
 - caspian fox extension/speed_content.js
-- .setupFloatingPod
+- CabRadialMenuView
 - caspian fox extension/background.js
 - applyYouTubeOptimizations
+- Swipe
 - package_extensions.py
 - .showCaspianCustomPopup
+- browser_downloads.js
+- .addressBar
+- FileOutputStream
+- browser_settings.js
+- .close
+- android.media.MediaPlayer
+- android.view.TextureView
+- Canvas
+- Paint
+- AudioRecord
+- CustomViewCallback
+- HorizontalScrollView
+- SpeechWaveformView
+- WakeLock
+- ScrollView
 
 ## God Nodes (most connected - your core abstractions)
-1. `MainActivity` - 470 edges
-2. `CaspianBridge` - 172 edges
+1. `MainActivity` - 498 edges
+2. `CaspianBridge` - 182 edges
 3. `MainActivity` - 114 edges
 4. `MainActivity` - 114 edges
-5. `CaspianBridge` - 52 edges
+5. `TabItem` - 54 edges
 6. `CaspianBridge` - 52 edges
-7. `MainActivity` - 51 edges
-8. `TabController` - 47 edges
-9. `WaveguardShield` - 39 edges
+7. `CaspianBridge` - 52 edges
+8. `MainActivity` - 51 edges
+9. `TabController` - 45 edges
 10. `CaspianDownloadManager` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `CabRadialMenuView` --references--> `BrowserChrome`  [EXTRACTED]
+  betaC/app/src/main/java/com/caspian/betac/CabRadialMenuView.java → betaC/app/src/main/java/com/caspian/betac/browser/BrowserChrome.java
 - `CaspianBridge` --references--> `MainActivity`  [EXTRACTED]
-  Caspian-Android/app/src/main/java/com/caspian/ai/CaspianBridge.java → Caspian-Android/app/src/main/java/com/caspian/ai/MainActivity.java
-- `MainActivity` --references--> `SpeechWaveformView`  [EXTRACTED]
-  Caspian-Android/app/src/main/java/com/caspian/ai/MainActivity.java → Caspian-Android/app/src/main/java/com/caspian/ai/SpeechWaveformView.java
-- `CaspianBridge` --references--> `MainActivity`  [EXTRACTED]
-  Caspian-Beta-A/app/src/main/java/com/caspian/betaa/CaspianBridge.java → Caspian-Beta-A/app/src/main/java/com/caspian/betaa/MainActivity.java
-- `MainActivity` --references--> `SpeechWaveformView`  [EXTRACTED]
-  Caspian-Beta-A/app/src/main/java/com/caspian/betaa/MainActivity.java → Caspian-Beta-A/app/src/main/java/com/caspian/betaa/SpeechWaveformView.java
-- `CaspianBridge` --references--> `MainActivity`  [EXTRACTED]
-  Caspian-Beta-B/app/src/main/java/com/caspian/betab/CaspianBridge.java → Caspian-Beta-B/app/src/main/java/com/caspian/betab/MainActivity.java
+  betaC/app/src/main/java/com/caspian/betac/CaspianBridge.java → betaC/app/src/main/java/com/caspian/betac/MainActivity.java
+- `MainActivity` --references--> `CaspianWebView`  [EXTRACTED]
+  betaC/app/src/main/java/com/caspian/betac/MainActivity.java → betaC/app/src/main/java/com/caspian/betac/CaspianWebView.java
+- `BrowserLibrary` --references--> `MainActivity`  [EXTRACTED]
+  betaC/app/src/main/java/com/caspian/betac/browser/BrowserLibrary.java → betaC/app/src/main/java/com/caspian/betac/MainActivity.java
+- `MainActivity` --references--> `BrowserPanels`  [EXTRACTED]
+  betaC/app/src/main/java/com/caspian/betac/MainActivity.java → betaC/app/src/main/java/com/caspian/betac/browser/BrowserPanels.java
 
 ## Import Cycles
 - None detected.
 
-## Communities (138 total, 22 thin omitted)
+## Communities (156 total, 36 thin omitted)
 
 ### Community 1 - "MainActivity"
-Cohesion: 0.03
-Nodes (17): android.graphics.Bitmap, Canvas, AudioRecord, CustomViewCallback, Handler, Intent, LruCache, SpeechWaveformView (+9 more)
+Cohesion: 0.02
+Nodes (17): AudioRecord, Intent, LruCache, SearchEngine, WebView, MainActivity, MultiTabDragState, BookmarkManager (+9 more)
 
 ### Community 2 - "browser_control.js"
-Cohesion: 0.05
-Nodes (83): applyCustomBg(), applyCustomGradient(), applyInterfaceDensity(), attachHarborCardListeners(), autoFetchHarborFavicon(), closeControlCasksModal(), closeHarborEditorModal(), closeHarborModal() (+75 more)
+Cohesion: 0.06
+Nodes (77): applyCustomBg(), applyCustomGradient(), applyInterfaceDensity(), attachHarborCardListeners(), autoFetchHarborFavicon(), closeControlCasksModal(), closeHarborEditorModal(), closeHarborModal() (+69 more)
+
+### Community 3 - ".onCreate"
+Cohesion: 0.08
+Nodes (3): android.content.res.Configuration, Override, BroadcastReceiver
 
 ### Community 4 - "Caspian/popup.js"
 Cohesion: 0.06
@@ -154,51 +178,51 @@ Nodes (54): accentPicker, applyFontScale(), applyUiZoom(), DEFAULT_PRESETS, DEFA
 
 ### Community 8 - "CaspianDownloadManager"
 Cohesion: 0.11
-Nodes (7): CaspianDownloadManager, DownloadItem, DownloadListener, DownloadTask, Handler, JSONObject, Override
+Nodes (7): android.app.NotificationManager, CaspianDownloadManager, DownloadItem, DownloadListener, DownloadTask, Handler, Override
 
 ### Community 9 - "betac/MainActivity.java"
 Cohesion: 0.08
-Nodes (37): android.app.NotificationManager, android.content.BroadcastReceiver, android.content.Intent, android.content.SharedPreferences, android.media.AudioRecord, android.media.MediaPlayer, android.media.SoundPool, android.os.Bundle (+29 more)
+Nodes (34): android.content.BroadcastReceiver, android.content.Intent, android.graphics.drawable.GradientDrawable, android.media.AudioRecord, android.media.SoundPool, android.os.Bundle, android.speech.SpeechRecognizer, android.support.v4.media.session.MediaSessionCompat (+26 more)
 
 ### Community 10 - "rippleframe.js"
 Cohesion: 0.13
 Nodes (40): applyBlurToRegion(), applyCrop(), cancelCropMode(), clearStoredCaptures(), createPdfBlobFromImage(), drawArrow(), fitToScreen(), generatePDF() (+32 more)
 
-### Community 11 - "android.net.Uri"
-Cohesion: 0.12
-Nodes (10): android.net.Uri, androidx.annotation.NonNull, androidx.webkit.JavaScriptReplyProxy, androidx.webkit.WebMessageCompat, Override, Override, MediaMessageCallback, TrustedMediaMessageHandler (+2 more)
+### Community 11 - ".parseAndDispatch"
+Cohesion: 0.18
+Nodes (4): MediaMessageCallback, TrustedMediaMessageHandler, TrustedMediaMessageHandlerTest, WebMessageListener
 
 ### Community 12 - "WhirlpoolOverlayView"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (14): android.graphics.PointF, android.graphics.Rect, android.widget.Button, android.widget.HorizontalScrollView, android.widget.LinearLayout, DrawingView, Button, HorizontalScrollView (+6 more)
 
 ### Community 13 - "MainActivity"
-Cohesion: 0.07
-Nodes (8): android.annotation.SuppressLint, androidx.drawerlayout.widget.DrawerLayout, StreamCallback, ChatMessage, Intent, Override, WebView, MainActivity
+Cohesion: 0.08
+Nodes (7): android.annotation.SuppressLint, androidx.drawerlayout.widget.DrawerLayout, ChatMessage, Intent, Override, WebView, MainActivity
 
 ### Community 14 - "MainActivity"
 Cohesion: 0.09
 Nodes (6): AudioRecord, Intent, MediaPlayer, PermissionRequest, TextureView, MainActivity
 
 ### Community 15 - "MainActivity"
-Cohesion: 0.09
-Nodes (6): AudioRecord, Intent, MediaPlayer, PermissionRequest, TextureView, MainActivity
+Cohesion: 0.05
+Nodes (11): AudioRecord, CustomViewCallback, FrameLayout, Intent, MediaPlayer, Override, PermissionRequest, SoundPool (+3 more)
 
-### Community 16 - "CaspianWebView"
-Cohesion: 0.15
-Nodes (4): CaspianWebView, Override, OnLinkLongPressListener, OnScrollStateListener
+### Community 16 - "android.graphics.Bitmap"
+Cohesion: 0.13
+Nodes (5): android.graphics.Bitmap, Handler, Canvas, WeakReference, WhirlpoolOverlayView
 
 ### Community 17 - "CaskManager"
-Cohesion: 0.20
-Nodes (4): CaskItem, CaskManager, JSONObject, WebView
+Cohesion: 0.08
+Nodes (10): CaskItem, CaskManager, JSONObject, WebView, JSONObject, CaspianWebView, Override, OnLinkLongPressListener (+2 more)
 
 ### Community 18 - "caspian fox extension/popup.js"
 Cohesion: 0.06
 Nodes (54): accentPicker, applyFontScale(), applyUiZoom(), DEFAULT_PRESETS, DEFAULTS, DEV_FACTS, escapeHtml(), exportGoogleDocFile() (+46 more)
 
 ### Community 20 - "org.junit.Test"
-Cohesion: 0.10
-Nodes (5): HubActionCallback, TrustedHubMessageHandler, TrustedHubMessageHandlerTest, WebViewSecurityPolicyTest, org.junit.Test
+Cohesion: 0.08
+Nodes (6): HubActionCallback, TrustedHubMessageHandler, TrustedHubMessageHandlerTest, WebViewSecurityPolicyTest, java.util.regex.Pattern, org.junit.Test
 
 ### Community 21 - "scrobby_engine.js"
 Cohesion: 0.14
@@ -212,33 +236,37 @@ Nodes (18): applyCustomBg(), applyCustomGradient(), getSFXFileForType(), handleC
 Cohesion: 0.19
 Nodes (18): applyCustomBg(), applyCustomGradient(), getSFXFileForType(), handleCreateNewTab(), openGroupOptionsMenu(), openTabOptionsMenu(), playSFX(), renderOpenTabs() (+10 more)
 
-### Community 25 - "GitHubUpdateManager"
-Cohesion: 0.17
-Nodes (5): DownloadCallback, GitHubUpdateManager, JSONObject, UpdateCheckCallback, UpdateInfo
+### Community 25 - "BrowserPanels"
+Cohesion: 0.10
+Nodes (11): BrowserPanels, Destination, DOWNLOADS, SETTINGS, SHEET, DownloadCallback, GitHubUpdateManager, JSONObject (+3 more)
 
 ### Community 26 - "Caspian: AI Chat Pruner, Universal Media Speed Engine & Productivity Suite"
 Cohesion: 0.07
 Nodes (28): 1-Click Setup with Configuration File, 1. RippleFrame: Full-Page Scrolling Screenshot & Annotation Studio, 2. Real-Time AI Chat DOM Pruning, 3. Flow Speed: Universal Media Playback Controller, 4. Universal Transcript Exporter, 4. YouTube Home Feed Cleaner & Instant Feedback, 5. Temporary Chat Vault, 6. Settings Backup & Migration (JSON Import / Export) (+20 more)
 
-### Community 27 - ".getYouTubeTab"
-Cohesion: 0.07
-Nodes (5): android.app.RemoteAction, android.content.res.Configuration, android.support.v4.media.session.PlaybackStateCompat, Override, RemoteAction
-
 ### Community 28 - "pdf_viewer.js"
 Cohesion: 0.23
 Nodes (20): calculateFitWidthScale(), cancelAllRenderTasks(), clearSearchHighlights(), createPagePlaceholders(), executeSearch(), hideAiMenu(), init(), jumpToPage() (+12 more)
 
-### Community 31 - "android.view.MotionEvent"
-Cohesion: 0.25
-Nodes (4): android.animation.ValueAnimator, android.view.MotionEvent, Override, RecentsHorizontalScrollView
+### Community 30 - "FirefoxBrowserActivity"
+Cohesion: 0.23
+Nodes (4): FirefoxBrowserActivity, Button, ImageButton, Override
+
+### Community 31 - "RecentsHorizontalScrollView"
+Cohesion: 0.28
+Nodes (3): android.animation.ValueAnimator, Override, RecentsHorizontalScrollView
 
 ### Community 32 - ".isAuthorized"
 Cohesion: 0.09
 Nodes (10): BridgeSecurityPolicy, Category, LOCAL_UI, PDF_VIEWER, PUBLIC, TRUSTED_AI, TRUSTED_MEDIA, OriginVerifier (+2 more)
 
 ### Community 36 - "WaveguardShield"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (5): android.webkit.WebResourceResponse, JSONObject, WebResourceResponse, OnUpdateListener, WaveguardShield
+
+### Community 37 - "FirefoxEngine"
+Cohesion: 0.24
+Nodes (6): FirefoxEngine, Tab, GeckoSession, org.mozilla.geckoview.GeckoRuntime, org.mozilla.geckoview.GeckoSession, org.mozilla.geckoview.GeckoView
 
 ### Community 38 - "content.js"
 Cohesion: 0.25
@@ -272,12 +300,12 @@ Nodes (13): Action Pods, Badges & Chips, Brand & Style, Cards, Colors, Component
 Cohesion: 0.14
 Nodes (13): Action Pods, Badges & Chips, Brand & Style, Cards, Colors, Components, Elevation & Depth, Input Fields (+5 more)
 
-### Community 48 - "ChatGPTApiClient"
-Cohesion: 0.29
-Nodes (5): ChatGPTApiClient, Handler, ModelItem, ModelsCallback, okhttp3.OkHttpClient
+### Community 48 - "android.os.Handler"
+Cohesion: 0.12
+Nodes (12): android.app.Activity, android.os.Handler, SearchSuggestionService, SuggestionCallback, ChatGPTApiClient, Handler, ModelItem, ModelsCallback (+4 more)
 
 ### Community 49 - ".resolve"
-Cohesion: 0.24
+Cohesion: 0.22
 Nodes (7): AICommandRouter, RouteResult, SearchEngine, BING, BRAVE, DUCKDUCKGO, GOOGLE
 
 ### Community 50 - "caspian fox extension/rippleframe.js"
@@ -297,8 +325,8 @@ Cohesion: 0.35
 Nodes (9): applyPruningDirect(), clearAllPruning(), ensurePrunerStyles(), findVisibleCenterTurnIndex(), getTopLevelTurns(), initObserver(), loadState(), onScrollHandler() (+1 more)
 
 ### Community 58 - "android.content.Context"
-Cohesion: 0.09
-Nodes (13): android.content.Context, android.graphics.Canvas, android.graphics.Paint, android.util.AttributeSet, Override, Paint, SpeechWaveformView, Override (+5 more)
+Cohesion: 0.08
+Nodes (16): android.content.Context, android.graphics.Canvas, android.graphics.Paint, android.util.AttributeSet, android.util.LruCache, Intent, Override, Override (+8 more)
 
 ### Community 59 - "CaspianMediaService"
 Cohesion: 0.15
@@ -321,8 +349,8 @@ Cohesion: 0.33
 Nodes (6): renderOpenTabs(), restoreSavedSettings(), setTheme(), syncAppVersion(), syncHostPageTheme(), updateDebugRecUI()
 
 ### Community 65 - "CaspianPdfExporter.java"
-Cohesion: 0.17
-Nodes (10): android.app.Activity, android.graphics.pdf.PdfDocument, android.text.StaticLayout, android.text.TextPaint, CaspianPdfExporter, FormattedBlock, OnPdfGeneratedCallback, PdfDocument (+2 more)
+Cohesion: 0.15
+Nodes (10): android.graphics.pdf.PdfDocument, android.graphics.RectF, android.text.StaticLayout, android.text.TextPaint, CaspianPdfExporter, FormattedBlock, OnPdfGeneratedCallback, PdfDocument (+2 more)
 
 ### Community 68 - "publish-releases.sh"
 Cohesion: 1.00
@@ -333,11 +361,11 @@ Cohesion: 0.43
 Nodes (5): captureTabWithQuotaRetry(), performRippleFrameCapture(), saveCaptureToDB(), studioTabIds, updateSpeedBadge()
 
 ### Community 71 - "TabState"
-Cohesion: 0.15
-Nodes (5): JSONObject, TabState, SessionSnapshot, TabStateRepository, TabStateRepositoryTest
+Cohesion: 0.16
+Nodes (5): android.content.SharedPreferences, TabState, SessionSnapshot, TabStateRepository, TabStateRepositoryTest
 
 ### Community 72 - "SwipeableViewFlipper"
-Cohesion: 0.25
+Cohesion: 0.27
 Nodes (4): android.widget.ViewFlipper, Override, OnPageChangeListener, SwipeableViewFlipper
 
 ### Community 74 - "Caspian-Beta-B/assets/mobile_pruner.js"
@@ -349,7 +377,7 @@ Cohesion: 0.60
 Nodes (5): applyPruning(), debouncedApplyPruning(), getTopLevelTurns(), loadState(), startObserver()
 
 ### Community 76 - "android.view.View"
-Cohesion: 0.26
+Cohesion: 0.21
 Nodes (6): android.view.View, androidx.dynamicanimation.animation.SpringAnimation, CaspianPhysics, SpringAnimation, ViewProperty, WeakHashMap
 
 ### Community 77 - "Caspian-Beta-A/assets/mobile_pruner.js"
@@ -385,32 +413,36 @@ Cohesion: 0.07
 Nodes (27): action, default_icon, default_popup, background, service_worker, commands, reset-colors, toggle-feature (+19 more)
 
 ### Community 122 - "ChatAdapter"
-Cohesion: 0.23
-Nodes (7): Adapter, androidx.recyclerview.widget.RecyclerView, ChatAdapter, ChatViewHolder, Override, io.noties.markwon.Markwon, ViewHolder
+Cohesion: 0.20
+Nodes (8): Adapter, androidx.annotation.NonNull, androidx.recyclerview.widget.RecyclerView, ChatAdapter, ChatViewHolder, Override, io.noties.markwon.Markwon, ViewHolder
 
 ### Community 123 - "TabControllerDeviceTest"
 Cohesion: 0.24
 Nodes (4): androidx.test.ext.junit.runners.AndroidJUnit4, TabControllerDeviceTest, org.junit.Before, org.junit.runner.RunWith
 
 ### Community 124 - "BookmarkManager"
-Cohesion: 0.15
-Nodes (3): BookmarkItem, BookmarkManager, JSONObject
+Cohesion: 0.07
+Nodes (12): android.database.sqlite.SQLiteDatabase, android.database.sqlite.SQLiteOpenHelper, BookmarkItem, BookmarkManager, JSONObject, BrowserLibrary, LinearLayout, HistoryEntry (+4 more)
 
 ### Community 125 - "generate_amo_assets.py"
 Cohesion: 0.70
 Nodes (4): create_gradient_canvas(), draw_pill(), draw_rounded_shadow_card(), render_slide()
+
+### Community 126 - "BrowserChrome"
+Cohesion: 0.19
+Nodes (3): BrowserChrome, LinearLayout, PodMenu
 
 ### Community 127 - "caspian fox extension/content.js"
 Cohesion: 0.25
 Nodes (11): applyTurbo(), checkAndRestoreTransferContext(), clearAllPruning(), domObserver, extractConversationData(), getChatTitle(), getTopLevelTurns(), isSiteDisabled() (+3 more)
 
 ### Community 128 - ".playUiFeedbackSound"
-Cohesion: 0.12
-Nodes (12): Button, EditText, FrameLayout, HorizontalScrollView, ImageButton, LinearLayout, TextView, TabGroup (+4 more)
+Cohesion: 0.16
+Nodes (12): Button, FrameLayout, ImageButton, LinearLayout, ScrollView, TextView, TabGroup, TabItem (+4 more)
 
-### Community 129 - "HistoryManager"
-Cohesion: 0.13
-Nodes (5): android.database.sqlite.SQLiteDatabase, android.database.sqlite.SQLiteOpenHelper, HistoryEntry, HistoryManager, Override
+### Community 129 - "android.net.Uri"
+Cohesion: 0.22
+Nodes (5): android.net.Uri, androidx.webkit.JavaScriptReplyProxy, androidx.webkit.WebMessageCompat, Override, Override
 
 ### Community 131 - "Highlights & Features"
 Cohesion: 0.15
@@ -420,37 +452,49 @@ Nodes (12): 1. Real-Time AI Chat DOM Pruning, 2. Temporary Chat Vault & Session 
 Cohesion: 0.26
 Nodes (12): applySpeedToAllMedia(), cycleToNextSpeed(), enforceRate(), findAllMediaElements(), injectHudStyles(), loadConfig(), observeRoot(), parseCycleList() (+4 more)
 
-### Community 133 - ".setupFloatingPod"
+### Community 133 - "CabRadialMenuView"
 Cohesion: 0.13
-Nodes (8): android.graphics.RectF, android.util.LruCache, android.view.ViewGroup, CabRadialMenuView, Override, Paint, OnRadialActionSelectedListener, ShortcutItem
+Nodes (7): Override, PodGestures, CabRadialMenuView, OnRadialActionSelectedListener, ShortcutItem, OnTouchListener, Paint
 
 ### Community 134 - "caspian fox extension/background.js"
 Cohesion: 0.43
 Nodes (5): captureTabWithQuotaRetry(), performRippleFrameCapture(), saveCaptureToDB(), studioTabIds, updateSpeedBadge()
 
+### Community 137 - "Swipe"
+Cohesion: 0.22
+Nodes (7): Swipe, DOWN, LEFT, NONE, RIGHT, UP, BrowserGesturesTest
+
 ### Community 138 - "package_extensions.py"
 Cohesion: 0.53
 Nodes (5): get_manifest_version(), main(), package_extension(), package_extensions.py Utility script to package Caspian Chromium and Firefox…, zip_folder()
 
+### Community 139 - ".showCaspianCustomPopup"
+Cohesion: 0.22
+Nodes (3): CaspianMenuItem, DoubleConsumer, PopupWindow
+
+### Community 140 - "browser_downloads.js"
+Cohesion: 0.50
+Nodes (7): formatDownloadBytes(), getFileCategoryInfo(), initDownloadManagerUI(), refreshDownloadsList(), renderDownloadsUI(), switchDownloadsTab(), updateDownloadsBadge()
+
 ## Knowledge Gaps
-- **202 isolated node(s):** `studioTabIds`, `manifest_version`, `name`, `version`, `description` (+197 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 486 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **210 isolated node(s):** `UP`, `DOWN`, `LEFT`, `RIGHT`, `NONE` (+205 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 519 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MainActivity` connect `MainActivity` to `android.webkit.JavascriptInterface`, `.playUiFeedbackSound`, `.setupFloatingPod`, `.restoreLastClosedBatch`, `CaspianDownloadManager`, `betac/MainActivity.java`, `android.net.Uri`, `WhirlpoolOverlayView`, `.showCaspianCustomPopup`, `CaspianWebView`, `.getTabById`, `.getYouTubeTab`, `android.view.MotionEvent`, `.dpToPx`, `WaveguardShield`, `.updateOmniboxState`, `.resolve`, `TabController`, `android.content.Context`, `SwipeableViewFlipper`, `android.view.View`, `BookmarkManager`?**
-  _High betweenness centrality (0.219) - this node is a cross-community bridge._
-- **Why does `CaspianBridge` connect `android.webkit.JavascriptInterface` to `MainActivity`, `WaveguardShield`, `betac/MainActivity.java`, `CaskManager`, `.getInstance`, `GitHubUpdateManager`, `.switchCaspianCask`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Why does `MainActivity` connect `MainActivity` to `.switchTab`, `.setupFloatingYouTubeRemote`, `.onCreate`, `CaspianBridge`, `betac/MainActivity.java`, `android.net.Uri`, `android.view.View`, `.getActiveTab`, `android.content.Context`, `.onBackPressed`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **What connects `studioTabIds`, `manifest_version`, `name` to the rest of the system?**
-  _202 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `MainActivity` connect `MainActivity` to `android.webkit.JavascriptInterface`, `android.net.Uri`, `BrowserPreferences`, `.playUiFeedbackSound`, `.onCreate`, `CabRadialMenuView`, `.restoreLastClosedBatch`, `CaspianDownloadManager`, `betac/MainActivity.java`, `.showCaspianCustomPopup`, `WhirlpoolOverlayView`, `.addressBar`, `android.graphics.Bitmap`, `CaskManager`, `.getTabById`, `BrowserPanels`, `.getYouTubeTab`, `RecentsHorizontalScrollView`, `.dpToPx`, `WaveguardShield`, `.showCardGridEditDialog`, `android.os.Handler`, `TabController`, `android.content.Context`, `.addNewTab`, `android.view.View`, `BookmarkManager`, `BrowserChrome`?**
+  _High betweenness centrality (0.225) - this node is a cross-community bridge._
+- **Why does `CaspianBridge` connect `android.webkit.JavascriptInterface` to `MainActivity`, `WaveguardShield`, `betac/MainActivity.java`, `FileOutputStream`, `CaskManager`, `.getInstance`, `BrowserPanels`, `.switchCaspianCask`?**
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+- **Why does `MainActivity` connect `MainActivity` to `android.net.Uri`, `.switchTab`, `CaspianBridge`, `betac/MainActivity.java`, `android.view.View`, `android.os.Handler`, `.setupFloatingYouTubeRemote`, `.onCreate`, `.onBackPressed`, `android.content.Context`, `.getActiveTab`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **What connects `UP`, `DOWN`, `LEFT` to the rest of the system?**
+  _210 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `android.webkit.JavascriptInterface` be split into smaller, more focused modules?**
-  _Cohesion score 0.028160919540229885 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.026309174696271472 - nodes in this community are weakly interconnected._
 - **Should `MainActivity` be split into smaller, more focused modules?**
-  _Cohesion score 0.027421541028047128 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.023996221067548416 - nodes in this community are weakly interconnected._
 - **Should `browser_control.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05396825396825397 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05938037865748709 - nodes in this community are weakly interconnected._

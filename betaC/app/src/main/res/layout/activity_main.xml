@@ -807,7 +807,7 @@
                             android:layout_height="match_parent"
                             android:layout_marginStart="8dp"
                             android:background="@android:color/transparent"
-                            android:hint="Search your tabs"
+                            android:hint="Search tabs"
                             android:textColorHint="#88A2A9A9"
                             android:textColor="#FFFFFF"
                             android:textSize="13sp"
@@ -1081,7 +1081,7 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="92dp"
+            android:layout_marginBottom="77dp"
             android:minWidth="108dp"
             android:gravity="center"
             android:text="Undo close"
@@ -1094,13 +1094,13 @@
             android:elevation="65dp"
             android:visibility="gone" />
 
-        <!-- Bottom Tab Dock Row: [New Tab (+)] [Capsule: Group | Dial | Select] [Close (✕)] -->
+        <!-- Floating dock with tab management and new-tab controls -->
         <LinearLayout
             android:id="@+id/tab_grid_bottom_bar_row"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="56dp"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="18dp"
             android:gravity="center"
             android:orientation="horizontal"
             android:clipChildren="false"
@@ -1129,7 +1129,7 @@
                     android:contentDescription="Close" />
             </FrameLayout>
 
-            <!-- 2. Center Dock Unified Capsule: Group | Yellow Tab Count Circle | Select -->
+            <!-- Tab management capsule -->
             <LinearLayout
                 android:id="@+id/tab_grid_bottom_dock"
                 android:layout_width="wrap_content"
@@ -1159,13 +1159,13 @@
                     android:clickable="true"
                     android:focusable="true" />
 
-                <!-- Center Warm Yellow Circular Button with Tab Count -->
+                <!-- Tab count and view switcher -->
                 <FrameLayout
                     android:id="@+id/tab_grid_fab_add"
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_gravity="center"
-                    android:background="@drawable/bg_dock_yellow_circle"
+                    android:background="@drawable/bg_liquid_glass_pill"
                     android:elevation="2dp"
                     android:layout_marginStart="8dp"
                     android:layout_marginEnd="8dp"
@@ -1178,7 +1178,7 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:text="1"
-                        android:textColor="#181B25"
+                        android:textColor="@color/caspian_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </FrameLayout>
@@ -1197,19 +1197,6 @@
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/btn_tab_dock_previous"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_liquid_glass_ball"
-                android:padding="13dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_browser_split"
-                android:tint="@color/caspian_text_primary"
-                android:contentDescription="Switch to previous tab"
-                android:visibility="gone" />
 
             <!-- 3. Bottom Right: New Tab Button (+) -->
             <FrameLayout

@@ -11,18 +11,23 @@
         android:orientation="vertical">
 
         <!-- Top Header Bar -->
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/bookmarks_header_bar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="49dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             android:background="@color/caspian_void">
 
             <ImageButton
                 android:id="@+id/btn_bookmarks_back"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_gravity="center_vertical|start"
-                android:layout_marginStart="14dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="Close Bookmarks"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_pod_back"
                 android:tint="@color/caspian_text_secondary"
@@ -32,9 +37,9 @@
             <!-- Centered Header Carousel Bar: Bookmarks (Count) | History | Settings -->
             <LinearLayout
                 android:id="@+id/bookmarks_header_carousel"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
@@ -46,15 +51,16 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_stitch_history_entry"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:paddingTop="5dp"
                     android:paddingBottom="5dp">
 
                     <ImageView
                         android:id="@+id/icon_bookmarks_header"
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:visibility="gone"
                         android:src="@drawable/ic_menu_bookmark"
                         android:tint="@color/caspian_accent_cyan"
                         android:scaleType="fitCenter" />
@@ -63,7 +69,8 @@
                         android:id="@+id/text_bookmarks_header"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="Bookmarks"
                         android:textColor="@color/caspian_text_primary"
                         android:textSize="12sp"
@@ -88,15 +95,19 @@
                 <!-- Inactive History Tab -->
                 <TextView
                     android:id="@+id/btn_bookmarks_goto_history"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginStart="2dp"
                     android:text="History"
                     android:textColor="@color/caspian_icon_subdued"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
@@ -106,22 +117,26 @@
                 <!-- Inactive Settings Tab -->
                 <TextView
                     android:id="@+id/btn_bookmarks_goto_settings"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginStart="2dp"
                     android:text="Settings"
                     android:textColor="@color/caspian_icon_subdued"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>
-        </FrameLayout>
+        </LinearLayout>
 
         <!-- Main Content Area -->
         <ScrollView
@@ -151,7 +166,7 @@
                         android:id="@+id/text_vault_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vault"
+                        android:text="Saved pages"
                         android:textColor="@color/caspian_text_primary"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -360,9 +375,9 @@
         android:layout_width="wrap_content"
         android:layout_height="52dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="10dp"
         android:background="@drawable/bg_liquid_glass_pill"
-        android:elevation="60dp"
+        android:elevation="3dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="12dp"
@@ -394,7 +409,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="EXPORT"
+                android:text="Export"
                 android:textColor="@color/caspian_text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -448,7 +463,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="IMPORT"
+                android:text="Import"
                 android:textColor="@color/caspian_text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />

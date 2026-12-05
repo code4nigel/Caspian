@@ -1,0 +1,163 @@
+.browser-float-overlay {
+  --text-main: var(--browser-text, #faf8ff);
+  --text-muted: var(--browser-muted, #c3bdd0);
+  --input-bg: var(--browser-raised, #322847);
+  --bg-deep: var(--browser-background, #20182e);
+  --border-glass: var(--browser-outline, #5b506d);
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 14px !important;
+  background: rgba(8, 6, 12, .27) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: system-ui, sans-serif;
+}
+
+:root[data-theme="light"] .browser-float-overlay {
+  --text-main: var(--browser-text, #161221);
+  --text-muted: var(--browser-muted, #585067);
+  --input-bg: var(--browser-raised, #e9e1f3);
+  --bg-deep: var(--browser-background, #f1ebf9);
+  --border-glass: var(--browser-outline, #b9acc8);
+}
+
+.browser-float-overlay .browser-float-card {
+  box-sizing: border-box;
+  isolation: isolate;
+  width: min(100%, 560px);
+  max-width: none;
+  max-height: min(84dvh, calc(100% - 12px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(152deg, var(--input-bg), var(--browser-surface, var(--bg-deep)) 70%);
+  padding: 0 14px 14px;
+  border: 1px solid var(--border-glass);
+  border-radius: 24px;
+  box-shadow: 0 18px 48px #0005;
+  backdrop-filter: none;
+  color: var(--text-main);
+  transform: translateY(var(--floating-window-pull, 0px));
+  animation: browser-float-in .21s cubic-bezier(.2,.8,.2,1);
+  text-align: start;
+}
+
+.browser-float-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 6px;
+  touch-action: none;
+}
+
+.browser-float-titlebar::before {
+  position: absolute;
+  inset: 5px auto auto calc(50% - 15px);
+  content: '';
+  width: 30px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--text-muted);
+  opacity: .6;
+}
+
+.browser-float-titlebar h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -.03em;
+  color: var(--text-main);
+}
+
+.browser-float-close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-glass);
+  background: var(--input-bg);
+  color: var(--browser-accent, var(--text-main));
+  font: 20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.browser-float-note { margin: 1px 0 12px; color: var(--text-muted); font-size: 12px; }
+.browser-float-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-glass);
+}
+
+.browser-float-card .oneui-pill-btn,
+.browser-float-card #tab-cask-custom-trigger,
+.browser-float-card #btn-control-new-cask,
+.browser-float-card #btn-show-new-cask {
+  min-height: 42px;
+  background: var(--input-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-glass);
+  box-shadow: none;
+}
+
+.browser-float-card .oneui-pill-btn.primary {
+  background: var(--browser-tint, #a997ff);
+  color: var(--browser-on-tint, #171225);
+}
+
+.browser-float-card #tab-cask-custom-trigger { width: 100%; font-family: inherit; }
+.browser-float-card :focus-visible { outline: 2px solid var(--browser-accent, #a997ff); outline-offset: 1px; }
+
+.browser-cask-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--border-glass);
+  background: var(--input-bg);
+  border-radius: 13px;
+}
+.browser-cask-row.current {
+  background: var(--browser-surface, var(--bg-deep));
+  border-color: var(--browser-accent, var(--text-muted));
+}
+.browser-cask-select {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 7px 3px 3px;
+  text-align: start;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-main);
+  font: 650 13px system-ui, sans-serif;
+}
+.browser-cask-select:disabled { opacity: 1; }
+.browser-cask-select:not(:disabled), .browser-cask-delete { cursor: pointer; }
+.browser-cask-icon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  font-size: 17px;
+}
+.browser-cask-name { overflow-wrap: anywhere; }
+.browser-cask-state { color: var(--browser-accent, var(--text-muted)); font-size: 12px; }
+.browser-cask-delete { padding: 0; width: 44px; }
+
+@keyframes browser-float-in {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.browser-reduce-motion .browser-float-card { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .browser-float-overlay .browser-float-card { animation: none; }
+}
