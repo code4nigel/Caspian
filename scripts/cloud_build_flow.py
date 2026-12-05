@@ -3,8 +3,10 @@
 
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Callable
@@ -22,6 +24,15 @@ VARIANT_SHORTCUTS = {
     "d": "devDebug",
     "p": "prodDebug",
 }
+
+VARIANT_TAGS = {
+    "prodRelease": "pR",
+    "devRelease": "dR",
+    "prodDebug": "pD",
+    "devDebug": "dD",
+}
+
+KNOWN_ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
 VALID_VARIANTS = set(VARIANT_SHORTCUTS.values())
 
@@ -91,6 +102,54 @@ def bump_version_code(gradle_path: Path = FLOW_GRADLE) -> tuple[int, int, str]:
     updated = re.sub(r"(versionCode\s*=\s*)\d+", rf"\g<1>{new_vc}", text, count=1)
     gradle_path.write_text(updated, encoding="utf-8")
     return old_vc, new_vc, version_name
+
+
+def _extract_abi(apk_name: str, requested_abis: str) -> str:
+    lower = apk_name.lower()
+    for abi in KNOWN_ABIS:
+        if abi in lower:
+            return abi
+    req = requested_abis.strip()
+    if req and req != "all" and "," not in req:
+        return req
+    return "universal"
+
+
+def format_staged_apk_name(version_name: str, variant: str, version_code: int, abi: str) -> str:
+    """Format staged APK filename as Caspian-Flow-v<base>-<variantTag>-vc<vc>-<abi>.apk."""
+    base_version = version_name.split("-", 1)[0].lstrip("v")
+    variant_tag = VARIANT_TAGS.get(variant, variant)
+    return f"Caspian-Flow-v{base_version}-{variant_tag}-vc{version_code}-{abi}.apk"
+
+
+def stage_downloaded_apks(
+    download_dir: Path,
+    staging_dir: Path,
+    version_name: str,
+    variant: str,
+    version_code: int,
+    requested_abis: str,
+    run_id: int,
+) -> list[Path]:
+    """Rename and move downloaded APKs from temp dir into staging_dir without collisions."""
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    staged: list[Path] = []
+    for src in sorted(download_dir.rglob("*.apk")):
+        abi = _extract_abi(src.name, requested_abis)
+        filename = format_staged_apk_name(version_name, variant, version_code, abi)
+        dest = staging_dir / filename
+        if dest.exists():
+            run_candidate = staging_dir / f"{dest.stem}-run{run_id}.apk"
+            if not run_candidate.exists():
+                dest = run_candidate
+            else:
+                suffix = 2
+                while (staging_dir / f"{dest.stem}-run{run_id}-{suffix}.apk").exists():
+                    suffix += 1
+                dest = staging_dir / f"{dest.stem}-run{run_id}-{suffix}.apk"
+        shutil.move(str(src), str(dest))
+        staged.append(dest)
+    return staged
 
 
 def select_apk_for_device(
@@ -302,21 +361,22 @@ def main(prompt_fn: Callable[[str], str] = input, adb_exe: str = DEFAULT_ADB) ->
         _run(["gh", "run", "watch", str(run_id), "--exit-status"])
 
         artifact_name = f"caspian-flow-{variant}-{abis}"
-        STAGING_DIR.mkdir(parents=True, exist_ok=True)
-        _run(["gh", "run", "download", str(run_id), "--name", artifact_name, "--dir", str(STAGING_DIR)])
+        with tempfile.TemporaryDirectory(prefix="caspian-flow-dl-") as tmp_dir:
+            _run(["gh", "run", "download", str(run_id), "--name", artifact_name, "--dir", tmp_dir])
+            candidates = stage_downloaded_apks(
+                Path(tmp_dir),
+                STAGING_DIR,
+                cur_vn,
+                variant,
+                target_vc,
+                abis,
+                run_id,
+            )
     except subprocess.CalledProcessError as err:
         print(f"\nCommand failed (exit {err.returncode}): {' '.join(str(c) for c in err.cmd)}")
         if err.stderr:
             print(err.stderr.strip())
         return err.returncode or 1
-
-    apks = sorted(STAGING_DIR.rglob("*.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if abis == "all":
-        matching = [p for p in apks if f"-{variant}-" in p.name]
-    else:
-        abi_tokens = [a.strip() for a in abis.split(",")]
-        matching = [p for p in apks if f"-{variant}-" in p.name and any(t in p.name for t in abi_tokens)]
-    candidates = matching or apks
 
     device_abi = _detect_device_abi(adb_exe)
     if device_abi:
