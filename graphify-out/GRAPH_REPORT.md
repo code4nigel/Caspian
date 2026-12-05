@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `aeec464f`
+- Built from commit: `a42247ee`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -167,16 +167,16 @@
 10. `BrowserChrome` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `TabControllerDeviceTest` --references--> `TabController`  [EXTRACTED]
-  caspian-apks/caspian-flow/app/src/androidTest/java/com/caspian/betac/tabs/TabControllerDeviceTest.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/tabs/TabController.java
-- `MainActivity` --references--> `SearchEngine`  [EXTRACTED]
-  caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/AICommandRouter.java
-- `BrowserLibrary` --references--> `BookmarkManager`  [EXTRACTED]
-  caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/BrowserLibrary.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/BookmarkManager.java
 - `CabRadialMenuView` --references--> `BrowserChrome`  [EXTRACTED]
   caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/CabRadialMenuView.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/BrowserChrome.java
+- `MainActivity` --references--> `WhirlpoolOverlayView`  [EXTRACTED]
+  caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/WhirlpoolOverlayView.java
+- `BrowserLibrary` --references--> `MainActivity`  [EXTRACTED]
+  caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/BrowserLibrary.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java
 - `CaspianBridge` --references--> `MainActivity`  [EXTRACTED]
   caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/CaspianBridge.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java
+- `MainActivity` --references--> `SearchEngine`  [EXTRACTED]
+  caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java → caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/AICommandRouter.java
 
 ## Import Cycles
 - None detected.
@@ -476,7 +476,7 @@ Cohesion: 0.40
 Nodes (4): Architectural Terms, Caspian Domain Glossary, Product & Territory Map, Supporting Zones
 
 ## Knowledge Gaps
-- **17 isolated node(s):** `RFC-1321`, `GOOGLE`, `DUCKDUCKGO`, `BRAVE`, `BING` (+12 more)
+- **17 isolated node(s):** `BING`, `BRAVE`, `DUCKDUCKGO`, `GOOGLE`, `DOWN` (+12 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 657 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **259 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -484,16 +484,16 @@ Nodes (4): Architectural Terms, Caspian Domain Glossary, Product & Territory Map
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MainActivity` connect `MainActivity` to `BrowserLibrary.java`, `android.webkit.JavascriptInterface`, `android.net.Uri`, `.syncTimelineBarWidth`, `.playUiFeedbackSound`, `TabController`, `betaa/MainActivity.java`, `.evaluateJavascriptInControlSheet`, `.getTabById`, `android.view.MotionEvent`, `android.annotation.SuppressLint`, `betac/MainActivity.java`, `CaspianDownloadManager`, `BrowserPanels`, `.updateOmniboxState`, `.transitionToOrbState`, `CaskManager`, `.browserPreferences`, `.updateMediaMetadata`, `android.webkit.WebView`, `WaveguardShield`, `.setupLiquidGlassYouTubeRemote`, `CabRadialMenuView`, `CaspianDownloadManager.java`, `TabItem`, `.getWaveguardShield`, `.savePref`, `.getTabs`, `BrowserChrome`, `.saveSetting`, `.setThemeMode`, `android.graphics.Canvas`, `.switchToTab`, `.getActionButtonClicks`, `.getInterfaceDensity`, `.getOmniboxMenuStyle`, `.getOmniboxPosition`, `.getOmniboxScrollMode`, `.getPodSettingsJson`, `.getTabSwitcherViewStyle`, `.getThemeAccentColor`, `.getThemeSecondaryColor`, `.isDebugRecording`, `.isTabStripEnabled`, `Override`, `.setChatgptDockAutoCollapse`, `.setGeminiDockAutoCollapse`, `android.view.View`, `BrowserLibrary`, `.setGoogleDockAutoCollapse`, `.setInterfaceDensity`, `.setOmniboxMenuStyle`, `CaspianWebView`, `.applySplitViewLayout`, `.setSfxVolume`, `BrowserActionMenu`, `BrowserPreferences`, `.setTabStripEnabled`, `.setYtRemoteAutoCollapse`, `PodMenu`, `.applyPodCustomization`, `RecentsHorizontalScrollView`, `android.content.Intent`, `SearchEngine`, `WebChromeClient`, `android.widget.SeekBar`, `.switchCaspianCask`, `com.caspian.betac.security.TrustedHubMessageHandler.HubActionCallback`, `com.caspian.betac.security.TrustedMediaMessageHandler.MediaMessageCallback`, `.showHistoryDialog`?**
-  _High betweenness centrality (0.192) - this node is a cross-community bridge._
+  _High betweenness centrality (0.217) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `CaspianBridge` (e.g. with `.setupControlSheet()` and `.setupLiquidGlassChatGPTDock()`) actually correct?**
   _`CaspianBridge` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `RFC-1321`, `GOOGLE`, `DUCKDUCKGO` to the rest of the system?**
+- **What connects `BING`, `BRAVE`, `DUCKDUCKGO` to the rest of the system?**
   _17 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `android.webkit.JavascriptInterface` be split into smaller, more focused modules?**
   _Cohesion score 0.03772931810314988 - nodes in this community are weakly interconnected._
 - **Why does `CaspianBridge` connect `android.webkit.JavascriptInterface` to `MainActivity`, `BrowserPanels`, `.updateOmniboxState`, `.browserPreferences`, `.updateMediaMetadata`, `WaveguardShield`, `betac/CaspianBridge.java`, `.getWaveguardShield`, `.savePref`, `.saveSetting`, `.setThemeMode`, `.getActionButtonClicks`, `.getInterfaceDensity`, `.getOmniboxMenuStyle`, `.getOmniboxPosition`, `.getOmniboxScrollMode`, `.getPodSettingsJson`, `.getTabSwitcherViewStyle`, `.getThemeAccentColor`, `.getThemeSecondaryColor`, `.isDebugRecording`, `.isTabStripEnabled`, `.setChatgptDockAutoCollapse`, `.setGeminiDockAutoCollapse`, `.getInstance`, `.setGoogleDockAutoCollapse`, `.setInterfaceDensity`, `.setOmniboxMenuStyle`, `.setSfxVolume`, `.setTabStripEnabled`, `.setYtRemoteAutoCollapse`, `.applyPodCustomization`, `.switchCaspianCask`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `MainActivity` be split into smaller, more focused modules?**
   _Cohesion score 0.03797979797979798 - nodes in this community are weakly interconnected._
 - **Why does `MainActivity` connect `MainActivity` to `BrowserLibrary.java`, `android.net.Uri`, `android.webkit.WebView`, `android.content.Intent`, `CaspianBridge`, `betaa/MainActivity.java`, `.saveTabsToPrefs`, `android.view.View`, `CaspianDownloadManager.java`, `.doUpdateVisitedHistory`, `Override`, `android.graphics.Canvas`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._

@@ -142,12 +142,34 @@ def _current_branch(repo_root: Path = REPO_ROOT) -> str:
     return branch
 
 
-def _sync_branch_for_keep(branch: str, prompt_fn: Callable[[str], str], repo_root: Path = REPO_ROOT) -> None:
+def default_commit_message(variant: str, version_code: int, bumped: bool) -> str:
+    """Return the default commit message before triggering a cloud build."""
+    if bumped:
+        return f"chore(flow): bump versionCode to {version_code} ({variant})"
+    return f"chore(flow): sync changes for cloud build ({variant}, vc {version_code})"
+
+
+def _commit_and_push_branch(
+    branch: str,
+    variant: str,
+    version_code: int,
+    bumped: bool,
+    prompt_fn: Callable[[str], str],
+    repo_root: Path = REPO_ROOT,
+) -> None:
+    """Commit any local changes (with default or user message) and push the active branch."""
     status = _run(["git", "status", "--porcelain"], cwd=repo_root, capture=True).stdout.strip()
     if status:
-        print("\nWorking tree has uncommitted changes:")
-        print(status)
-        print("Note: Cloud builds run from your pushed GitHub branch commit.")
+        print("\nPending local changes to include in cloud build:")
+        short = _run(["git", "status", "--short"], cwd=repo_root, capture=True).stdout.strip()
+        if short:
+            print(short)
+        default_msg = default_commit_message(variant, version_code, bumped)
+        custom_msg = prompt_fn(f'4. Commit message [Enter for default: "{default_msg}"]: ').strip()
+        commit_msg = custom_msg or default_msg
+        _run(["git", "add", "-A"], cwd=repo_root)
+        _run(["git", "commit", "-m", commit_msg], cwd=repo_root)
+
     upstream = _run(
         ["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
         cwd=repo_root,
@@ -160,9 +182,10 @@ def _sync_branch_for_keep(branch: str, prompt_fn: Callable[[str], str], repo_roo
         needs_push = int(ahead or "0") > 0
 
     if needs_push:
-        ans = prompt_fn(f"Branch '{branch}' has unpushed commits (or no upstream). Push to origin now? [Y/n]: ").strip().lower()
-        if ans in {"", "y", "yes"}:
-            _run(["git", "push", "-u", "origin", branch], cwd=repo_root)
+        print(f"Pushing '{branch}' to origin...")
+        _run(["git", "push", "-u", "origin", branch], cwd=repo_root)
+    else:
+        print(f"Branch '{branch}' is already up to date on origin.")
 
 
 def _detect_device_abi(adb_exe: str = DEFAULT_ADB) -> str | None:
@@ -265,16 +288,15 @@ def main(prompt_fn: Callable[[str], str] = input, adb_exe: str = DEFAULT_ADB) ->
             return 1
 
         branch = _current_branch()
-        if vc_action == "bump":
-            old_vc, new_vc, vn = bump_version_code()
-            print(f"\nBumped versionCode: {old_vc} -> {new_vc} ({vn})")
-            _run(["git", "add", str(FLOW_GRADLE.relative_to(REPO_ROOT))])
-            _run(["git", "commit", "-m", f"chore(flow): bump versionCode to {new_vc}"])
-            _run(["git", "push", "-u", "origin", branch])
-        else:
-            _sync_branch_for_keep(branch, prompt_fn)
+        target_vc = cur_vc
+        bumped = vc_action == "bump"
+        if bumped:
+            old_vc, target_vc, vn = bump_version_code()
+            print(f"\nBumped versionCode: {old_vc} -> {target_vc} ({vn})")
 
-        # 4. Dispatch, watch, download, install
+        _commit_and_push_branch(branch, variant, target_vc, bumped=bumped, prompt_fn=prompt_fn)
+
+        # 5. Dispatch, watch, download, install
         run_id = _dispatch_and_find_run(branch, variant, abis)
         print(f"Watching GitHub Actions run #{run_id}...")
         _run(["gh", "run", "watch", str(run_id), "--exit-status"])

@@ -36,11 +36,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform components
-        run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
+      - name: Install Android SDK components
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Decode Release Keystore
         if: endsWith(inputs.variant, 'Release')
@@ -73,6 +74,7 @@ jobs:
         run: |
           python3 - << 'PY'
           import json
+          import os
           import re
           import shutil
           from pathlib import Path
@@ -82,7 +84,7 @@ jobs:
           ver_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
           version_name = ver_match.group(1) if ver_match else "unknown"
 
-          variant = "${{ inputs.variant }}"
+          variant = os.environ["VARIANT"]
           flavor = "dev" if variant.startswith("dev") else "prod"
           build_type = "release" if variant.endswith("Release") else "debug"
 

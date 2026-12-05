@@ -113,6 +113,57 @@ class CloudBuildFlowTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         bump_mock.assert_not_called()
 
+    def test_default_commit_message_and_commit_push_flow(self):
+        self.assertEqual(
+            cloud_build_flow.default_commit_message("prodRelease", 268, bumped=True),
+            "chore(flow): bump versionCode to 268 (prodRelease)",
+        )
+        self.assertEqual(
+            cloud_build_flow.default_commit_message("devDebug", 268, bumped=False),
+            "chore(flow): sync changes for cloud build (devDebug, vc 268)",
+        )
+
+        # Case 1: Dirty working tree + Enter uses default message, commits all, and pushes
+        calls_dirty = []
+
+        def fake_run_dirty(cmd, cwd=cloud_build_flow.REPO_ROOT, check=True, capture=False):
+            calls_dirty.append(cmd)
+            if cmd[:3] == ["git", "status", "--porcelain"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout=" M foo.txt\n", stderr="")
+            if cmd[:3] == ["git", "status", "--short"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout=" M foo.txt", stderr="")
+            if cmd[:3] == ["git", "rev-parse", "--abbrev-ref"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="origin/new-out\n", stderr="")
+            if cmd[:3] == ["git", "rev-list", "--count"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="1\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with mock.patch.object(cloud_build_flow, "_run", side_effect=fake_run_dirty):
+            cloud_build_flow._commit_and_push_branch("new-out", "prodRelease", 269, True, prompt_fn=lambda _: "")
+
+        self.assertIn(["git", "add", "-A"], calls_dirty)
+        self.assertIn(["git", "commit", "-m", "chore(flow): bump versionCode to 269 (prodRelease)"], calls_dirty)
+        self.assertIn(["git", "push", "-u", "origin", "new-out"], calls_dirty)
+
+        # Case 2: Clean working tree, custom message NOT prompted, still pushes ahead commits
+        calls_clean = []
+
+        def fake_run_clean(cmd, cwd=cloud_build_flow.REPO_ROOT, check=True, capture=False):
+            calls_clean.append(cmd)
+            if cmd[:3] == ["git", "status", "--porcelain"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            if cmd[:3] == ["git", "rev-parse", "--abbrev-ref"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="origin/new-out\n", stderr="")
+            if cmd[:3] == ["git", "rev-list", "--count"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="2\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with mock.patch.object(cloud_build_flow, "_run", side_effect=fake_run_clean):
+            cloud_build_flow._commit_and_push_branch("new-out", "devDebug", 269, False, prompt_fn=lambda _: "should-not-prompt")
+
+        self.assertFalse(any(c[:2] == ["git", "commit"] for c in calls_clean))
+        self.assertIn(["git", "push", "-u", "origin", "new-out"], calls_clean)
+
 
 if __name__ == "__main__":
     unittest.main()
