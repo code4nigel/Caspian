@@ -12,91 +12,102 @@
        Liquid Island (HyperGlass) Unified Tokens
        ========================================================================== */
     :root {
-      --caspian-void: #070A10;
-      --caspian-glass-low: rgba(18, 24, 38, 0.65);
-      --caspian-glass-high: rgba(26, 36, 56, 0.85);
-      --caspian-glass: rgba(18, 24, 38, 0.72);
-      --caspian-specular-top: rgba(255, 255, 255, 0.22);
-      --caspian-border: 1px solid rgba(255, 255, 255, 0.08);
-      --caspian-border-top: 1px solid rgba(255, 255, 255, 0.22);
-      --caspian-cyan: #22D3EE;
-      --caspian-violet: #A855F7;
-      --caspian-emerald: #10B981;
-      --caspian-coral: #FB7185;
-      --caspian-blur: blur(28px) saturate(190%);
-      --caspian-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
-      --caspian-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --caspian-void: #000000;
+      --caspian-glass-low: #1c1c1e;
+      --caspian-glass-high: #2c2c2e;
+      --caspian-glass: #1c1c1e;
+      --caspian-specular-top: rgba(255, 255, 255, 0.08);
+      --caspian-border: 0 solid transparent;
+      --caspian-border-top: 0 solid transparent;
+      --caspian-cyan: #b8a8ff;
+      --caspian-violet: #553fc0;
+      --caspian-emerald: #30d158;
+      --caspian-coral: #ff453a;
+      --caspian-blur: blur(24px) saturate(180%);
+      --caspian-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      --caspian-spring: cubic-bezier(0.25, 0.9, 0.3, 1.0);
 
-      /* Golden Radius Scale */
+      /* FlowMotion + HIG Tokens */
+      --flow-spring-sheet: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+      --flow-duration-sheet: 320ms;
+      --flow-spring-tap: cubic-bezier(0.25, 0.9, 0.3, 1.0);
+      --flow-duration-tap: 140ms;
+      --flow-tap-scale: 0.97;
+      --flow-frost-filter: blur(24px) saturate(180%);
       --radius-pill: 9999px;
-      --radius-squircle: 20px;
-      --radius-sheet: 32px;
+      --radius-squircle: 16px;
+      --radius-sheet: 24px;
 
-      /* Dynamic Theme Variables */
-      --accent: var(--caspian-cyan);
-      --secondary: #1B4264;
-      --accent-glow: rgba(34, 211, 238, 0.35);
-      --accent-gradient: linear-gradient(135deg, var(--caspian-cyan), var(--caspian-violet));
-      --bg-deep: var(--caspian-void);
-      --bg-card: var(--caspian-glass-low);
-      --bg-card-solid: #0d131f;
-      --border-glass: rgba(255, 255, 255, 0.08);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      /* Dynamic Theme Variables (pure neutral HIG surfaces, accent-only tint) */
+      --accent: #b8a8ff;
+      --secondary: #553fc0;
+      --accent-glow: rgba(169, 151, 255, 0.22);
+      --accent-gradient: none;
+      --bg-deep: #000000;
+      --bg-card: #1c1c1e;
+      --bg-card-solid: #1c1c1e;
+      --bg-elevated: #2c2c2e;
+      --fill-secondary: rgba(120, 120, 128, 0.24);
+      --hairline: rgba(84, 84, 88, 0.36);
+      --border-glass: rgba(84, 84, 88, 0.36);
+      --text-main: #ffffff;
+      --text-muted: #98989f;
       --wp-blur: 8px;
       --wp-dim: 0.35;
-      --hub-glass-blur: 28px;
-      --caspian-blur: blur(var(--hub-glass-blur, 28px)) saturate(190%);
-      --sc-card-bg: rgba(255, 255, 255, 0.06);
-      --sc-card-border: rgba(255, 255, 255, 0.10);
+      --hub-glass-blur: 24px;
+      --sc-card-bg: #1c1c1e;
+      --sc-card-border: transparent;
       --sc-card-blur: 20px;
     }
 
     [data-theme="light"] {
-      --caspian-void: #F8FAFC;
-      --caspian-glass-low: rgba(241, 245, 249, 0.82);
-      --caspian-glass-high: rgba(255, 255, 255, 0.94);
-      --caspian-glass: rgba(255, 255, 255, 0.84);
-      --caspian-specular-top: rgba(255, 255, 255, 0.95);
-      --caspian-border: 1px solid rgba(15, 23, 42, 0.08);
-      --caspian-border-top: 1px solid rgba(255, 255, 255, 0.95);
-      --caspian-cyan: #0284C7;
-      --caspian-violet: #7C3AED;
-      --caspian-emerald: #059669;
-      --caspian-coral: #E11D48;
-      --caspian-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+      --caspian-void: #f2f2f7;
+      --caspian-glass-low: #ffffff;
+      --caspian-glass-high: #ffffff;
+      --caspian-glass: #ffffff;
+      --caspian-specular-top: rgba(0, 0, 0, 0.04);
+      --caspian-border: 0 solid transparent;
+      --caspian-border-top: 0 solid transparent;
+      --caspian-cyan: #553fc0;
+      --caspian-violet: #553fc0;
+      --caspian-emerald: #34c759;
+      --caspian-coral: #ff3b30;
+      --caspian-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
 
-      --bg-deep: #F8FAFC;
-      --bg-card: rgba(255, 255, 255, 0.85);
-      --bg-card-solid: #FFFFFF;
-      --border-glass: rgba(15, 23, 42, 0.08);
-      --text-main: #0F172A;
-      --text-muted: #64748B;
-      --sc-card-bg: var(--sc-card-bg-light, rgba(255, 255, 255, 0.65));
-      --sc-card-border: var(--sc-card-border-light, rgba(15, 23, 42, 0.08));
+      --bg-deep: #f2f2f7;
+      --bg-card: #ffffff;
+      --bg-card-solid: #ffffff;
+      --bg-elevated: #ffffff;
+      --fill-secondary: rgba(120, 120, 128, 0.12);
+      --hairline: rgba(60, 60, 67, 0.18);
+      --border-glass: rgba(60, 60, 67, 0.18);
+      --text-main: #000000;
+      --text-muted: #636366;
+      --sc-card-bg: #ffffff;
+      --sc-card-border: transparent;
     }
 
     [data-theme="light"] .cask-pill-title,
     [data-theme="light"] .hub-modal-title {
-      color: #0F172A !important;
+      color: #000000 !important;
     }
     [data-theme="light"] .active-cask-capsule {
-      background: rgba(15, 23, 42, 0.04) !important;
-      border: 1px solid rgba(15, 23, 42, 0.10) !important;
+      background: var(--fill-secondary) !important;
+      border: 0 !important;
     }
     [data-theme="light"] .cask-pill-badge {
-      background: rgba(2, 132, 199, 0.12) !important;
-      border: 1px solid rgba(2, 132, 199, 0.28) !important;
-      color: #0284C7 !important;
+      background: transparent !important;
+      border: 0 !important;
+      color: var(--accent) !important;
     }
     [data-theme="light"] .hub-modal-card {
-      background: rgba(255, 255, 255, 0.95) !important;
-      border-color: rgba(15, 23, 42, 0.1) !important;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14) !important;
+      background: #ffffff !important;
+      border: 0 !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14) !important;
     }
     [data-theme="light"] .hub-modal-close {
-      background: rgba(15, 23, 42, 0.06) !important;
-      color: #475569 !important;
+      background: var(--fill-secondary) !important;
+      color: #636366 !important;
     }
     [data-theme="light"] .oneui-pill-btn.secondary {
       background: rgba(15, 23, 42, 0.06) !important;
@@ -1126,6 +1137,11 @@
       </div>
     </header>
 
+    <div class="hub-hero-title">
+      <h1>Start Page</h1>
+      <p class="hub-hero-subtitle">Caspian Flow</p>
+    </div>
+
     <div class="hub-search">
       <form id="google-search-form" onsubmit="event.preventDefault(); performGoogleSearch();">
         <div class="google-search-bar">
@@ -1544,18 +1560,37 @@
       } catch (e) {}
     }
 
-    // 5. Theme Synchronization
-    window.setHubPalette = (background, surface, raised, outline, text, muted, accent, primary, secondary, tint = primary, onTint = "#171225") => {
+    // 5. Theme Synchronization (Pure neutral HIG surfaces, accent-only tinting)
+    window.setHubPalette = (
+      background,
+      surface,
+      raised,
+      outline,
+      text,
+      muted,
+      accent,
+      primary,
+      secondary,
+      tint = primary,
+      onTint = '#000000',
+      fill = outline,
+      hairline = outline
+    ) => {
       const style = document.documentElement.style;
+      const isLight = String(background || '').toLowerCase() === '#f2f2f7';
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
       const colors = {
         '--bg-deep': background, '--caspian-void': background, '--text-main': text, '--text-muted': muted,
         '--caspian-cyan': accent, '--accent': accent, '--secondary': secondary,
-        '--accent-glow': primary + '55', '--caspian-violet': secondary,
-        '--accent-gradient': `linear-gradient(135deg, ${primary}, ${secondary})`,
-        '--sc-card-bg': surface + 'dd', '--caspian-glass-high': surface + 'ee',
-        '--sc-card-hover-bg': raised, '--sc-card-border': outline,
+        '--accent-glow': primary + '38', '--caspian-violet': secondary,
+        '--accent-gradient': 'none',
+        '--bg-card': surface, '--bg-card-solid': surface, '--bg-elevated': raised,
+        '--fill-secondary': fill, '--hairline': hairline, '--border-glass': hairline,
+        '--sc-card-bg': surface, '--caspian-glass-high': raised,
+        '--sc-card-hover-bg': raised, '--sc-card-border': 'transparent',
         '--browser-background': background, '--browser-surface': surface, '--browser-raised': raised,
-        '--browser-outline': outline, '--browser-text': text, '--browser-muted': muted,
+        '--browser-outline': outline, '--browser-fill': fill, '--browser-hairline': hairline,
+        '--browser-text': text, '--browser-muted': muted,
         '--browser-accent': accent, '--browser-primary': primary, '--browser-secondary': secondary,
         '--browser-tint': tint, '--browser-on-tint': onTint
       };

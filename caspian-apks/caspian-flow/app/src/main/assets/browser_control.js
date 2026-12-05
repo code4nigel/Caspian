@@ -3,6 +3,30 @@
 // ======================================================
 
 (function () {
+  const controlApi = window.CaspianControl || null;
+  if (controlApi) {
+    const bridgeClient = controlApi.bridgeClient || (controlApi.createBridgeClient
+      ? controlApi.createBridgeClient(window.CaspianBridge || null)
+      : null);
+    const modules = {
+      bridgeClient: bridgeClient,
+      engine: controlApi.createEngineModule ? controlApi.createEngineModule({ bridgeClient: bridgeClient, document: document }) : null,
+      tabs: controlApi.createTabsModule ? controlApi.createTabsModule({ bridgeClient: bridgeClient, document: document }) : null,
+      waveguard: controlApi.createWaveguardModule ? controlApi.createWaveguardModule({ bridgeClient: bridgeClient, document: document }) : null,
+      casks: controlApi.createCasksModule ? controlApi.createCasksModule({ bridgeClient: bridgeClient, document: document }) : null,
+      updater: controlApi.createUpdaterModule ? controlApi.createUpdaterModule({ bridgeClient: bridgeClient, document: document }) : null
+    };
+    controlApi.modules = modules;
+    if (modules.engine) {
+      modules.engine.hydrateAppVersion();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          modules.engine.hydrateAppVersion();
+        });
+      }
+    }
+  }
+
   let sfxVolume = 0.5;
   let masterSFXMuted = false;
 
@@ -3909,6 +3933,11 @@
     });
 
     btn.classList.add('active');
+    const segNav = document.querySelector('.mobile-tab-nav');
+    if (segNav) {
+      const segIndex = targetTab === 'sites' ? 1 : targetTab === 'settings' ? 2 : 0;
+      segNav.style.setProperty('--seg-index', String(segIndex));
+    }
     if (pane) {
       pane.style.display = 'block';
       requestAnimationFrame(() => {
@@ -6347,14 +6376,32 @@
       try { playSFX('tb_clicks'); } catch (e) { }
       loadControlCasks();
       renderControlCasksList();
+      const downloadsEl = document.getElementById('caspian-downloads-modal');
+      if (downloadsEl) {
+        downloadsEl.classList.remove('push-active');
+        downloadsEl.style.display = 'none';
+      }
       const modal = document.getElementById('control-casks-modal');
-      if (modal) modal.style.display = 'flex';
+      const pushTitle = document.getElementById('sheet-push-title');
+      if (pushTitle) pushTitle.textContent = 'Caspian Casks';
+      if (bottomSheet) {
+        bottomSheet.dataset.pushView = 'casks';
+        bottomSheet.scrollTop = 0;
+      }
+      if (modal) {
+        modal.style.display = 'block';
+        requestAnimationFrame(() => modal.classList.add('push-active'));
+      }
     }
 
     function closeControlCasksModal() {
       try { playSFX('tb_clicks'); } catch (e) { }
       const modal = document.getElementById('control-casks-modal');
-      if (modal) modal.style.display = 'none';
+      if (modal) {
+        modal.classList.remove('push-active');
+        modal.style.display = 'none';
+      }
+      if (bottomSheet) bottomSheet.dataset.pushView = 'root';
       hideControlNewCaskForm();
     }
 

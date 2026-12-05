@@ -6,7 +6,7 @@ This glossary is the canonical map of all Caspian products, repository zones, id
 
 | Product | Track | Source Directory | Adapter / Variant | Package / Add-on ID | Local Staging Directory | GitHub Release Tag |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Caspian Flow** | Active Android (GeckoView) | `caspian-apks/caspian-flow/` | `prod` (`prodDebug`, `prodRelease`) | `com.caspian.betac` | `versions/apks/caspian-flow/` | `Caspian-Flow-v<ver>` |
+| **Caspian Flow** | Active Android (WebView) | `caspian-apks/caspian-flow/` | `prod` (`prodDebug`, `prodRelease`) | `com.caspian.betac` | `versions/apks/caspian-flow/` | `Caspian-Flow-v<ver>` |
 | **Caspian Flow Dev** | Dev Android (side-by-side) | `caspian-apks/caspian-flow/` | `dev` (`devDebug`, `devRelease`) | `com.caspian.betac.dev` | `versions/apks/caspian-flow/` | — |
 | **Caspian Mobile** | Maintenance Android | `caspian-apks/mobile/` | `debug`, `release` | `com.caspian.ai` | `versions/apks/mobile/` | `Caspian-Mobile-v<ver>` |
 | **Caspian Beta A** | Legacy Android | `caspian-apks/legacy/beta-a/` | `debug`, `release` | `com.caspian.betaa` | `versions/apks/beta-a/` | `Caspian-Beta-A-v<ver>` |
@@ -29,3 +29,14 @@ This glossary is the canonical map of all Caspian products, repository zones, id
 - **Binary Seam**: Built binaries (`*.apk`, `*.zip`), signing keystores (`*.jks`, `*.keystore`), and volatile caches stay excluded from Git so source commits remain lightweight and portable.
 - **Extension Core + Adapters**: Shared popup UI, CSS, icons, content script, and RippleFrame studio live once in `caspian-extensions/core/`, while `chromium/` and `firefox/` hold only browser-specific manifests and background scripts.
 - **Casks**: Multi-account isolated browser session vaults inside Caspian Flow.
+
+## Caspian Flow Phase 1 Core Architecture Modules
+
+- **`prefs/KeyValueStore` & `prefs/FlowPreferences`**: Testable storage interface (`SharedPreferencesStore` on Android, `InMemoryKeyValueStore` on JVM) and typed preference facade backing `BrowserPreferences`, `TabStateRepository`, `TabController`, and `MainActivity`.
+- **`bridge/BridgePorts` & `bridge/MainActivityBridgeAdapter`**: Narrow capability-port interface decoupling `CaspianBridge` (`@JavascriptInterface`) from `MainActivity`, paired with 100% `BridgeSecurityPolicy` caller-origin enforcement.
+- **`bridge/WebViewBridgeDispatcher`**: Thread-safe Java-to-JS script evaluator escaping payloads and dispatching callbacks into active page/control WebViews.
+- **`tabs/TabSwitcherController`**: Pure controller managing tab grid/list mode, tab grouping, filter state, closed-tab undo stack, and animations.
+- **`media/MediaSessionController`**: Controller + `MediaPlatform` / `AndroidMediaPlatform` seam owning `MediaSessionCompat`, `CaspianMediaService` notifications, YouTube state, artwork LRU caching, and PiP aspect/transition rules.
+- **`omnibox/OmniboxController`**: Controller owning search engine cycling, URL normalization, `AICommandRouter` dispatch, deduplicated suggestion ranking, and address-bar gestures.
+- **`library/BookmarkTransferCodec`, `BookmarksSheet`, `HistorySheet`**: Decomposed library sheets and HTML bookmark import/export codec.
+- **`assets/control/*` (`bridgeClient`, `engine`, `tabs`, `waveguard`, `casks`, `updater`)**: Modular UMD scripts for the Control Sheet WebView, verified by `build_control_assets.py` and `app/src/test/js/control_modules.test.mjs`, hydrating app version dynamically at runtime via `bridgeClient`.

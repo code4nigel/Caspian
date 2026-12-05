@@ -1,29 +1,31 @@
 package com.caspian.betac.browser;
 
+import android.annotation.SuppressLint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.PathInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
+import androidx.dynamicanimation.animation.DynamicAnimation;
 
 public final class PodMenu extends ScrollView {
+    private static final int ROW_HEIGHT_DP = 44;
+
     private final View anchor;
     private final LinearLayout actions;
     private BrowserChrome chrome;
     private boolean open;
     private boolean motion;
     private boolean hasHeading;
+    private int actionCount;
 
     public PodMenu(FrameLayout root, View anchor) {
         super(root.getContext());
@@ -35,7 +37,7 @@ public final class PodMenu extends ScrollView {
         ViewCompat.setAccessibilityPaneTitle(this, "Caspian Pod menu");
         actions = new LinearLayout(getContext());
         actions.setOrientation(LinearLayout.VERTICAL);
-        actions.setPadding(dp(6), dp(6), dp(6), dp(6));
+        actions.setPadding(dp(4), dp(4), dp(4), dp(4));
         addView(actions);
         root.addView(this);
     }
@@ -45,7 +47,8 @@ public final class PodMenu extends ScrollView {
         this.motion = motion;
         actions.removeAllViews();
         hasHeading = false;
-        setBackground(chrome.panel(getContext(), 24));
+        actionCount = 0;
+        setBackground(chrome.elevatedPanel(getContext(), 20));
     }
 
     public void addHeading(String title) {
@@ -55,32 +58,60 @@ public final class PodMenu extends ScrollView {
         heading.setTextSize(12f);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        heading.setPaddingRelative(dp(10), 0, dp(8), 0);
+        heading.setPaddingRelative(dp(12), 0, dp(10), 0);
         actions.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
         ViewCompat.setAccessibilityHeading(heading, true);
         hasHeading = true;
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     public void addAction(String label, int icon, Runnable action) {
+        if (actionCount > 0) {
+            View divider = new View(getContext());
+            divider.setBackgroundColor(chrome.hairline);
+            LinearLayout.LayoutParams dividerLp =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            BrowserChrome.hairlineHeightPx(getContext()));
+            dividerLp.setMarginStart(dp(40));
+            dividerLp.setMarginEnd(dp(10));
+            actions.addView(divider, dividerLp);
+        }
+        actionCount++;
+
         Button button = new Button(getContext(), null, android.R.attr.borderlessButtonStyle);
-        button.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        button.setLayoutParams(
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_HEIGHT_DP)));
         button.setText(label);
         button.setAllCaps(false);
         button.setTextColor(chrome.text);
         button.setTextSize(14f);
         button.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        button.setPaddingRelative(dp(10), 0, dp(8), 0);
+        button.setPaddingRelative(dp(12), 0, dp(10), 0);
         Drawable drawable = ContextCompat.getDrawable(getContext(), icon);
         if (drawable != null) {
             drawable = drawable.mutate();
             drawable.setTint(chrome.accent);
-            drawable.setBounds(0, 0, dp(19), dp(19));
+            drawable.setBounds(0, 0, dp(18), dp(18));
             button.setCompoundDrawablesRelative(drawable, null, null, null);
             button.setCompoundDrawablePadding(dp(10));
         }
+        button.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    FlowMotion.applyTapPress(v);
+                    break;
+                case MotionEvent.ACTION_UP:
+                    FlowMotion.applyTapRelease(v, true);
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    FlowMotion.applyTapRelease(v, false);
+                    break;
+            }
+            return false;
+        });
         button.setOnClickListener(view -> {
             if (!open) return;
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             close(true);
             action.run();
         });
@@ -89,8 +120,10 @@ public final class PodMenu extends ScrollView {
 
     public void open(FrameLayout root) {
         int edge = dp(8);
-        int width = Math.min(dp(218), Math.max(dp(48), root.getWidth() - edge * 2));
-        int menuHeight = dp(48) * actions.getChildCount() + dp(12) - (hasHeading ? dp(16) : 0);
+        int width = Math.min(dp(232), Math.max(dp(48), root.getWidth() - edge * 2));
+        int dividersHeight = Math.max(0, actionCount - 1) * BrowserChrome.hairlineHeightPx(getContext());
+        int menuHeight =
+                dp(ROW_HEIGHT_DP) * actionCount + dividersHeight + (hasHeading ? dp(32) : 0) + dp(8);
         int height = Math.min(menuHeight, Math.max(dp(48), root.getHeight() - dp(72)));
         int[] rootPosition = new int[2];
         int[] anchorPosition = new int[2];
@@ -112,14 +145,23 @@ public final class PodMenu extends ScrollView {
         setPivotX(x - left);
         setPivotY(y - top);
         animate().cancel();
+        FlowMotion.cancelSpring(this, DynamicAnimation.SCALE_X);
+        FlowMotion.cancelSpring(this, DynamicAnimation.SCALE_Y);
         setVisibility(VISIBLE);
         open = true;
         ViewCompat.setStateDescription(anchor, "Expanded");
-        setScaleX(motion ? .88f : 1f);
-        setScaleY(motion ? .76f : 1f);
-        setAlpha(motion ? 0f : 1f);
-        if (motion) animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(190)
-                .setInterpolator(new PathInterpolator(.2f, .85f, .2f, 1f)).start();
+        if (motion) {
+            setScaleX(0.86f);
+            setScaleY(0.76f);
+            setAlpha(0f);
+            animate().alpha(1f).setDuration(140).start();
+            FlowMotion.animateSpring(this, DynamicAnimation.SCALE_X, 1f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(this, DynamicAnimation.SCALE_Y, 1f, FlowMotion.CARD_MORPH);
+        } else {
+            setScaleX(1f);
+            setScaleY(1f);
+            setAlpha(1f);
+        }
     }
 
     public boolean isOpen() {
@@ -131,9 +173,14 @@ public final class PodMenu extends ScrollView {
         open = false;
         ViewCompat.setStateDescription(anchor, "Collapsed");
         animate().cancel();
+        FlowMotion.cancelSpring(this, DynamicAnimation.SCALE_X);
+        FlowMotion.cancelSpring(this, DynamicAnimation.SCALE_Y);
         if (animate && motion) {
-            animate().scaleX(.88f).scaleY(.76f).alpha(0f).setDuration(130)
-                    .withEndAction(() -> setVisibility(GONE)).start();
+            FlowMotion.animateSpring(this, DynamicAnimation.SCALE_X, 0.88f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(this, DynamicAnimation.SCALE_Y, 0.78f, FlowMotion.CARD_MORPH);
+            animate().alpha(0f).setDuration(130).withEndAction(() -> {
+                if (!open) setVisibility(GONE);
+            }).start();
         } else {
             setVisibility(GONE);
         }

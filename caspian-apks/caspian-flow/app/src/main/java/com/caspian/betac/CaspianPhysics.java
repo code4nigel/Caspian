@@ -1,75 +1,34 @@
 package com.caspian.betac;
 
 import android.annotation.SuppressLint;
-import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
 import android.view.View;
 import androidx.dynamicanimation.animation.DynamicAnimation;
-import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
-import androidx.dynamicanimation.animation.SpringForce;
+import com.caspian.betac.browser.FlowMotion;
 
 /**
- * CaspianPhysics - Centralized iOS UIKit/SwiftUI-inspired fluid physics engine.
- * Powers authentic velocity-preserving springs, dynamic drag tilt, elastic squish/pop,
- * and boundary bounce across BetaC native components.
+ * CaspianPhysics - Centralized fluid physics engine delegating spring motion to FlowMotion.
  */
 public final class CaspianPhysics {
 
-    // Spring damping presets (calibrated to iOS standard dynamics)
+    // Spring damping presets
     public static final float DAMPING_BOUNCY = 0.58f;
-    public static final float DAMPING_SMOOTH = 0.78f;
-    public static final float DAMPING_SNAPPY = 0.88f;
+    public static final float DAMPING_SMOOTH = FlowMotion.SHEET_PRESENT.dampingRatio;
+    public static final float DAMPING_SNAPPY = FlowMotion.TAP_FEEDBACK.dampingRatio;
 
     // Spring stiffness presets
     public static final float STIFFNESS_PLAYFUL = 450f;
-    public static final float STIFFNESS_RESPONSIVE = 750f;
-    public static final float STIFFNESS_SNAPPY = 1200f;
-
-    // Static weak reference storage for spring animations per view to prevent resource id conflicts with View.setTag
-    private static final java.util.WeakHashMap<View, java.util.Map<DynamicAnimation.ViewProperty, SpringAnimation>> sSpringMap = new java.util.WeakHashMap<>();
-
-    private static synchronized SpringAnimation getAttachedSpring(View view, DynamicAnimation.ViewProperty property) {
-        if (view == null || property == null) return null;
-        java.util.Map<DynamicAnimation.ViewProperty, SpringAnimation> map = sSpringMap.get(view);
-        return map != null ? map.get(property) : null;
-    }
-
-    private static synchronized void setAttachedSpring(View view, DynamicAnimation.ViewProperty property, SpringAnimation spring) {
-        if (view == null || property == null) return;
-        java.util.Map<DynamicAnimation.ViewProperty, SpringAnimation> map = sSpringMap.get(view);
-        if (map == null) {
-            map = new java.util.HashMap<>();
-            sSpringMap.put(view, map);
-        }
-        if (spring != null) {
-            map.put(property, spring);
-        } else {
-            map.remove(property);
-        }
-    }
+    public static final float STIFFNESS_RESPONSIVE = FlowMotion.CARD_MORPH.stiffness;
+    public static final float STIFFNESS_SNAPPY = FlowMotion.TAP_FEEDBACK.stiffness;
 
     private CaspianPhysics() {}
 
     /**
-     * Creates or retrieves a SpringAnimation on a specific view property.
+     * Creates or retrieves an interruptible SpringAnimation on a specific view property.
      */
     public static SpringAnimation createSpring(View view, DynamicAnimation.ViewProperty property,
                                               float dampingRatio, float stiffness) {
-        if (view == null || property == null) return null;
-        SpringAnimation spring = getAttachedSpring(view, property);
-        if (spring == null) {
-            spring = new SpringAnimation(view, property);
-            setAttachedSpring(view, property, spring);
-        }
-        SpringForce force = spring.getSpring();
-        if (force == null) {
-            force = new SpringForce();
-            spring.setSpring(force);
-        }
-        force.setDampingRatio(dampingRatio);
-        force.setStiffness(stiffness);
-        return spring;
+        return FlowMotion.createSpring(view, property, dampingRatio, stiffness);
     }
 
     /**
@@ -77,12 +36,7 @@ public final class CaspianPhysics {
      */
     public static SpringAnimation animateSpring(View view, DynamicAnimation.ViewProperty property,
                                                 float targetValue, float dampingRatio, float stiffness) {
-        SpringAnimation spring = createSpring(view, property, dampingRatio, stiffness);
-        if (spring != null && spring.getSpring() != null) {
-            spring.getSpring().setFinalPosition(targetValue);
-            spring.start();
-        }
-        return spring;
+        return FlowMotion.animateSpring(view, property, targetValue, dampingRatio, stiffness);
     }
 
     /**
@@ -91,74 +45,37 @@ public final class CaspianPhysics {
     public static SpringAnimation animateSpringWithVelocity(View view, DynamicAnimation.ViewProperty property,
                                                             float targetValue, float startVelocity,
                                                             float dampingRatio, float stiffness) {
-        SpringAnimation spring = createSpring(view, property, dampingRatio, stiffness);
-        if (spring != null && spring.getSpring() != null) {
-            spring.setStartVelocity(startVelocity);
-            spring.getSpring().setFinalPosition(targetValue);
-            spring.start();
-        }
-        return spring;
+        return FlowMotion.animateSpringWithVelocity(
+                view, property, targetValue, startVelocity, dampingRatio, stiffness);
     }
 
     /**
      * Cancels any active spring animations for the specified property on this view.
      */
     public static void cancelSpring(View view, DynamicAnimation.ViewProperty property) {
-        SpringAnimation spring = getAttachedSpring(view, property);
-        if (spring != null && spring.isRunning()) {
-            spring.cancel();
-        }
+        FlowMotion.cancelSpring(view, property);
     }
 
     /**
-     * Applies tactile iOS squish effect (scale down to 0.92x).
+     * Applies tactile press compression via FlowMotion TAP_FEEDBACK.
      */
     public static void applyPressSquish(View view) {
-        if (view == null) return;
-        try {
-            cancelSpring(view, DynamicAnimation.SCALE_X);
-            cancelSpring(view, DynamicAnimation.SCALE_Y);
-            animateSpring(view, DynamicAnimation.SCALE_X, 0.92f, DAMPING_SNAPPY, STIFFNESS_SNAPPY);
-            animateSpring(view, DynamicAnimation.SCALE_Y, 0.92f, DAMPING_SNAPPY, STIFFNESS_SNAPPY);
-        } catch (Throwable ignored) {}
+        FlowMotion.applyTapPress(view);
     }
 
     /**
-     * Releases squish back to 1.0x with playful overshoot bounce.
+     * Releases tap compression smoothly back to 1.0x via FlowMotion TAP_FEEDBACK.
      */
     public static void applyReleasePop(View view) {
-        if (view == null) return;
-        try {
-            cancelSpring(view, DynamicAnimation.SCALE_X);
-            cancelSpring(view, DynamicAnimation.SCALE_Y);
-            animateSpring(view, DynamicAnimation.SCALE_X, 1.0f, DAMPING_BOUNCY, STIFFNESS_PLAYFUL);
-            animateSpring(view, DynamicAnimation.SCALE_Y, 1.0f, DAMPING_BOUNCY, STIFFNESS_PLAYFUL);
-        } catch (Throwable ignored) {}
+        FlowMotion.applyTapRelease(view, false);
     }
 
     /**
-     * Attaches an iOS-style spring touch bounce listener to any interactive button or card.
+     * Attaches interruptible spring touch feedback and haptic pulse to any interactive button or card.
      */
     @SuppressLint("ClickableViewAccessibility")
     public static void attachSpringTouchFeedback(View view, Runnable onClickAction) {
-        view.setOnTouchListener((v, event) -> {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    applyPressSquish(v);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    applyReleasePop(v);
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    if (onClickAction != null) {
-                        onClickAction.run();
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    applyReleasePop(v);
-                    return true;
-            }
-            return false;
-        });
+        FlowMotion.attachTapFeedback(view, onClickAction);
     }
 
     /**

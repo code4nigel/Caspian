@@ -3,6 +3,7 @@ package com.caspian.betac.tabs;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.caspian.betac.prefs.KeyValueStore;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -97,25 +98,34 @@ public class TabStateRepository {
     }
 
     /**
+     * Persists the current session to a {@link KeyValueStore}.
+     */
+    public static void saveSession(KeyValueStore store, List<TabState> tabs,
+                                   int activeTabId, int secondarySplitId,
+                                   int splitModeState, float splitRatio, int nextTabId) {
+        if (store == null) return;
+        try {
+            String json = serializeTabsToJson(tabs);
+            store.putString(KEY_OPEN_TABS_JSON, json);
+            store.putInt(KEY_ACTIVE_TAB_ID, activeTabId);
+            store.putInt(KEY_SECONDARY_SPLIT_ID, secondarySplitId);
+            store.putInt(KEY_SPLIT_MODE_STATE, splitModeState);
+            store.putFloat(KEY_SPLIT_RATIO, splitRatio);
+            store.putInt(KEY_NEXT_TAB_ID, nextTabId);
+        } catch (Exception e) {
+            Log.e(TAG, "saveSession failed: " + e.getMessage());
+        }
+    }
+
+    /**
      * Persists the current session to SharedPreferences.
      */
     public static void saveSession(SharedPreferences prefs, List<TabState> tabs,
                                    int activeTabId, int secondarySplitId,
                                    int splitModeState, float splitRatio, int nextTabId) {
         if (prefs == null) return;
-        try {
-            String json = serializeTabsToJson(tabs);
-            prefs.edit()
-                    .putString(KEY_OPEN_TABS_JSON, json)
-                    .putInt(KEY_ACTIVE_TAB_ID, activeTabId)
-                    .putInt(KEY_SECONDARY_SPLIT_ID, secondarySplitId)
-                    .putInt(KEY_SPLIT_MODE_STATE, splitModeState)
-                    .putFloat(KEY_SPLIT_RATIO, splitRatio)
-                    .putInt(KEY_NEXT_TAB_ID, nextTabId)
-                    .apply();
-        } catch (Exception e) {
-            Log.e(TAG, "saveSession failed: " + e.getMessage());
-        }
+        saveSession(KeyValueStore.fromSharedPreferences(prefs), tabs, activeTabId, secondarySplitId,
+                splitModeState, splitRatio, nextTabId);
     }
 
     /**
@@ -123,6 +133,17 @@ public class TabStateRepository {
      * if data is absent or corrupt.
      */
     public static SessionSnapshot restoreSession(SharedPreferences prefs) {
+        if (prefs == null) {
+            return SessionSnapshot.createDefault();
+        }
+        return restoreSession(KeyValueStore.fromSharedPreferences(prefs));
+    }
+
+    /**
+     * Restores a browser session from {@link KeyValueStore}, falling back to a default Hub session
+     * if data is absent or corrupt.
+     */
+    public static SessionSnapshot restoreSession(KeyValueStore prefs) {
         if (prefs == null) {
             return SessionSnapshot.createDefault();
         }

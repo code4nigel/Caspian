@@ -1,5 +1,6 @@
 package com.caspian.betac.browser;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -10,14 +11,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import com.caspian.betac.R;
-
 import java.util.ArrayList;
 import java.util.List;
 
-/** The address bar's three-dot menu. Page actions and tools share one window. */
+/** The address bar's iOS-style vertical action menu. Page actions and tools share one window. */
 public final class BrowserActionMenu {
+    private static final int ROW_HEIGHT_DP = 44;
+
     public static final class Action {
         final String title;
         final int icon;
@@ -50,19 +51,19 @@ public final class BrowserActionMenu {
         window.placeAtEdge(edge, 16);
 
         LinearLayout content = column();
-        content.setPadding(dp(12), 0, dp(12), dp(12));
+        content.setPadding(dp(14), 0, dp(14), dp(14));
         LinearLayout heading = row();
-        heading.setPadding(dp(4), 0, 0, dp(6));
-        TextView title = FloatingBrowserWindow.label(activity, "Caspian menu", 20, chrome.text, true);
+        heading.setPadding(dp(2), 0, 0, dp(8));
+        TextView title = FloatingBrowserWindow.label(activity, "Menu", 20, chrome.text, true);
         heading.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        View close = actionButton(new Action("Close menu", R.drawable.ic_pod_close, () -> {}, null), false);
+        View close = closeButton();
         heading.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
         content.addView(heading);
 
         LinearLayout context = row();
-        context.setPadding(dp(12), dp(8), dp(10), dp(8));
-        context.setMinimumHeight(dp(54));
-        context.setBackground(FloatingBrowserWindow.button(activity, chrome, false, 15));
+        context.setPadding(dp(12), dp(8), dp(12), dp(8));
+        context.setMinimumHeight(dp(52));
+        context.setBackground(chrome.borderlessFill(activity, 14));
         context.addView(icon(R.drawable.ic_browser_tabs), new LinearLayout.LayoutParams(dp(20), dp(20)));
         LinearLayout description = column();
         description.setPadding(dp(10), 0, dp(6), 0);
@@ -75,7 +76,8 @@ public final class BrowserActionMenu {
         caskLabel.setEllipsize(TextUtils.TruncateAt.END);
         description.addView(caskLabel);
         context.addView(description, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        context.addView(FloatingBrowserWindow.label(activity, "Switch ›", 12, chrome.accent, true));
+        context.addView(FloatingBrowserWindow.label(activity, "Switch ›", 13, chrome.accent, true));
+        attachTapFeedback(context);
         context.setOnClickListener(view -> closeAndRun(switchCask));
         content.addView(context);
 
@@ -128,23 +130,24 @@ public final class BrowserActionMenu {
 
     public void show(List<List<Action>> pages, int initialPage, View supplementalTools) {
         LinearLayout tabRow = row();
-        tabRow.setPadding(0, dp(8), 0, dp(8));
-        android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(activity);
-        tabScroll.setFillViewport(true);
-        tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.addView(tabRow);
+        tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tabRow.setBackground(chrome.borderlessFill(activity, 12));
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.setMargins(0, dp(10), 0, dp(10));
         LinearLayout content = (LinearLayout) scroll.getParent();
-        content.addView(tabScroll, content.indexOfChild(scroll));
+        content.addView(tabRow, content.indexOfChild(scroll), rowLp);
+
         for (int i = 0; i < pages.size(); i++) {
             int page = i;
             String name = i == 0 ? "Browse" : i == 1 ? "Tools" : "More " + (i - 1);
             TextView tab = FloatingBrowserWindow.label(activity, name, 13, chrome.muted, true);
             tab.setGravity(Gravity.CENTER);
             tab.setMinWidth(dp(64));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1);
-            if (i > 0) params.setMarginStart(dp(6));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(36), 1);
+            if (i > 0) params.setMarginStart(dp(4));
             tabRow.addView(tab, params);
             tabs.add(tab);
+            attachTapFeedback(tab);
             tab.setOnClickListener(view -> renderPage(pages, page, supplementalTools));
         }
         renderPage(pages, initialPage, supplementalTools);
@@ -159,43 +162,80 @@ public final class BrowserActionMenu {
             boolean selected = i == index;
             tab.setSelected(selected);
             tab.setTextColor(selected ? chrome.onTint : chrome.text);
-            tab.setBackground(FloatingBrowserWindow.button(activity, chrome, selected, 12));
+            tab.setBackground(selected
+                    ? FloatingBrowserWindow.shape(activity, chrome.tint, 0, 10)
+                    : null);
         }
         actions.removeAllViews();
+
+        LinearLayout groupedCard = column();
+        groupedCard.setBackground(chrome.panel(activity, 16));
+        groupedCard.setClipToOutline(true);
+
         List<Action> page = pages.get(index);
-        for (int i = 0; i < page.size(); i += 2) {
-            LinearLayout row = row();
-            row.setBaselineAligned(false);
-            row.addView(actionButton(page.get(i), true), new LinearLayout.LayoutParams(0, dp(48), 1));
-            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(48), 1);
-            second.setMarginStart(dp(6));
-            row.addView(i + 1 < page.size() ? actionButton(page.get(i + 1), true) : new View(activity), second);
-            if (i > 0) row.setPadding(0, dp(6), 0, 0);
-            actions.addView(row);
+        for (int i = 0; i < page.size(); i++) {
+            if (i > 0) {
+                View divider = new View(activity);
+                divider.setBackgroundColor(chrome.hairline);
+                LinearLayout.LayoutParams dividerLp =
+                        new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                BrowserChrome.hairlineHeightPx(activity));
+                dividerLp.setMarginStart(dp(48));
+                dividerLp.setMarginEnd(dp(16));
+                groupedCard.addView(divider, dividerLp);
+            }
+            groupedCard.addView(
+                    actionRow(page.get(i)),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ROW_HEIGHT_DP)));
         }
-        if (index == 1 && supplementalTools != null) actions.addView(supplementalTools);
+        actions.addView(groupedCard);
+
+        if (index == 1 && supplementalTools != null) {
+            if (supplementalTools.getParent() instanceof ViewGroup parent) {
+                parent.removeView(supplementalTools);
+            }
+            LinearLayout.LayoutParams supLp =
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            supLp.setMargins(0, dp(10), 0, 0);
+            actions.addView(supplementalTools, supLp);
+        }
+
         scroll.scrollTo(0, 0);
         if (changed && motion) {
             actions.animate().cancel();
-            actions.setAlpha(.65f);
+            actions.setAlpha(0.65f);
             actions.animate().alpha(1f).setDuration(150).start();
         }
     }
 
-    private View actionButton(Action action, boolean showLabel) {
+    private View closeButton() {
         LinearLayout button = row();
-        button.setGravity(showLabel ? Gravity.CENTER_VERTICAL : Gravity.CENTER);
-        button.setPadding(dp(9), 0, dp(9), 0);
-        button.setBackground(FloatingBrowserWindow.button(activity, chrome, false, 12));
-        button.addView(icon(action.icon), new LinearLayout.LayoutParams(dp(18), dp(18)));
-        if (showLabel) {
-            TextView label = FloatingBrowserWindow.label(activity, action.title, 12, chrome.text, true);
-            label.setPadding(dp(7), 0, 0, 0);
-            label.setMaxLines(2);
-            label.setEllipsize(TextUtils.TruncateAt.END);
-            button.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        }
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(FloatingBrowserWindow.button(activity, chrome, false, 22));
+        button.addView(icon(R.drawable.ic_pod_close), new LinearLayout.LayoutParams(dp(18), dp(18)));
+        button.setContentDescription("Close menu");
+        attachTapFeedback(button);
+        button.setOnClickListener(view -> window.dismiss());
+        return button;
+    }
+
+    private View actionRow(Action action) {
+        LinearLayout button = row();
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setPadding(dp(16), 0, dp(16), 0);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.addView(icon(action.icon), new LinearLayout.LayoutParams(dp(19), dp(19)));
+
+        TextView label = FloatingBrowserWindow.label(activity, action.title, 15, chrome.text, false);
+        label.setPadding(dp(13), 0, 0, 0);
+        label.setSingleLine();
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        button.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
         button.setContentDescription(action.title);
+        attachTapFeedback(button);
         button.setOnClickListener(view -> closeAndRun(action.run));
         if (action.onHold != null) {
             button.setOnLongClickListener(view -> {
@@ -204,6 +244,25 @@ public final class BrowserActionMenu {
             });
         }
         return button;
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void attachTapFeedback(View target) {
+        if (!motion) return;
+        target.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    FlowMotion.applyTapPress(v);
+                    break;
+                case MotionEvent.ACTION_UP:
+                    FlowMotion.applyTapRelease(v, true);
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    FlowMotion.applyTapRelease(v, false);
+                    break;
+            }
+            return false;
+        });
     }
 
     public void closeAndRun(Runnable work) {

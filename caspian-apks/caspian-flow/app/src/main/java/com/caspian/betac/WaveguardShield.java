@@ -2,9 +2,10 @@ package com.caspian.betac;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.util.Log;
 import android.webkit.WebResourceResponse;
+
+import com.caspian.betac.prefs.KeyValueStore;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -17,6 +18,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -42,10 +44,12 @@ public class WaveguardShield {
     private static final String KEY_DEFUSER_ENABLED = "waveguard_defuser_enabled";
     private static final String KEY_FINGERPRINT_ENABLED = "waveguard_fingerprint_enabled";
     private static final String KEY_WHITELIST = "waveguard_whitelist_set";
+    private static final String KEY_WHITELIST_JSON = "waveguard_whitelist_json";
     private static final String KEY_TOTAL_BLOCKED = "waveguard_total_blocked";
 
     private final Context context;
     private final SharedPreferences prefs;
+    private final KeyValueStore store;
 
     private final Set<String> blockedDomains = Collections.synchronizedSet(new HashSet<>());
     private final List<String> pathKeywords = Collections.synchronizedList(new ArrayList<>());
@@ -68,22 +72,50 @@ public class WaveguardShield {
     public WaveguardShield(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = this.context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.store = KeyValueStore.fromSharedPreferences(this.prefs);
 
-        // Load saved state
-        this.isGlobalEnabled = prefs.getBoolean(KEY_GLOBAL_ENABLED, true);
-        this.isCosmeticEnabled = prefs.getBoolean(KEY_COSMETIC_ENABLED, true);
-        this.isEasyPrivacyEnabled = prefs.getBoolean(KEY_EASYPRIVACY_ENABLED, true);
-        this.isDefuserEnabled = prefs.getBoolean(KEY_DEFUSER_ENABLED, true);
-        this.isFingerprintEnabled = prefs.getBoolean(KEY_FINGERPRINT_ENABLED, true);
-        this.totalBlockedCount.set(prefs.getInt(KEY_TOTAL_BLOCKED, 0));
-
-        Set<String> savedWhitelist = prefs.getStringSet(KEY_WHITELIST, null);
-        if (savedWhitelist != null) {
-            this.whitelistedHosts.addAll(savedWhitelist);
-        }
+        loadSavedFlagsAndWhitelist();
 
         // Load rules into memory immediately
         loadRulesInternal();
+    }
+
+    /**
+     * JVM-testable constructor backed by an arbitrary {@link KeyValueStore} and inline rules JSON.
+     */
+    public WaveguardShield(KeyValueStore store, String rulesJson) {
+        this.context = null;
+        this.prefs = null;
+        this.store = store != null ? store : new KeyValueStore.InMemoryKeyValueStore();
+
+        loadSavedFlagsAndWhitelist();
+        applyRulesJson(rulesJson);
+    }
+
+    private void loadSavedFlagsAndWhitelist() {
+        this.isGlobalEnabled = store.getBoolean(KEY_GLOBAL_ENABLED, true);
+        this.isCosmeticEnabled = store.getBoolean(KEY_COSMETIC_ENABLED, true);
+        this.isEasyPrivacyEnabled = store.getBoolean(KEY_EASYPRIVACY_ENABLED, true);
+        this.isDefuserEnabled = store.getBoolean(KEY_DEFUSER_ENABLED, true);
+        this.isFingerprintEnabled = store.getBoolean(KEY_FINGERPRINT_ENABLED, true);
+        this.totalBlockedCount.set(store.getInt(KEY_TOTAL_BLOCKED, 0));
+
+        if (prefs != null) {
+            Set<String> savedWhitelist = prefs.getStringSet(KEY_WHITELIST, null);
+            if (savedWhitelist != null) {
+                this.whitelistedHosts.addAll(savedWhitelist);
+            }
+        }
+        String whitelistJson = store.getString(KEY_WHITELIST_JSON, null);
+        if (whitelistJson != null && !whitelistJson.isEmpty()) {
+            try {
+                JSONArray arr = new JSONArray(whitelistJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    String h = arr.optString(i, "").trim().toLowerCase(java.util.Locale.ROOT);
+                    if (!h.isEmpty()) this.whitelistedHosts.add(h);
+                }
+            } catch (Exception ignored) {}
+        }
     }
 
     public void loadRulesAsync() {
@@ -91,6 +123,7 @@ public class WaveguardShield {
     }
 
     private synchronized void loadRulesInternal() {
+        if (context == null) return;
         try {
             // Priority 1: Read bundled asset rules
             String assetJsonStr = "";
@@ -143,6 +176,27 @@ public class WaveguardShield {
                     }
                 } catch (Exception ignored) {}
             }
+
+            applyRulesRoot(chosenRoot);
+        } catch (Exception e) {
+            Log.e(TAG, "Error loading Waveguard rules: ", e);
+        }
+    }
+
+    private synchronized void applyRulesJson(String rulesJson) {
+        if (rulesJson == null || rulesJson.trim().isEmpty()) {
+            applyRulesRoot(new JSONObject());
+            return;
+        }
+        try {
+            applyRulesRoot(new JSONObject(rulesJson));
+        } catch (Exception ignored) {
+            applyRulesRoot(new JSONObject());
+        }
+    }
+
+    private void applyRulesRoot(JSONObject chosenRoot) {
+        try {
 
             // 1. Blocked Domains
             JSONArray domainsArr = chosenRoot.optJSONArray("blockedDomains");
@@ -257,7 +311,7 @@ public class WaveguardShield {
 
     public void setGlobalEnabled(boolean enabled) {
         this.isGlobalEnabled = enabled;
-        prefs.edit().putBoolean(KEY_GLOBAL_ENABLED, enabled).apply();
+        store.putBoolean(KEY_GLOBAL_ENABLED, enabled);
     }
 
     public void setEnabled(boolean enabled) {
@@ -278,7 +332,7 @@ public class WaveguardShield {
 
     public void setCosmeticEnabled(boolean enabled) {
         this.isCosmeticEnabled = enabled;
-        prefs.edit().putBoolean(KEY_COSMETIC_ENABLED, enabled).apply();
+        store.putBoolean(KEY_COSMETIC_ENABLED, enabled);
     }
 
     public boolean isEasyPrivacyEnabled() {
@@ -287,7 +341,7 @@ public class WaveguardShield {
 
     public void setEasyPrivacyEnabled(boolean enabled) {
         this.isEasyPrivacyEnabled = enabled;
-        prefs.edit().putBoolean(KEY_EASYPRIVACY_ENABLED, enabled).apply();
+        store.putBoolean(KEY_EASYPRIVACY_ENABLED, enabled);
     }
 
     public boolean isDefuserEnabled() {
@@ -296,7 +350,7 @@ public class WaveguardShield {
 
     public void setDefuserEnabled(boolean enabled) {
         this.isDefuserEnabled = enabled;
-        prefs.edit().putBoolean(KEY_DEFUSER_ENABLED, enabled).apply();
+        store.putBoolean(KEY_DEFUSER_ENABLED, enabled);
     }
 
     public boolean isFingerprintEnabled() {
@@ -305,7 +359,7 @@ public class WaveguardShield {
 
     public void setFingerprintEnabled(boolean enabled) {
         this.isFingerprintEnabled = enabled;
-        prefs.edit().putBoolean(KEY_FINGERPRINT_ENABLED, enabled).apply();
+        store.putBoolean(KEY_FINGERPRINT_ENABLED, enabled);
     }
 
     public boolean isSiteWhitelisted(String host) {
@@ -342,7 +396,14 @@ public class WaveguardShield {
                 whitelistedHosts.remove(targetHost);
                 whitelistedHosts.removeIf(h -> targetHost.equals(h) || targetHost.endsWith("." + h) || h.endsWith("." + targetHost));
             }
-            prefs.edit().putStringSet(KEY_WHITELIST, new HashSet<>(whitelistedHosts)).apply();
+            if (prefs != null) {
+                prefs.edit().putStringSet(KEY_WHITELIST, new HashSet<>(whitelistedHosts)).apply();
+            }
+            JSONArray wlArr = new JSONArray();
+            for (String h : whitelistedHosts) {
+                wlArr.put(h);
+            }
+            store.putString(KEY_WHITELIST_JSON, wlArr.toString());
         }
         Log.d(TAG, "setSiteWhitelisted: " + targetHost + " -> " + whitelisted + " (total whitelisted=" + whitelistedHosts.size() + ")");
     }
@@ -510,9 +571,8 @@ public class WaveguardShield {
                 return false;
             }
 
-            Uri uri = Uri.parse(urlString);
-            String host = uri.getHost();
-            if (host == null) return false;
+            String host = extractHost(urlString);
+            if (host == null || host.isEmpty()) return false;
             host = host.toLowerCase(java.util.Locale.ROOT);
 
             // Suffix and exact domain matching
@@ -558,9 +618,29 @@ public class WaveguardShield {
         if (tabId >= 0) {
             tabBlockedCounts.computeIfAbsent(tabId, k -> new AtomicInteger(0)).incrementAndGet();
         }
-        if (prefs != null) {
-            prefs.edit().putInt(KEY_TOTAL_BLOCKED, count).apply();
+        if (store != null) {
+            store.putInt(KEY_TOTAL_BLOCKED, count);
         }
+    }
+
+    private static String extractHost(String urlString) {
+        if (urlString == null || urlString.trim().isEmpty()) return null;
+        try {
+            URI uri = URI.create(urlString.trim());
+            if (uri.getHost() != null && !uri.getHost().isEmpty()) {
+                return uri.getHost();
+            }
+        } catch (Exception ignored) {}
+        String cleaned = urlString.trim();
+        int schemeIdx = cleaned.indexOf("://");
+        if (schemeIdx >= 0) cleaned = cleaned.substring(schemeIdx + 3);
+        int pathIdx = cleaned.indexOf('/');
+        if (pathIdx >= 0) cleaned = cleaned.substring(0, pathIdx);
+        int queryIdx = cleaned.indexOf('?');
+        if (queryIdx >= 0) cleaned = cleaned.substring(0, queryIdx);
+        int portIdx = cleaned.indexOf(':');
+        if (portIdx >= 0) cleaned = cleaned.substring(0, portIdx);
+        return cleaned.isEmpty() ? null : cleaned;
     }
 
     public org.json.JSONObject getStatusJson() {

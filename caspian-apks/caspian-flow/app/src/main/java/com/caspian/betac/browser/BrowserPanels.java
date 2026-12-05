@@ -3,11 +3,12 @@ package com.caspian.betac.browser;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.os.Build;
 import android.view.View;
-import android.view.animation.PathInterpolator;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import androidx.dynamicanimation.animation.DynamicAnimation;
 
 import com.caspian.betac.security.OriginVerifier;
 
@@ -29,6 +30,7 @@ public final class BrowserPanels {
     private final Supplier<BrowserChrome> chrome;
     private final Runnable onOpen;
     private final Runnable onClosed;
+    private View contentBackdrop;
     private final Deque<Destination> backStack = new ArrayDeque<>();
     private Destination destination;
     private String sheetTab;
@@ -71,6 +73,10 @@ public final class BrowserPanels {
         web.addJavascriptInterface(bridge, "CaspianBridge");
         web.loadUrl(OriginVerifier.CONTROL_SHEET_URL);
         backdrop.setOnClickListener(v -> back());
+    }
+
+    public void setContentBackdrop(View contentBackdrop) {
+        this.contentBackdrop = contentBackdrop;
     }
 
     public boolean isOpen() {
@@ -119,18 +125,26 @@ public final class BrowserPanels {
         backStack.clear();
         stopAnimations();
         int duration = duration("sheetCloseDuration", 150);
-        if (duration == 0) {
+        boolean animate = duration > 0;
+        FlowMotion.dismissBackdrop(contentBackdrop, animate);
+        FlowMotion.applyAdaptiveFrost(contentBackdrop, backdrop, chrome.get(), false);
+        if (!animate) {
             finishClose();
             return;
         }
         backdrop.animate().alpha(0f).setDuration(duration).start();
-        web.animate().alpha(0f).translationY(BrowserChrome.dp(web.getContext(), 16))
-                .setDuration(duration).withEndAction(this::finishClose).start();
+        web.animate().alpha(0f).setDuration(duration).withEndAction(this::finishClose).start();
+        FlowMotion.animateSpring(
+                web,
+                DynamicAnimation.TRANSLATION_Y,
+                BrowserChrome.dp(web.getContext(), 16),
+                FlowMotion.SHEET_PRESENT);
     }
 
     public void refreshTheme() {
         BrowserChrome palette = chrome.get();
-        backdrop.setBackgroundColor(0x59000000 | (palette.background & 0xffffff));
+        backdrop.setBackgroundColor(
+                FlowMotion.scrimColor(palette.dark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S));
         if (ready) {
             web.evaluateJavascript("window.setBrowserChrome?.(" + palette.cssArguments() + ");", null);
         }
@@ -156,20 +170,24 @@ public final class BrowserPanels {
             backdrop.setAlpha(0f);
         }
         int duration = animate ? duration("sheetOpenDuration", 210) : 0;
-        if (duration == 0) {
+        boolean animateOpen = duration > 0;
+        FlowMotion.presentBackdrop(contentBackdrop, animateOpen);
+        FlowMotion.applyAdaptiveFrost(contentBackdrop, backdrop, chrome.get(), true);
+        if (!animateOpen) {
             backdrop.setAlpha(1f);
             web.setAlpha(1f);
             web.setTranslationY(0f);
             return;
         }
         backdrop.animate().alpha(1f).setDuration(duration).start();
-        web.animate().alpha(1f).translationY(0f).setDuration(duration)
-                .setInterpolator(new PathInterpolator(.2f, .85f, .2f, 1f)).start();
+        web.animate().alpha(1f).setDuration(duration).start();
+        FlowMotion.animateSpring(web, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
     }
 
     private void stopAnimations() {
         web.animate().cancel();
         backdrop.animate().cancel();
+        FlowMotion.cancelSpring(web, DynamicAnimation.TRANSLATION_Y);
     }
 
     private void finishClose() {

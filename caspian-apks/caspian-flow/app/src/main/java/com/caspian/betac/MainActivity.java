@@ -23,7 +23,12 @@ import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import com.caspian.betac.bridge.BridgePorts;
+import com.caspian.betac.bridge.MainActivityBridgeAdapter;
+import com.caspian.betac.bridge.WebViewBridgeDispatcher;
+import com.caspian.betac.media.MediaSessionController;
+import com.caspian.betac.omnibox.OmniboxController;
+import com.caspian.betac.prefs.FlowPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.ActivityNotFoundException;
@@ -145,14 +150,19 @@ import org.json.JSONObject;
 import com.caspian.betac.browser.BrowserPanels;
 import com.caspian.betac.browser.BrowserActionMenu;
 import com.caspian.betac.browser.BrowserChoiceWindow;
-import com.caspian.betac.browser.TabSwitcherChrome;
+import com.caspian.betac.tabs.TabSwitcherController;
+import com.caspian.betac.tabs.TabSwitcherController.TabItem;
+import com.caspian.betac.tabs.TabSwitcherController.TabGroup;
+import com.caspian.betac.tabs.TabSwitcherController.MultiTabDragState;
+import com.caspian.betac.tabs.TabSwitcherController.ClosedTabRecord;
 import com.caspian.betac.browser.FloatingBrowserWindow;
 import com.caspian.betac.browser.BrowserChrome;
+import com.caspian.betac.browser.FlowMotion;
 import com.caspian.betac.browser.BrowserGestures;
-import com.caspian.betac.browser.BrowserLibrary;
+import com.caspian.betac.library.BookmarksSheet;
+import com.caspian.betac.library.HistorySheet;
 import com.caspian.betac.browser.PodGestures;
 import com.caspian.betac.browser.PodMenu;
-import com.caspian.betac.browser.gecko.FirefoxBrowserActivity;
 import com.caspian.betac.browser.BrowserPreferences;
 
 import java.io.BufferedReader;
@@ -183,202 +193,40 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "CaspianFlow";
-    private static final String PREFS_NAME = "CaspianFlowPrefs";
 
     // Liquid Island (HyperGlass) Design Overhaul Feature Flag
     public static final boolean FEATURE_LIQUID_ISLAND_V2 = true;
 
-    public static class TabItem {
-        public int id;
-        public String title;
-        public String nickname;
-        public String url;
-        public String service;
-        public WebView webView;
-        public boolean isLoading = false;
-        public boolean isDesktop = false;
-        public boolean isReaderMode = false;
-        public boolean isMuted = false;
-        public boolean isPlayingAudio = false;
-        public boolean isFavorite = false;
-        public boolean isIncognito = false;
-        public String pendingPrompt = null;
-        public Bitmap snapshotBitmap = null;
-        long lastActivatedAt;
-        public String faviconB64 = null;
-        public String favicon64 = null;
-        public String touchIconUrl = null;
-        public String caskId = CaskManager.DEFAULT_CASK_ID;
-        public String caskName = "Caspian Cask";
-        public String caskIcon = "🌊";
-        public String caskColor = "#1B4264";
-        public int splitPartnerId = -1;
-        public int splitOrientation = 1;
-        public String splitRole = "";
-        public String splitName = "";
-        public boolean isRestoredFromSavedState = false;
-        public boolean userExplicitFullOmnibox = false;
-        public com.caspian.betac.tabs.TabState state;
-
-        public TabItem(int id, String title, String url, String service, WebView webView, boolean isIncognito) {
-            this(id, title, url, service, webView, isIncognito, null);
-        }
-
-        public TabItem(int id, String title, String url, String service, WebView webView, boolean isIncognito, com.caspian.betac.tabs.TabState state) {
-            this.id = id;
-            this.title = title;
-            this.url = url;
-            this.service = service;
-            this.webView = webView;
-            this.isIncognito = isIncognito;
-            this.state = state != null ? state : new com.caspian.betac.tabs.TabState(id, title, url, service, isIncognito);
-            syncFromState();
-        }
-
-        public void syncToState() {
-            if (state == null) state = new com.caspian.betac.tabs.TabState(id, title, url, service, isIncognito);
-            state.id = id;
-            state.title = title;
-            state.nickname = nickname;
-            state.url = url;
-            state.service = service;
-            state.isDesktop = isDesktop;
-            state.isIncognito = isIncognito;
-            state.isMuted = isMuted;
-            state.isFavorite = isFavorite;
-            state.splitPartnerId = splitPartnerId;
-            state.splitRole = splitRole != null ? splitRole : "";
-            state.splitOrientation = splitOrientation;
-            state.splitName = splitName != null ? splitName : "";
-            state.caskId = caskId != null ? caskId : CaskManager.DEFAULT_CASK_ID;
-            state.caskName = caskName != null ? caskName : "Caspian Cask";
-            state.caskIcon = caskIcon != null ? caskIcon : "🌊";
-            state.caskColor = caskColor != null ? caskColor : "#1B4264";
-            state.lastActivatedAt = lastActivatedAt;
-        }
-
-        public void syncFromState() {
-            if (state == null) return;
-            this.id = state.id;
-            if (state.title != null) this.title = state.title;
-            if (state.nickname != null) this.nickname = state.nickname;
-            if (state.url != null) this.url = state.url;
-            if (state.service != null) this.service = state.service;
-            this.isDesktop = state.isDesktop;
-            this.isIncognito = state.isIncognito;
-            this.isMuted = state.isMuted;
-            this.isFavorite = state.isFavorite;
-            this.splitPartnerId = state.splitPartnerId;
-            this.splitRole = state.splitRole;
-            this.splitOrientation = state.splitOrientation;
-            this.splitName = state.splitName;
-            this.caskId = state.caskId;
-            this.caskName = state.caskName;
-            this.caskIcon = state.caskIcon;
-            this.caskColor = state.caskColor;
-            this.lastActivatedAt = state.lastActivatedAt;
-        }
-    }
-
-    public static class TabGroup {
-        public String id;
-        public String title;
-        public String color;
-        public String icon;
-        public boolean isFavorite = false;
-        public final List<Integer> tabIds = new ArrayList<>();
-
-        public TabGroup(String id, String title, String color, String icon) {
-            this.id = id;
-            this.title = title;
-            this.color = color != null ? color : "#ef4444";
-            this.icon = icon != null ? icon : "📁";
-        }
-    }
-
-    private final List<TabItem> tabsList = new ArrayList<>();
-    private final Map<Integer, TabItem> tabRuntimes = new java.util.concurrent.ConcurrentHashMap<>();
     private final com.caspian.betac.tabs.TabController tabController = new com.caspian.betac.tabs.TabController();
+    private final TabSwitcherController tabSwitcherController = new TabSwitcherController(tabController);
+    private final List<TabItem> tabsList = tabSwitcherController.getTabsMutable();
+    private final Map<Integer, TabItem> tabRuntimes = tabSwitcherController.getTabRuntimes();
 
     public com.caspian.betac.tabs.TabController getTabController() {
         return tabController;
+    }
+
+    public TabSwitcherController getTabSwitcherController() {
+        return tabSwitcherController;
     }
 
     public Map<Integer, TabItem> getTabRuntimes() {
         return tabRuntimes;
     }
 
-    private final List<TabGroup> tabGroupsList = new ArrayList<>();
-    private final Set<String> collapsedStripGroupIds = new HashSet<>();
-    private final Set<Integer> selectedGridTabIds = new HashSet<>();
-
-    public static class MultiTabDragState {
-        public final List<Integer> tabIds = new ArrayList<>();
-        public final int anchorTabId;
-        public MultiTabDragState(java.util.Collection<Integer> ids, int anchor) {
-            this.tabIds.addAll(ids);
-            this.anchorTabId = anchor;
-        }
-    }
-
-    public static class ClosedTabRecord {
-        public String service;
-        public String pendingPrompt;
-        public String url;
-        public boolean isIncognito;
-        public String title;
-        public String caskId;
-        public boolean isFavorite;
-        public String faviconB64;
-        public String favicon64;
-        public String touchIconUrl;
-        public String groupId;
-        public String groupTitle;
-        public String groupColor;
-        public String groupIcon;
-
-        public ClosedTabRecord(TabItem tab) {
-            this(tab, null, null, null, null);
-        }
-
-        public ClosedTabRecord(TabItem tab, String groupId, String groupTitle, String groupColor, String groupIcon) {
-            this.service = tab.service;
-            this.pendingPrompt = tab.pendingPrompt;
-            this.url = tab.url;
-            this.isIncognito = tab.isIncognito;
-            this.title = tab.title;
-            this.caskId = tab.caskId;
-            this.isFavorite = tab.isFavorite;
-            this.faviconB64 = tab.faviconB64;
-            this.favicon64 = tab.favicon64;
-            this.touchIconUrl = tab.touchIconUrl;
-            this.groupId = groupId;
-            this.groupTitle = groupTitle;
-            this.groupColor = groupColor;
-            this.groupIcon = groupIcon;
-        }
-    }
+    private final List<TabGroup> tabGroupsList = tabSwitcherController.getGroupsMutable();
+    private final Set<String> collapsedStripGroupIds = tabSwitcherController.getCollapsedStripGroupIds();
+    private final Set<Integer> selectedGridTabIds = tabSwitcherController.getSelectedTabIds();
 
     public TabGroup getGroupByTabId(int tabId) {
-        for (TabGroup g : tabGroupsList) {
-            if (g.tabIds != null && g.tabIds.contains(tabId)) {
-                return g;
-            }
-        }
-        return null;
+        return tabSwitcherController.getGroupByTabId(tabId);
     }
 
     private ClosedTabRecord createClosedTabRecord(TabItem tab) {
-        if (tab == null) return null;
-        TabGroup g = getGroupByTabId(tab.id);
-        if (g != null) {
-            return new ClosedTabRecord(tab, g.id, g.title, g.color, g.icon);
-        } else {
-            return new ClosedTabRecord(tab);
-        }
+        return tabSwitcherController.createClosedTabRecord(tab);
     }
 
-    private final List<List<ClosedTabRecord>> closedTabBatches = new ArrayList<>();
+    private final List<List<ClosedTabRecord>> closedTabBatches = tabSwitcherController.getClosedTabBatchesMutable();
     private int activeTabId = 1;
     private long tabActivationSequence;
     private int secondarySplitTabId = -1;
@@ -391,7 +239,13 @@ public class MainActivity extends AppCompatActivity {
     private boolean isMasterSfxMuted = false;
 
     private WaveguardShield waveguardShield;
-    private AICommandRouter.SearchEngine currentSearchEngine = AICommandRouter.SearchEngine.GOOGLE;
+    private final WebViewBridgeDispatcher bridgeDispatcher = new WebViewBridgeDispatcher();
+    private MediaSessionController mediaSessionController;
+
+    private WebViewBridgeDispatcher.ScriptEvaluator evalTarget(WebView webView) {
+        return WebViewBridgeDispatcher.forWebView(webView);
+    }
+    private OmniboxController omniboxController;
 
     private FrameLayout rootContainer;
     private FrameLayout browserContentLayout;
@@ -412,10 +266,11 @@ public class MainActivity extends AppCompatActivity {
     private View btnOmniboxUndoCloseTab;
     private TextView iconOmniboxUndoClose;
     private TextView textOmniboxUndoClose;
-    private BrowserLibrary browserLibrary;
+    private BookmarksSheet bookmarksSheet;
+    private HistorySheet historySheet;
     private final Handler undoExpiryHandler = new Handler(Looper.getMainLooper());
     private final Runnable undoExpiryRunnable = () -> {
-        closedTabBatches.clear();
+        tabSwitcherController.clearClosedTabs();
         notifyUndoStateChanged();
     };
 
@@ -554,6 +409,8 @@ public class MainActivity extends AppCompatActivity {
     private WhirlpoolOverlayView currentWhirlpoolOverlay;
     private WebView controlWebView;
     private BrowserPanels browserPanels;
+    private FlowPreferences flowPrefs;
+    private BridgePorts bridgePorts;
     private BrowserPreferences browserPreferences;
     private BrowserChrome browserChrome;
     private boolean browserPaletteUpdatePending;
@@ -612,39 +469,24 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton ytRemoteFullscreen;
     private ImageButton ytRemoteTimeline;
     private ImageButton ytRemotePip;
-    public static final String ACTION_PIP_PLAY_PAUSE = "com.caspian.betac.ACTION_PIP_PLAY_PAUSE";
-    public static final String ACTION_PIP_REWIND = "com.caspian.betac.ACTION_PIP_REWIND";
-    public static final String ACTION_PIP_FORWARD = "com.caspian.betac.ACTION_PIP_FORWARD";
-    public static final String ACTION_MEDIA_PLAY_PAUSE = "com.caspian.betac.MEDIA_PLAY_PAUSE";
-    public static final String ACTION_MEDIA_PREVIOUS = "com.caspian.betac.MEDIA_PREVIOUS";
-    public static final String ACTION_MEDIA_NEXT = "com.caspian.betac.MEDIA_NEXT";
-    public static final String ACTION_MEDIA_REPEAT = "com.caspian.betac.MEDIA_REPEAT";
-    public static final String ACTION_MEDIA_SHUFFLE = "com.caspian.betac.MEDIA_SHUFFLE";
-    public static final String ACTION_MEDIA_REWIND = "com.caspian.betac.MEDIA_REWIND";
-    public static final String ACTION_MEDIA_FORWARD = "com.caspian.betac.MEDIA_FORWARD";
-    public static final String ACTION_MEDIA_DISMISS = "com.caspian.betac.MEDIA_DISMISS";
-    public static final String ACTION_LOG_PAUSE_RESUME = "com.caspian.betac.LOG_PAUSE_RESUME";
-    public static final String ACTION_LOG_STOP_SAVE = "com.caspian.betac.LOG_STOP_SAVE";
+    public static final String ACTION_PIP_PLAY_PAUSE = MediaSessionController.ACTION_PIP_PLAY_PAUSE;
+    public static final String ACTION_PIP_REWIND = MediaSessionController.ACTION_PIP_REWIND;
+    public static final String ACTION_PIP_FORWARD = MediaSessionController.ACTION_PIP_FORWARD;
+    public static final String ACTION_MEDIA_PLAY_PAUSE = MediaSessionController.ACTION_MEDIA_PLAY_PAUSE;
+    public static final String ACTION_MEDIA_PREVIOUS = MediaSessionController.ACTION_MEDIA_PREVIOUS;
+    public static final String ACTION_MEDIA_NEXT = MediaSessionController.ACTION_MEDIA_NEXT;
+    public static final String ACTION_MEDIA_REPEAT = MediaSessionController.ACTION_MEDIA_REPEAT;
+    public static final String ACTION_MEDIA_SHUFFLE = MediaSessionController.ACTION_MEDIA_SHUFFLE;
+    public static final String ACTION_MEDIA_REWIND = MediaSessionController.ACTION_MEDIA_REWIND;
+    public static final String ACTION_MEDIA_FORWARD = MediaSessionController.ACTION_MEDIA_FORWARD;
+    public static final String ACTION_MEDIA_DISMISS = MediaSessionController.ACTION_MEDIA_DISMISS;
+    public static final String ACTION_LOG_PAUSE_RESUME = MediaSessionController.ACTION_LOG_PAUSE_RESUME;
+    public static final String ACTION_LOG_STOP_SAVE = MediaSessionController.ACTION_LOG_STOP_SAVE;
 
-    private static final String CHANNEL_MEDIA_ID = "caspian_media_playback";
-    private static final int NOTIFICATION_ID_MEDIA = 7001;
     private static final String CHANNEL_LOGGER_ID = "caspian_system_logger";
     private static final int NOTIFICATION_ID_LOGGER = 9002;
 
-    private MediaSessionCompat mediaSession;
-    private String currentMediaTitle = "YouTube";
-    private String currentMediaArtist = "";
-    private int currentMediaRepeatMode = PlaybackStateCompat.REPEAT_MODE_NONE;
-    private int currentMediaShuffleMode = PlaybackStateCompat.SHUFFLE_MODE_NONE;
-    private String currentMediaThumbUrl = "";
-    private Bitmap currentMediaThumbBitmap = null;
-    private final android.util.LruCache<String, Bitmap> mediaArtworkCache = new android.util.LruCache<>(40);
-    private final java.util.concurrent.ExecutorService mediaArtworkExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private long mediaArtworkToken = 0;
     private boolean isDebugRecordingPaused = false;
-    private boolean hasYouTubePlaybackStarted = false;
-    private Boolean lastNotifIsPlaying = null;
-    private BroadcastReceiver pipActionReceiver;
     private ImageButton ytRemoteLock;
     private ImageButton ytRemoteSettings;
     private TextView ytRemoteVolumeBtn;
@@ -658,20 +500,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton ytTimelineCollapse;
     private boolean isTimelineUserEnabled = false;
     private boolean isUserScrubbingTimeline = false;
-    private double currentVideoTime = 0;
-    private double currentVideoDuration = 0;
-    private long lastMediaSessionTimeUpdateMs = 0;
-    private long lastYtAutoAdvanceTimeMs = 0;
-    private final android.content.ServiceConnection mediaServiceConnection = new android.content.ServiceConnection() {
-        @Override
-        public void onServiceConnected(android.content.ComponentName name, android.os.IBinder service) {
-            android.util.Log.i(TAG, "CaspianMediaService bound with BIND_IMPORTANT");
-        }
-        @Override
-        public void onServiceDisconnected(android.content.ComponentName name) {
-            android.util.Log.i(TAG, "CaspianMediaService disconnected");
-        }
-    };
     private View videoTouchLockOverlay;
     private boolean isScreenTouchLocked = false;
     private PopupWindow volumePopupWindow;
@@ -685,9 +513,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView ytRemoteQualityBtn;
     private TextView ytRemoteDragHandle;
     private ImageButton ytRemoteShrinkBtn;
-    private float ytCurrentSpeed = 1.0f;
     private boolean isYtRemoteExplicitlyHidden = false;
-    private PowerManager.WakeLock youtubeWakeLock;
 
     private FrameLayout searchNavContainer;
     private HorizontalScrollView searchDockScroll;
@@ -914,12 +740,14 @@ public class MainActivity extends AppCompatActivity {
         try { bindViews(); } catch (Throwable ignored) {}
         try { loadPodPreferences(); } catch (Throwable ignored) {}
         try { loadTabGroups(); } catch (Throwable ignored) {}
-        browserLibrary = new BrowserLibrary(this, () -> isDarkTheme, this::motionEnabled,
+        bookmarksSheet = new BookmarksSheet(this, () -> isDarkTheme, this::motionEnabled,
+                this::getActiveOrDominantTab, this::playUiFeedbackSound, this::cleanDisplayUrl, this::browserChrome);
+        historySheet = new HistorySheet(this, () -> isDarkTheme, this::motionEnabled,
                 this::getActiveOrDominantTab, this::playUiFeedbackSound, this::cleanDisplayUrl, this::browserChrome);
         try { initDownloadManager(); } catch (Throwable ignored) {}
 
         try {
-            SharedPreferences appPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences appPrefs = flowPrefs();
             actionButtonClickCount = appPrefs.getInt("action_btn_click_count", 0);
             isYtRemoteExplicitlyHidden = !appPrefs.getBoolean("yt_dock_enabled", true);
             isSearchNavExplicitlyHidden = !appPrefs.getBoolean("google_dock_enabled", false);
@@ -939,15 +767,14 @@ public class MainActivity extends AppCompatActivity {
 
         try { updateThemeStyling(); } catch (Throwable ignored) {}
         try { setupOmniboxListeners(); } catch (Throwable ignored) {}
-        browserPreferences = new BrowserPreferences(this);
-        currentSearchEngine = browserPreferences.searchEngine();
+        browserPreferences = new BrowserPreferences(flowPrefs());
+        initOmniboxController();
         try { setupFloatingPod(); } catch (Throwable ignored) {}
         try { setupControlSheet(); } catch (Throwable ignored) {}
         try { setupVoiceVisualizer(); } catch (Throwable ignored) {}
         try { setupLiquidGlassYouTubeRemote(); } catch (Throwable ignored) {}
         try { setupLiquidGlassGoogleDock(); } catch (Throwable ignored) {}
-        try { setupPiPActionsReceiver(); } catch (Throwable ignored) {}
-        try { setupMediaSession(); } catch (Throwable ignored) {}
+        try { initMediaSessionController(); } catch (Throwable ignored) {}
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1004);
@@ -1055,22 +882,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == FirefoxBrowserActivity.REQUEST_BROWSER_HANDOFF) {
-            if (resultCode == RESULT_OK && data != null) {
-                if (FirefoxBrowserActivity.requestsSettings(data)) {
-                    openBrowserSettings();
-                } else {
-                    String url = FirefoxBrowserActivity.webViewUrl(data);
-                    if (url != null) {
-                        hideControlSheet(false);
-                        addNewTab("web", null, url, FirefoxBrowserActivity.isPrivateResult(data),
-                                FirefoxBrowserActivity.originWorkspace(data));
-                    }
-                }
-            }
-            return;
-        }
-
         if (requestCode == REQUEST_CODE_PDF_PICKER && resultCode == RESULT_OK && data != null) {
             List<Uri> selectedUris = new ArrayList<>();
             if (data.getClipData() != null) {
@@ -1089,13 +900,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (requestCode == BrowserLibrary.REQUEST_CODE_EXPORT_BOOKMARKS_TREE && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            browserLibrary.handleExportBookmarksToFolder(data.getData());
+        if (requestCode == BookmarksSheet.REQUEST_CODE_EXPORT_BOOKMARKS_TREE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            bookmarksSheet.handleExportBookmarksToFolder(data.getData());
             return;
         }
 
-        if (requestCode == BrowserLibrary.REQUEST_CODE_IMPORT_BOOKMARKS_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            browserLibrary.handleImportBookmarksFromFile(data.getData());
+        if (requestCode == BookmarksSheet.REQUEST_CODE_IMPORT_BOOKMARKS_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            bookmarksSheet.handleImportBookmarksFromFile(data.getData());
             return;
         }
 
@@ -1223,14 +1034,13 @@ public class MainActivity extends AppCompatActivity {
                 byte[] bytes = baos.toByteArray();
                 String base64Data = "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
 
-                SharedPreferences prefs = getSharedPreferences("caspian_hub_prefs", Context.MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 prefs.edit().putString("caspian_hub_wallpaper", base64Data).apply();
 
                 runOnUiThread(() -> {
                     TabItem tab = getActiveOrDominantTab();
                     if (tab != null && tab.webView != null) {
-                        String js = "if (typeof window.onWallpaperImageSelected === 'function') { window.onWallpaperImageSelected(" + JSONObject.quote(base64Data) + "); }";
-                        tab.webView.evaluateJavascript(js, null);
+                        bridgeDispatcher.callWindowFunction(evalTarget(tab.webView), "onWallpaperImageSelected", base64Data);
                     }
                     Toast.makeText(this, "Wallpaper applied ✨", Toast.LENGTH_SHORT).show();
                 });
@@ -1740,16 +1550,14 @@ public class MainActivity extends AppCompatActivity {
                 states.add(tab.state);
             }
             tabController.syncFromTabStates(states, activeTabId, secondarySplitTabId, splitModeState, splitRatio);
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            tabController.saveSession(prefs);
+            tabController.saveSession(flowPrefs().store());
         } catch (Exception e) {
             Log.e(TAG, "saveOpenTabsState error: " + e.getMessage());
         }
     }
 
     public void restoreOpenTabsState() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        tabController.loadSession(prefs);
+        tabController.loadSession(flowPrefs().store());
 
         List<com.caspian.betac.tabs.TabState> states = tabController.getTabs();
         if (states != null && !states.isEmpty()) {
@@ -1793,7 +1601,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void loadTabGroups() {
         tabGroupsList.clear();
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         String jsonStr = prefs.getString("caspian_tab_groups", "[]");
         try {
             JSONArray arr = new JSONArray(jsonStr);
@@ -1844,12 +1652,9 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
         String jsonStr = arr.toString();
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putString("caspian_tab_groups", jsonStr).apply();
-        if (controlWebView != null) {
-            controlWebView.post(() -> controlWebView.evaluateJavascript(
-                    "if (typeof reloadTabGroups === 'function') reloadTabGroups(); else if (typeof renderOpenTabs === 'function') renderOpenTabs();", null));
-        }
+        bridgeDispatcher.reloadControlTabGroups(controlWebView);
     }
 
     private void initSoundPool() {
@@ -1893,7 +1698,7 @@ public class MainActivity extends AppCompatActivity {
     public void setSfxVolume(float volume) {
         this.currentSfxVolume = Math.max(0.0f, Math.min(1.0f, volume));
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putString("sfx_volume", String.valueOf(this.currentSfxVolume)).apply();
         } catch (Exception ignored) {}
     }
@@ -1901,7 +1706,7 @@ public class MainActivity extends AppCompatActivity {
     public void playAssetSound(String assetPath) {
         if (isMasterSfxMuted || soundPool == null || assetPath == null) return;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             if (prefs.contains("sfx_volume")) {
                 try {
                     currentSfxVolume = Float.parseFloat(prefs.getString("sfx_volume", "0.5"));
@@ -1918,7 +1723,7 @@ public class MainActivity extends AppCompatActivity {
     public void setMasterSfxMuted(boolean muted) {
         this.isMasterSfxMuted = muted;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putBoolean("master_sfx_muted", muted).apply();
         } catch (Exception ignored) {}
     }
@@ -1926,7 +1731,7 @@ public class MainActivity extends AppCompatActivity {
     public void playUiFeedbackSound(String soundType) {
         if (isMasterSfxMuted) return;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             String key = "tb_clicks";
             String defaultFile = "pop_click.mp3";
 
@@ -1991,16 +1796,16 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
 
-            omniboxPosition = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString("omnibox_position", "top");
-            SharedPreferences omniboxPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            omniboxPosition = flowPrefs().getString("omnibox_position", "top");
+            FlowPreferences omniboxPrefs = flowPrefs();
             String savedScrollMode = omniboxPrefs.getString("omnibox_scroll_mode", "applepie");
             omniboxScrollMode = normalizeOmniboxScrollMode(savedScrollMode);
             if (!omniboxScrollMode.equals(savedScrollMode)) {
                 omniboxPrefs.edit().putString("omnibox_scroll_mode", omniboxScrollMode).apply();
             }
-            omniboxMenuStyle = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString("omnibox_menu_style", "grid");
-            isTabStripEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean("tab_strip_enabled", true);
-            tabSwitcherViewStyle = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString("tab_switcher_view_style", "recents");
+            omniboxMenuStyle = flowPrefs().getString("omnibox_menu_style", "grid");
+            isTabStripEnabled = flowPrefs().getBoolean("tab_strip_enabled", true);
+            tabSwitcherViewStyle = flowPrefs().getString("tab_switcher_view_style", "recents");
             omniboxHeader = findViewById(R.id.omnibox_header);
             omniboxCapsule = findViewById(R.id.omnibox_capsule);
             omniboxBackBtn = findViewById(R.id.omnibox_back_btn);
@@ -2505,7 +2310,7 @@ public class MainActivity extends AppCompatActivity {
             btnTabGridGroupUngroup.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentGridGroupId != null) {
-                    tabGroupsList.removeIf(g -> g.id.equals(currentGridGroupId));
+                    tabSwitcherController.ungroup(currentGridGroupId);
                     saveTabGroups();
                     updateOmniboxTabStrip();
                     currentGridGroupId = null;
@@ -2772,7 +2577,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void applyTabGridTheme() {
         if (tabGridOverlay == null) return;
-        TabSwitcherChrome.applyControls(tabGridOverlay, browserChrome(), isDarkTheme);
+        TabSwitcherController.applyControls(tabGridOverlay, browserChrome(), isDarkTheme);
         updateTabGridFavoriteButton();
     }
 
@@ -2793,7 +2598,23 @@ public class MainActivity extends AppCompatActivity {
     public void updateTabGridUndoButton() {
         if (btnTabGridUndo == null) return;
         boolean hasUndo = hasClosedTabsToUndo();
-        btnTabGridUndo.setVisibility(hasUndo ? View.VISIBLE : View.GONE);
+        if (hasUndo && btnTabGridUndo.getVisibility() != View.VISIBLE) {
+            btnTabGridUndo.setVisibility(View.VISIBLE);
+            if (motionEnabled()) {
+                btnTabGridUndo.setScaleX(0.92f);
+                btnTabGridUndo.setScaleY(0.92f);
+                btnTabGridUndo.setAlpha(0f);
+                btnTabGridUndo.animate().alpha(1f).setDuration(150).start();
+                FlowMotion.animateSpring(btnTabGridUndo, DynamicAnimation.SCALE_X, 1f, FlowMotion.CARD_MORPH);
+                FlowMotion.animateSpring(btnTabGridUndo, DynamicAnimation.SCALE_Y, 1f, FlowMotion.CARD_MORPH);
+            } else {
+                btnTabGridUndo.setScaleX(1f);
+                btnTabGridUndo.setScaleY(1f);
+                btnTabGridUndo.setAlpha(1f);
+            }
+        } else if (!hasUndo) {
+            btnTabGridUndo.setVisibility(View.GONE);
+        }
     }
 
     public String getTabSwitcherViewStyle() {
@@ -2803,7 +2624,7 @@ public class MainActivity extends AppCompatActivity {
     public void setTabSwitcherViewStyle(String style) {
         if (style == null || style.trim().isEmpty()) style = "normal";
         this.tabSwitcherViewStyle = style;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("tab_switcher_view_style", style).apply();
+        flowPrefs().edit().putString("tab_switcher_view_style", style).apply();
         runOnUiThread(() -> {
             if (tabGridOverlay != null && tabGridOverlay.getVisibility() == View.VISIBLE) {
                 renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
@@ -2983,7 +2804,9 @@ public class MainActivity extends AppCompatActivity {
         tabGridOverlay.setVisibility(View.VISIBLE);
         tabGridOverlay.bringToFront();
         if (floatingCaspianCard != null) floatingCaspianCard.setVisibility(View.GONE);
-        if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
+        if (tabGridDockTabCount != null) {
+            tabGridDockTabCount.setText(tabsList.size() + (tabsList.size() == 1 ? " Tab" : " Tabs"));
+        }
         selectedGridTabIds.clear();
         isGridSelectionMode = false;
         if (currentGridGroupId != null) {
@@ -3054,15 +2877,14 @@ public class MainActivity extends AppCompatActivity {
                     .alpha(1.0f)
                     .setDuration(200)
                     .start();
-            CaspianPhysics.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_X, 1.0f, CaspianPhysics.DAMPING_BOUNCY, CaspianPhysics.STIFFNESS_RESPONSIVE);
-            CaspianPhysics.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_Y, 1.0f, CaspianPhysics.DAMPING_BOUNCY, CaspianPhysics.STIFFNESS_RESPONSIVE);
-            CaspianPhysics.animateSpring(tabGridOverlay, DynamicAnimation.TRANSLATION_Y, 0f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
+            FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_X, 1.0f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_Y, 1.0f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
 
             if (browserContentLayout != null) {
                 browserContentLayout.animate().cancel();
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.SCALE_X, 0.92f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.SCALE_Y, 0.92f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.TRANSLATION_Y, dpToPx(16), CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
+                FlowMotion.presentBackdrop(browserContentLayout, true);
+                FlowMotion.animateSpring(browserContentLayout, DynamicAnimation.TRANSLATION_Y, dpToPx(16), FlowMotion.SHEET_PRESENT);
             }
         }
 
@@ -3110,13 +2932,12 @@ public class MainActivity extends AppCompatActivity {
             }
             if (browserContentLayout != null) {
                 browserContentLayout.animate().cancel();
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.SCALE_X, 1.0f, CaspianPhysics.DAMPING_BOUNCY, CaspianPhysics.STIFFNESS_RESPONSIVE);
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.SCALE_Y, 1.0f, CaspianPhysics.DAMPING_BOUNCY, CaspianPhysics.STIFFNESS_RESPONSIVE);
-                CaspianPhysics.animateSpring(browserContentLayout, DynamicAnimation.TRANSLATION_Y, 0f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
+                FlowMotion.dismissBackdrop(browserContentLayout, true);
+                FlowMotion.animateSpring(browserContentLayout, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
             }
             tabGridOverlay.animate().cancel();
-            CaspianPhysics.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_X, 0.86f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
-            CaspianPhysics.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_Y, 0.86f, CaspianPhysics.DAMPING_SMOOTH, CaspianPhysics.STIFFNESS_RESPONSIVE);
+            FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_X, 0.86f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_Y, 0.86f, FlowMotion.CARD_MORPH);
             tabGridOverlay.animate()
                     .alpha(0.0f)
                     .translationY(dpToPx(24))
@@ -3124,17 +2945,6 @@ public class MainActivity extends AppCompatActivity {
                     .setInterpolator(new PathInterpolator(0.3f, 0f, 0.8f, 0.15f))
                     .withEndAction(this::finishTabGridClose)
                     .start();
-
-            if (browserContentLayout != null) {
-                browserContentLayout.animate().cancel();
-                browserContentLayout.animate()
-                        .scaleX(1.0f)
-                        .scaleY(1.0f)
-                        .translationY(0f)
-                        .setDuration(200)
-                        .setInterpolator(new OvershootInterpolator(1.08f))
-                        .start();
-            }
 
             selectedGridTabIds.clear();
             isGridSelectionMode = false;
@@ -3192,7 +3002,9 @@ public class MainActivity extends AppCompatActivity {
     private void renderTabNormalGridCards(String filterQuery) {
         if (tabGridContentLayout == null) return;
         tabGridContentLayout.removeAllViews();
-        if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
+        if (tabGridDockTabCount != null) {
+            tabGridDockTabCount.setText(tabsList.size() + (tabsList.size() == 1 ? " Tab" : " Tabs"));
+        }
 
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int totalHorizontalPaddingPx = dpToPx(14 * 2 + 6 * 4);
@@ -3213,7 +3025,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupBannerTitle != null) {
                         tabGridGroupBannerTitle.setText((activeGroup.icon != null ? activeGroup.icon + " " : "") + activeGroup.title);
                     }
-                    int gCol = TabSwitcherChrome.groupColor(browserChrome(), activeGroup.color);
+                    int gCol = TabSwitcherController.groupColor(browserChrome(), activeGroup.color);
                     if (tabGridGroupColorDot != null) {
                         GradientDrawable dotGd = new GradientDrawable();
                         dotGd.setShape(GradientDrawable.OVAL);
@@ -3243,7 +3055,7 @@ public class MainActivity extends AppCompatActivity {
                         final TabGroup gToUngroup = activeGroup;
                         btnTabGridGroupUngroup.setOnClickListener(v -> {
                             playUiFeedbackSound("tap");
-                            tabGroupsList.remove(gToUngroup);
+                            tabSwitcherController.ungroup(gToUngroup.id);
                             currentGridGroupId = null;
                             saveTabGroups();
                             updateOmniboxTabStrip();
@@ -3408,44 +3220,27 @@ public class MainActivity extends AppCompatActivity {
 
                 if (event.getLocalState() instanceof MultiTabDragState) {
                     MultiTabDragState multiState = (MultiTabDragState) event.getLocalState();
-                    List<TabItem> tabsToMove = new ArrayList<>();
-                    for (TabItem t : tabsList) {
-                        if (multiState.tabIds.contains(t.id)) {
-                            tabsToMove.add(t);
-                        }
-                    }
-                    if (!tabsToMove.isEmpty()) {
-                        TabItem targetTab = (targetIdx >= 0 && targetIdx < tabsList.size()) ? tabsList.get(targetIdx) : null;
-                        tabsList.removeAll(tabsToMove);
-                        int insertIdx = targetTab != null ? tabsList.indexOf(targetTab) : tabsList.size();
-                        if (insertIdx < 0) insertIdx = tabsList.size();
-                        tabsList.addAll(insertIdx, tabsToMove);
+                    TabItem targetTab = (targetIdx >= 0 && targetIdx < tabsList.size()) ? tabsList.get(targetIdx) : null;
+                    int movedCount = tabSwitcherController.reorderTabsByDrag(multiState.tabIds, targetTab != null ? targetTab.id : null);
+                    tabSwitcherController.endMultiTabDrag();
+                    if (movedCount > 0) {
                         saveOpenTabsState();
                         renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
                         playAssetSound("sfx/pop_click.mp3");
-                        Toast.makeText(this, "Moved " + tabsToMove.size() + " tabs", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Moved " + movedCount + " tabs", Toast.LENGTH_SHORT).show();
                         return true;
                     }
                 } else if (event.getLocalState() instanceof TabItem) {
                     TabItem sourceTab = (TabItem) event.getLocalState();
-                    if (targetIdx != -1 && targetIdx < tabsList.size()) {
-                        int fromIdx = tabsList.indexOf(sourceTab);
-                        if (fromIdx != -1 && fromIdx != targetIdx) {
-                            tabsList.remove(fromIdx);
-                            tabsList.add(targetIdx, sourceTab);
-                            saveOpenTabsState();
-                            renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
-                            playAssetSound("sfx/pop_click.mp3");
-                            return true;
-                        }
+                    if (targetIdx != -1 && tabSwitcherController.reorderSingleTab(sourceTab.id, targetIdx)) {
+                        saveOpenTabsState();
+                        renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
+                        playAssetSound("sfx/pop_click.mp3");
+                        return true;
                     }
                 } else if (event.getLocalState() instanceof TabGroup) {
                     TabGroup srcG = (TabGroup) event.getLocalState();
-                    int fromIdx = tabGroupsList.indexOf(srcG);
-                    int toIdx = tabGroupsList.size() - 1;
-                    if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
-                        tabGroupsList.remove(fromIdx);
-                        tabGroupsList.add(toIdx, srcG);
+                    if (tabSwitcherController.moveGroup(srcG, tabGroupsList.size() - 1)) {
                         saveTabGroups();
                         updateOmniboxTabStrip();
                         renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
@@ -3518,11 +3313,13 @@ public class MainActivity extends AppCompatActivity {
 
         if (browserContentLayout != null) {
             browserContentLayout.animate().cancel();
-            browserContentLayout.animate().scaleX(1f).scaleY(1f).translationY(0f)
-                    .setDuration(245).setInterpolator(easing).start();
+            FlowMotion.dismissBackdrop(browserContentLayout, true);
+            FlowMotion.animateSpring(browserContentLayout, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
         }
         tabGridOverlay.animate().cancel();
-        tabGridOverlay.animate().alpha(0f).setDuration(245).setInterpolator(easing)
+        FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_X, 1.0f, FlowMotion.CARD_MORPH);
+        FlowMotion.animateSpring(tabGridOverlay, DynamicAnimation.SCALE_Y, 1.0f, FlowMotion.CARD_MORPH);
+        tabGridOverlay.animate().alpha(0f).setDuration(220).setInterpolator(easing)
                 .withEndAction(this::finishTabGridClose).start();
     }
 
@@ -3535,6 +3332,7 @@ public class MainActivity extends AppCompatActivity {
         isRecentsTransitionAnimating = false;
         resetTabGridMotion(tabGridOverlay);
         resetTabGridMotion(browserContentLayout);
+        FlowMotion.dismissBackdrop(browserContentLayout, false);
     }
 
     private void resetTabGridMotion(View view) {
@@ -3588,7 +3386,9 @@ public class MainActivity extends AppCompatActivity {
     private void renderTabRecentsCards(String filterQuery) {
         if (tabRecentsContainer == null) return;
         tabRecentsContainer.removeAllViews();
-        if (tabGridDockTabCount != null) tabGridDockTabCount.setText(String.valueOf(tabsList.size()));
+        if (tabGridDockTabCount != null) {
+            tabGridDockTabCount.setText(tabsList.size() + (tabsList.size() == 1 ? " Tab" : " Tabs"));
+        }
 
         int overlayWidth = tabGridOverlay.getWidth();
         int overlayHeight = tabGridOverlay.getHeight();
@@ -3619,7 +3419,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tabGridGroupBannerTitle != null) {
                         tabGridGroupBannerTitle.setText((activeGroup.icon != null ? activeGroup.icon + " " : "") + activeGroup.title);
                     }
-                    int gCol = TabSwitcherChrome.groupColor(browserChrome(), activeGroup.color);
+                    int gCol = TabSwitcherController.groupColor(browserChrome(), activeGroup.color);
                     if (tabGridGroupColorDot != null) {
                         GradientDrawable dotGd = new GradientDrawable();
                         dotGd.setShape(GradientDrawable.OVAL);
@@ -3649,7 +3449,7 @@ public class MainActivity extends AppCompatActivity {
                         final TabGroup gToUngroup = activeGroup;
                         btnTabGridGroupUngroup.setOnClickListener(v -> {
                             playUiFeedbackSound("tap");
-                            tabGroupsList.remove(gToUngroup);
+                            tabSwitcherController.ungroup(gToUngroup.id);
                             currentGridGroupId = null;
                             saveTabGroups();
                             updateOmniboxTabStrip();
@@ -3799,11 +3599,11 @@ public class MainActivity extends AppCompatActivity {
         cardLp.setMargins(dpToPx(10), 0, dpToPx(10), 0);
         card.setLayoutParams(cardLp);
 
-        card.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, 0, 26));
+        card.setBackground(FloatingBrowserWindow.shape(this, chrome.surface, 0, 20));
         card.setElevation(dpToPx(isActive ? 8 : 3));
         card.setClipToOutline(true);
-        GradientDrawable borderOverlay = FloatingBrowserWindow.shape(this, Color.TRANSPARENT, 0, 26);
-        TabSwitcherChrome.styleFrame(this, chrome, borderOverlay, isActive, isSelected);
+        GradientDrawable borderOverlay = FloatingBrowserWindow.shape(this, Color.TRANSPARENT, 0, 20);
+        TabSwitcherController.styleFrame(this, chrome, borderOverlay, isActive, isSelected);
         card.setForeground(borderOverlay);
 
         LinearLayout placeholder = new LinearLayout(this);
@@ -3842,7 +3642,7 @@ public class MainActivity extends AppCompatActivity {
         if (isSelected) {
             View selectionTint = new View(this);
             selectionTint.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            selectionTint.setBackgroundColor(TabSwitcherChrome.selectionWash(chrome));
+            selectionTint.setBackgroundColor(TabSwitcherController.selectionWash(chrome));
             card.addView(selectionTint);
 
             FrameLayout selBadge = new FrameLayout(this);
@@ -4256,7 +4056,7 @@ public class MainActivity extends AppCompatActivity {
         cardLp.setMargins(dpToPx(10), 0, dpToPx(10), 0);
         card.setLayoutParams(cardLp);
 
-        int groupColor = TabSwitcherChrome.groupColor(chrome, group.color);
+        int groupColor = TabSwitcherController.groupColor(chrome, group.color);
         int fadedBg = androidx.core.graphics.ColorUtils.blendARGB(chrome.surface, groupColor, .10f);
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(fadedBg);
@@ -4271,7 +4071,7 @@ public class MainActivity extends AppCompatActivity {
         borderOverlay.setCornerRadius(dpToPx(26));
         if (isGroupSelected) {
             borderOverlay.setStroke(dpToPx(2), chrome.tint);
-            borderOverlay.setColor(TabSwitcherChrome.selectionWash(chrome));
+            borderOverlay.setColor(TabSwitcherController.selectionWash(chrome));
         } else {
             borderOverlay.setStroke(dpToPx(2.5f), groupColor);
             borderOverlay.setColor(0x00000000);
@@ -4619,7 +4419,7 @@ public class MainActivity extends AppCompatActivity {
         borderOverlay.setCornerRadius(dpToPx(26));
         if (isSplitSelected) {
             borderOverlay.setStroke(dpToPx(2), chrome.tint);
-            borderOverlay.setColor(TabSwitcherChrome.selectionWash(chrome));
+            borderOverlay.setColor(TabSwitcherController.selectionWash(chrome));
         } else if (isActive) {
             borderOverlay.setStroke(dpToPx(2.5f), chrome.accent);
             borderOverlay.setColor(0x00000000);
@@ -5279,7 +5079,7 @@ public class MainActivity extends AppCompatActivity {
             uLp.setMarginEnd(dpToPx(6));
             ungroupBtn.setLayoutParams(uLp);
             ungroupBtn.setOnClickListener(v -> {
-                tabGroupsList.remove(existingGroup);
+                tabSwitcherController.ungroup(existingGroup.id);
                 if (existingGroup.id.equals(currentGridGroupId)) currentGridGroupId = null;
                 saveTabGroups();
                 updateOmniboxTabStrip();
@@ -5362,7 +5162,7 @@ public class MainActivity extends AppCompatActivity {
         card.setLayoutParams(lp);
 
         GradientDrawable gd = new GradientDrawable();
-        int groupColor = TabSwitcherChrome.groupColor(chrome, group.color);
+        int groupColor = TabSwitcherController.groupColor(chrome, group.color);
         gd.setColor(androidx.core.graphics.ColorUtils.blendARGB(chrome.surface, groupColor, .10f));
         gd.setCornerRadius(dpToPx(22));
         gd.setStroke(dpToPx(1), groupColor);
@@ -5787,7 +5587,7 @@ public class MainActivity extends AppCompatActivity {
             playAssetSound("sfx/pop_button_v2.mp3");
             List<Integer> pairIds = Arrays.asList(leftTab.id, rightTab.id);
             ClipData clipData = ClipData.newPlainText("split_pair", leftTab.id + "," + rightTab.id);
-            MultiTabDragState state = new MultiTabDragState(pairIds, leftTab.id);
+            MultiTabDragState state = tabSwitcherController.beginMultiTabDrag(pairIds, leftTab.id);
             View.DragShadowBuilder shadow = new View.DragShadowBuilder(v);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 v.startDragAndDrop(clipData, shadow, state, 0);
@@ -6155,7 +5955,7 @@ public class MainActivity extends AppCompatActivity {
         lp.setMargins(dpToPx(6), dpToPx(6), dpToPx(6), dpToPx(6));
         card.setLayoutParams(lp);
 
-        GradientDrawable gd = TabSwitcherChrome.card(this, chrome, isActive, isSelected, 22);
+        GradientDrawable gd = TabSwitcherController.card(this, chrome, isActive, isSelected, 20);
         card.setBackground(gd);
         card.setPadding(dpToPx(10), dpToPx(10), dpToPx(10), dpToPx(10));
 
@@ -6320,13 +6120,8 @@ public class MainActivity extends AppCompatActivity {
             caskBadge.setGravity(Gravity.CENTER);
             caskBadge.setPadding(dpToPx(5), dpToPx(2), dpToPx(5), dpToPx(2));
             GradientDrawable caskGd = new GradientDrawable();
-            caskGd.setColor(chrome.surface);
+            caskGd.setColor(chrome.fill);
             caskGd.setCornerRadius(dpToPx(10));
-            if (tab.caskColor != null && !tab.caskColor.isEmpty()) {
-                try {
-                    caskGd.setStroke(dpToPx(1), Color.parseColor(tab.caskColor));
-                } catch (Exception ignored) {}
-            }
             caskBadge.setBackground(caskGd);
             bottomRow.addView(caskBadge);
         }
@@ -6483,7 +6278,7 @@ public class MainActivity extends AppCompatActivity {
 
             if (selectedGridTabIds.size() > 1 && selectedGridTabIds.contains(tab.id)) {
                 ClipData clipData = ClipData.newPlainText("multi_tabs", TextUtils.join(",", selectedGridTabIds));
-                MultiTabDragState state = new MultiTabDragState(selectedGridTabIds, tab.id);
+                MultiTabDragState state = tabSwitcherController.beginMultiTabDrag(selectedGridTabIds, tab.id);
                 View.DragShadowBuilder shadow = new View.DragShadowBuilder(v);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     v.startDragAndDrop(clipData, shadow, state, 0);
@@ -6541,54 +6336,29 @@ public class MainActivity extends AppCompatActivity {
                     v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start();
                     if (event.getLocalState() instanceof MultiTabDragState) {
                         MultiTabDragState multiState = (MultiTabDragState) event.getLocalState();
-                        List<TabItem> tabsToMove = new ArrayList<>();
-                        for (TabItem t : tabsList) {
-                            if (multiState.tabIds.contains(t.id)) {
-                                tabsToMove.add(t);
-                            }
-                        }
-                        int toIdx = tabsList.indexOf(tab);
-                        if (toIdx != -1 && !tabsToMove.isEmpty()) {
-                            tabsList.removeAll(tabsToMove);
-                            int insertIdx = tabsList.indexOf(tab);
-                            if (insertIdx < 0) insertIdx = toIdx;
-                            tabsList.addAll(insertIdx, tabsToMove);
+                        int movedCount = tabSwitcherController.reorderTabsByDrag(multiState.tabIds, tab.id);
+                        tabSwitcherController.endMultiTabDrag();
+                        if (movedCount > 0) {
                             saveOpenTabsState();
                             renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
                             playAssetSound("sfx/pop_click.mp3");
-                            Toast.makeText(this, "Moved " + tabsToMove.size() + " tabs", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "Moved " + movedCount + " tabs", Toast.LENGTH_SHORT).show();
                             return true;
                         }
                     } else if (event.getLocalState() instanceof TabItem) {
                         TabItem sourceTab = (TabItem) event.getLocalState();
                         if (sourceTab.id != tab.id) {
                             if (currentGridGroupId != null) {
-                                TabGroup activeG = null;
-                                for (TabGroup g : tabGroupsList) {
-                                    if (g.id.equals(currentGridGroupId)) {
-                                        activeG = g;
-                                        break;
-                                    }
-                                }
-                                if (activeG != null) {
-                                    int fromIdx = activeG.tabIds.indexOf(sourceTab.id);
-                                    int toIdx = activeG.tabIds.indexOf(tab.id);
-                                    if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
-                                        activeG.tabIds.remove(fromIdx);
-                                        activeG.tabIds.add(toIdx, sourceTab.id);
-                                        saveTabGroups();
-                                        updateOmniboxTabStrip();
-                                        renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
-                                        playAssetSound("sfx/pop_click.mp3");
-                                        return true;
-                                    }
+                                if (tabSwitcherController.reorderGroupTab(currentGridGroupId, sourceTab.id, tab.id)) {
+                                    saveTabGroups();
+                                    updateOmniboxTabStrip();
+                                    renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
+                                    playAssetSound("sfx/pop_click.mp3");
+                                    return true;
                                 }
                             } else {
-                                int fromIdx = tabsList.indexOf(sourceTab);
                                 int toIdx = tabsList.indexOf(tab);
-                                if (fromIdx != -1 && toIdx != -1) {
-                                    tabsList.remove(fromIdx);
-                                    tabsList.add(toIdx, sourceTab);
+                                if (toIdx != -1 && tabSwitcherController.reorderSingleTab(sourceTab.id, toIdx)) {
                                     saveOpenTabsState();
                                     renderTabGridCards(tabGridSearchInput != null ? tabGridSearchInput.getText().toString() : "");
                                     playAssetSound("sfx/pop_click.mp3");
@@ -6600,6 +6370,7 @@ public class MainActivity extends AppCompatActivity {
                     return false;
 
                 case DragEvent.ACTION_DRAG_ENDED:
+                    tabSwitcherController.endMultiTabDrag();
                     v.setAlpha(1.0f);
                     v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start();
                     if (selectedGridTabIds.contains(tab.id)) {
@@ -6618,39 +6389,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void mergeTabsIntoGroup(int sourceTabId, int targetTabId) {
-        TabItem sourceTab = getTabById(sourceTabId);
-        TabItem targetTab = getTabById(targetTabId);
-        if (sourceTab == null || targetTab == null) return;
-
-        TabGroup existingGroup = null;
-        for (TabGroup g : tabGroupsList) {
-            if (g.tabIds.contains(targetTabId)) {
-                existingGroup = g;
-                break;
-            }
+        if (tabSwitcherController.mergeTabsIntoGroup(
+                sourceTabId, targetTabId, "group_" + System.currentTimeMillis(), "#00E5FF", "📁") == null) {
+            return;
         }
-
-        if (existingGroup != null) {
-            for (TabGroup g : tabGroupsList) {
-                g.tabIds.remove((Integer) sourceTabId);
-            }
-            if (!existingGroup.tabIds.contains(sourceTabId)) {
-                existingGroup.tabIds.add(sourceTabId);
-            }
-        } else {
-            for (TabGroup g : tabGroupsList) {
-                g.tabIds.remove((Integer) sourceTabId);
-                g.tabIds.remove((Integer) targetTabId);
-            }
-            String groupTitle = "Group (" + (targetTab.title != null ? targetTab.title : "Tabs") + ")";
-            if (groupTitle.length() > 22) groupTitle = groupTitle.substring(0, 20) + "…";
-            TabGroup newGroup = new TabGroup("group_" + System.currentTimeMillis(), groupTitle, "#00E5FF", "📁");
-            newGroup.tabIds.add(targetTabId);
-            newGroup.tabIds.add(sourceTabId);
-            tabGroupsList.add(newGroup);
-        }
-
-        tabGroupsList.removeIf(g -> g.tabIds.isEmpty());
         saveTabGroups();
         updateOmniboxTabStrip();
         saveOpenTabsState();
@@ -6661,25 +6403,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void addTabToGroup(int sourceTabId, String groupId) {
         TabItem sourceTab = getTabById(sourceTabId);
-        if (sourceTab == null) return;
+        TabGroup targetGroup = tabSwitcherController.getGroupById(groupId);
+        if (sourceTab == null || targetGroup == null) return;
+        if (!tabSwitcherController.addTabToGroup(sourceTabId, groupId)) return;
 
-        TabGroup targetGroup = null;
-        for (TabGroup g : tabGroupsList) {
-            if (g.id.equals(groupId)) {
-                targetGroup = g;
-                break;
-            }
-        }
-        if (targetGroup == null) return;
-
-        for (TabGroup g : tabGroupsList) {
-            g.tabIds.remove((Integer) sourceTabId);
-        }
-        if (!targetGroup.tabIds.contains(sourceTabId)) {
-            targetGroup.tabIds.add(sourceTabId);
-        }
-
-        tabGroupsList.removeIf(g -> g.tabIds.isEmpty());
         saveTabGroups();
         updateOmniboxTabStrip();
         saveOpenTabsState();
@@ -6709,104 +6436,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void updateYouTubeLiveState(boolean isPlaying, boolean isMuted, Integer tabId) {
-        TabItem targetTab = tabId != null && tabId > 0 ? getTabById(tabId) : getTabById(activeTabId);
-        if (isPlaying && targetTab != null && targetTab.isRestoredFromSavedState) {
-            targetTab.isRestoredFromSavedState = false;
-            if (targetTab.webView != null) {
-                targetTab.webView.evaluateJavascript(
-                        "(function() { try { window.__caspian_explicit_pause = true; if(window.__CaspianYouTube && typeof window.__CaspianYouTube.pauseVideo === 'function') window.__CaspianYouTube.pauseVideo(); else { var v = document.querySelectorAll('video, audio'); for(var i=0;i<v.length;i++) v[i].pause(); } } catch(e){} })();", null
-                );
-            }
-            return;
+        if (mediaSessionController != null) {
+            mediaSessionController.updateYouTubeLiveState(isPlaying, isMuted, tabId);
         }
-
-        if (isPlaying) {
-            hasYouTubePlaybackStarted = true;
-        }
-        boolean stateChanged = false;
-        if (tabId != null && tabId > 0) {
-            TabItem tab = getTabById(tabId);
-            if (tab != null) {
-                if (tab.isPlayingAudio != isPlaying || tab.isMuted != isMuted) {
-                    tab.isPlayingAudio = isPlaying;
-                    tab.isMuted = isMuted;
-                    stateChanged = true;
-                }
-            }
-        } else {
-            TabItem cur = getTabById(activeTabId);
-            if (cur != null) {
-                if (cur.isPlayingAudio != isPlaying || cur.isMuted != isMuted) {
-                    cur.isPlayingAudio = isPlaying;
-                    cur.isMuted = isMuted;
-                    stateChanged = true;
-                }
-            }
-        }
-        if (tabId == null || tabId <= 0 || tabId == activeTabId) {
-            if (ytRemotePlayPause != null) {
-                ytRemotePlayPause.setImageResource(isPlaying ? R.drawable.ic_pod_pause : R.drawable.ic_pod_play);
-            }
-            if (ytTimelinePlayPause != null) {
-                ytTimelinePlayPause.setImageResource(isPlaying ? R.drawable.ic_pod_pause : R.drawable.ic_pod_play);
-            }
-            if (ytRemoteMute != null) {
-                ytRemoteMute.setImageResource(isMuted ? R.drawable.ic_pod_mute : R.drawable.ic_pod_unmute);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode()) {
-                updatePiPActions();
-            }
-        }
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-            return;
-        }
-        if (hasYouTubePlaybackStarted && (stateChanged || lastNotifIsPlaying == null)) {
-            updateMediaPlaybackNotification(isPlaying);
-        }
-        manageYouTubeWakeLock(isPlaying);
-    }
-
-    private final Handler ytWakeLockHandler = new Handler(Looper.getMainLooper());
-    private final Runnable ytWakeLockReleaseRunnable = () -> {
-        try {
-            if (youtubeWakeLock != null && youtubeWakeLock.isHeld()) {
-                youtubeWakeLock.release();
-            }
-        } catch (Exception ignored) {}
-    };
-
-    private void manageYouTubeWakeLock(boolean acquire) {
-        try {
-            if (acquire) {
-                ytWakeLockHandler.removeCallbacks(ytWakeLockReleaseRunnable);
-                if (youtubeWakeLock == null) {
-                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                    if (pm != null) {
-                        youtubeWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Caspian:YouTubePlayback");
-                    }
-                }
-                if (youtubeWakeLock != null && !youtubeWakeLock.isHeld()) {
-                    youtubeWakeLock.acquire(4 * 60 * 60 * 1000L); // 4-hour max safety timeout
-                }
-            } else {
-                if (hasYouTubePlaybackStarted && hasAnyYouTubeTab()) {
-                    // Retain wake lock for 3-minute grace period during track transitions and lock screen pause
-                    ytWakeLockHandler.removeCallbacks(ytWakeLockReleaseRunnable);
-                    ytWakeLockHandler.postDelayed(ytWakeLockReleaseRunnable, 3 * 60 * 1000L);
-                } else {
-                    ytWakeLockHandler.removeCallbacks(ytWakeLockReleaseRunnable);
-                    if (youtubeWakeLock != null && youtubeWakeLock.isHeld()) {
-                        youtubeWakeLock.release();
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
     }
 
     public void applyPruningSettings(int limit, String mode, boolean enabled) {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit()
                 .putString("chat_message_limit", String.valueOf(limit))
                 .putString("chat_pruning_mode", mode)
@@ -6815,23 +6451,18 @@ public class MainActivity extends AppCompatActivity {
 
         for (TabItem tab : tabsList) {
             if (tab.webView != null) {
-                tab.webView.evaluateJavascript(
-                        String.format("if (window.__CASPIAN_PRUNER_UPDATE) window.__CASPIAN_PRUNER_UPDATE(%d, '%s', %b);", limit, mode, enabled), null
-                );
+                bridgeDispatcher.dispatchPrunerUpdate(evalTarget(tab.webView), null, limit, mode, enabled);
             }
         }
 
-        if (controlWebView != null) {
-            String sheetSyncJs = String.format("if (typeof window.syncPrunerSettingsFromNative === 'function') window.syncPrunerSettingsFromNative(%d, '%s', %b);", limit, mode, enabled);
-            controlWebView.evaluateJavascript(sheetSyncJs, null);
-        }
+        bridgeDispatcher.syncPrunerSettingsFromNative(evalTarget(controlWebView), limit, mode, enabled);
 
         updateChatgptDockButtons();
     }
 
     private void loadPodPreferences() {
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             podShape = prefs.getString("pod_shape", "circle");
             podScale = prefs.getFloat("pod_scale", 1.0f);
             podStartColor = prefs.getString("pod_start_color", "#00C4FF");
@@ -6847,7 +6478,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void savePodPreferences() {
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit()
                     .putString("pod_shape", podShape)
                     .putFloat("pod_scale", podScale)
@@ -6894,25 +6525,25 @@ public class MainActivity extends AppCompatActivity {
                 ytFloatingRemoteContainer.setScaleX(scale);
                 ytFloatingRemoteContainer.setScaleY(scale);
             }
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("yt_pod_scale", String.valueOf(scale)).apply();
+            flowPrefs().edit().putString("yt_pod_scale", String.valueOf(scale)).apply();
         } else if ("google_dock".equalsIgnoreCase(type) || "google_search".equalsIgnoreCase(type)) {
             if (searchNavContainer != null) {
                 searchNavContainer.setScaleX(scale);
                 searchNavContainer.setScaleY(scale);
             }
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("google_dock_scale", String.valueOf(scale)).apply();
+            flowPrefs().edit().putString("google_dock_scale", String.valueOf(scale)).apply();
         } else if ("chatgpt_dock".equalsIgnoreCase(type)) {
             if (chatgptDockContainer != null) {
                 chatgptDockContainer.setScaleX(scale);
                 chatgptDockContainer.setScaleY(scale);
             }
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("chatgpt_dock_scale", String.valueOf(scale)).apply();
+            flowPrefs().edit().putString("chatgpt_dock_scale", String.valueOf(scale)).apply();
         } else if ("gemini_dock".equalsIgnoreCase(type)) {
             if (geminiDockContainer != null) {
                 geminiDockContainer.setScaleX(scale);
                 geminiDockContainer.setScaleY(scale);
             }
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("gemini_dock_scale", String.valueOf(scale)).apply();
+            flowPrefs().edit().putString("gemini_dock_scale", String.valueOf(scale)).apply();
         }
     }
 
@@ -6954,48 +6585,47 @@ public class MainActivity extends AppCompatActivity {
             float radiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, radiusDp, getResources().getDisplayMetrics());
             floatingCaspianCard.setRadius(radiusPx);
 
-            int startC = Color.parseColor(podStartColor);
-            int endC = Color.parseColor(podEndColor);
-            GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{startC, endC});
-            gd.setCornerRadius(radiusPx);
+            BrowserChrome chrome = browserChrome();
             if (floatingCaspianIcon != null) {
-                floatingCaspianIcon.setBackground(gd);
+                floatingCaspianIcon.setBackground(chrome.elevatedPanel(this, Math.round(radiusDp)));
+                floatingCaspianIcon.setColorFilter(chrome.accent);
             }
             floatingCaspianCard.setCardBackgroundColor(Color.TRANSPARENT);
             floatingCaspianCard.setAlpha(1.0f);
 
-            if (omniboxShieldIcon != null) omniboxShieldIcon.setColorFilter(startC);
-            if (omniboxVoiceBtn != null) omniboxVoiceBtn.setColorFilter(startC);
-            if (omniboxTabsCount != null) omniboxTabsCount.setTextColor(startC);
+            int accentColor = chrome.accent;
+            if (omniboxShieldIcon != null) omniboxShieldIcon.setColorFilter(accentColor);
+            if (omniboxVoiceBtn != null) omniboxVoiceBtn.setColorFilter(accentColor);
+            if (omniboxTabsCount != null) omniboxTabsCount.setTextColor(chrome.text);
 
             if (speechWaveformView != null) {
-                speechWaveformView.setWaveColors(startC, endC);
+                speechWaveformView.setWaveColors(chrome.primary, chrome.secondary);
             }
 
             if (ytTimelineCurrentTime != null) {
-                ytTimelineCurrentTime.setTextColor(startC);
+                ytTimelineCurrentTime.setTextColor(accentColor);
             }
             if (ytTimelinePlayPause != null) {
-                ytTimelinePlayPause.setColorFilter(startC);
+                ytTimelinePlayPause.setColorFilter(accentColor);
             }
             if (ytTimelineCollapse != null) {
-                ytTimelineCollapse.setColorFilter(startC);
+                ytTimelineCollapse.setColorFilter(accentColor);
             }
             if (ytTimelineSeekbar != null) {
-                ytTimelineSeekbar.setThumbTintList(ColorStateList.valueOf(startC));
-                ytTimelineSeekbar.setProgressTintList(ColorStateList.valueOf(startC));
+                ytTimelineSeekbar.setThumbTintList(ColorStateList.valueOf(accentColor));
+                ytTimelineSeekbar.setProgressTintList(ColorStateList.valueOf(accentColor));
             }
             if (ytRemoteVolumeBtn != null) {
-                ytRemoteVolumeBtn.setTextColor(startC);
+                ytRemoteVolumeBtn.setTextColor(accentColor);
             }
             if (ytRemoteTimeline != null && ytFloatingTimelineBar != null && ytFloatingTimelineBar.getVisibility() == View.VISIBLE) {
-                ytRemoteTimeline.setColorFilter(startC);
+                ytRemoteTimeline.setColorFilter(accentColor);
             }
             if (ytRemotePip != null) {
                 ytRemotePip.setColorFilter(0xFFFFFFFF);
             }
         } catch (Exception e) {
-            floatingCaspianCard.setCardBackgroundColor(0xFF00C4FF);
+            floatingCaspianCard.setCardBackgroundColor(Color.TRANSPARENT);
         }
     }
 
@@ -7034,11 +6664,12 @@ public class MainActivity extends AppCompatActivity {
             updateOmniboxScrimBackground();
         }
         if (omniboxHeader != null) {
-            omniboxHeader.setBackground(chrome.panel(this, 20));
+            omniboxHeader.setBackground(chrome.elevatedPanel(this, 24));
         }
         if (omniboxCapsule != null) {
-            omniboxCapsule.setBackground(chrome.panel(this, 16));
+            omniboxCapsule.setBackground(chrome.borderlessFill(this, 19));
         }
+        applyPodCustomization();
         if (omniboxEditText != null) {
             omniboxEditText.setTextColor(chrome.text);
             omniboxEditText.setHintTextColor(chrome.muted);
@@ -7079,9 +6710,7 @@ public class MainActivity extends AppCompatActivity {
         syncHubPalette(webView, currentUrl);
         if (currentUrl != null && (currentUrl.contains("youtube.com") || currentUrl.contains("music.youtube.com"))) {
             // User requested: light mode in mobile site of youtube is broken with custom theme injection, do not color switch in youtube or youtube music tabs
-            try {
-                webView.evaluateJavascript("(function(){ try { var s = document.getElementById('caspian-yt-theme-style'); if (s) s.remove(); } catch(e){} })();", null);
-            } catch (Throwable ignored) {}
+            bridgeDispatcher.removeYouTubeThemeOverride(evalTarget(webView));
             return;
         }
 
@@ -7185,14 +6814,14 @@ public class MainActivity extends AppCompatActivity {
                     "    }\n" +
                     "  } catch(e) {}\n" +
                     "})();";
-            webView.evaluateJavascript(themeJs, null);
+            bridgeDispatcher.dispatchRaw(webView, themeJs);
         } catch (Exception ignored) {}
     }
 
     public void setThemeMode(String theme) {
         this.isDarkTheme = !"light".equalsIgnoreCase(theme);
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putString("theme", isDarkTheme ? "dark" : "light").apply();
         } catch (Exception ignored) {}
         toggleHostTheme(isDarkTheme);
@@ -7207,7 +6836,7 @@ public class MainActivity extends AppCompatActivity {
             );
         } catch (Throwable ignored) {}
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putString("theme", isDark ? "dark" : "light").apply();
         } catch (Exception ignored) {}
 
@@ -7221,239 +6850,53 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // Sync to control sheet webview (Caspian Menu sheet)
-        if (controlWebView != null) {
-            controlWebView.evaluateJavascript(
-                "if (typeof window.setThemeFromHost === 'function') { window.setThemeFromHost('" + (isDark ? "dark" : "light") + "'); } " +
-                "else if (typeof window.setTheme === 'function') { window.setTheme('" + (isDark ? "dark" : "light") + "'); }",
-                null
-            );
-        }
+        bridgeDispatcher.setControlTheme(evalTarget(controlWebView), isDark);
 
         updateOmniboxState();
     }
 
     public TabItem getYouTubeTab() {
-        TabItem cur = getActiveOrDominantTab();
-        if (cur != null && cur.url != null && (cur.url.toLowerCase().contains("youtube.com") || "youtube".equalsIgnoreCase(cur.service) || "youtubemusic".equalsIgnoreCase(cur.service))) {
-            return cur;
-        }
-        if (tabsList != null) {
-            for (TabItem t : tabsList) {
-                if (t != null && t.url != null && (t.url.toLowerCase().contains("youtube.com") || "youtube".equalsIgnoreCase(t.service) || "youtubemusic".equalsIgnoreCase(t.service))) {
-                    return t;
-                }
-            }
-        }
-        return null;
-    }
-
-    public PlaybackStateCompat buildPlaybackState(boolean isPlaying, long posMs, float speed) {
-        int state = isPlaying ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
-        int repeatResId;
-        String repeatLabel;
-        if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ONE) {
-            repeatResId = R.drawable.ic_pod_repeat_one;
-            repeatLabel = "Repeat: One";
-        } else if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ALL) {
-            repeatResId = R.drawable.ic_pod_repeat;
-            repeatLabel = "Repeat: All";
-        } else {
-            repeatResId = R.drawable.ic_pod_repeat_off;
-            repeatLabel = "Repeat: Off";
-        }
-
-        int shuffleResId = (currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL)
-                ? R.drawable.ic_pod_shuffle
-                : R.drawable.ic_pod_shuffle_off;
-        String shuffleLabel = (currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL)
-                ? "Shuffle: On"
-                : "Shuffle: Off";
-
-        return new PlaybackStateCompat.Builder()
-                .setActions(PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE
-                        | PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                        | PlaybackStateCompat.ACTION_SKIP_TO_NEXT | PlaybackStateCompat.ACTION_SEEK_TO
-                        | PlaybackStateCompat.ACTION_SET_REPEAT_MODE | PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE)
-                .addCustomAction(new PlaybackStateCompat.CustomAction.Builder("ACTION_TOGGLE_SHUFFLE", shuffleLabel, shuffleResId).build())
-                .addCustomAction(new PlaybackStateCompat.CustomAction.Builder("ACTION_TOGGLE_REPEAT", repeatLabel, repeatResId).build())
-                .setState(state, posMs, speed, android.os.SystemClock.elapsedRealtime())
-                .build();
+        return mediaSessionController != null ? mediaSessionController.getYouTubeTab() : null;
     }
 
     public void previousYouTubeTrack() {
-        currentMediaThumbUrl = "";
-        currentVideoDuration = 0;
-        currentVideoTime = 0;
-        mediaArtworkToken++;
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) { window.__CaspianYouTube.previousTrack(); } " +
-                    "else { var v = document.querySelector('video'); if (v && v.currentTime > 10) { v.currentTime = 0; } " +
-                    "else { var b = document.querySelector('ytmusic-player-bar .previous-button, .previous-button, [aria-label*=\"Previous\" i], .ytp-prev-button'); if (b) b.click(); } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.previousYouTubeTrack();
     }
 
     public void nextYouTubeTrack() {
-        currentMediaThumbUrl = "";
-        currentVideoDuration = 0;
-        currentVideoTime = 0;
-        mediaArtworkToken++;
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.nextTrack(); " +
-                    "else { var p = document.getElementById('movie_player'); if (p && typeof p.nextVideo === 'function') p.nextVideo(); " +
-                    "else { var b = document.querySelector('ytmusic-player-bar .next-button, .next-button, [aria-label*=\"Next\" i], .ytp-next-button'); if (b) b.click(); } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.nextYouTubeTrack();
     }
 
     public void replayYouTubeTrack() {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube && typeof window.__CaspianYouTube.replayTrack === 'function') window.__CaspianYouTube.replayTrack(); " +
-                    "else { var v = document.querySelector('video'); if (v) { v.currentTime = 0; v.play(); } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.replayYouTubeTrack();
     }
 
     public void toggleYouTubeRepeat() {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.toggleRepeat(); " +
-                    "else { var b = document.querySelector('ytmusic-player-bar .repeat, [aria-label*=\"repeat\" i], [aria-label*=\"Repeat\" i]'); if (b) b.click(); }", null
-            );
-        } else {
-            if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_NONE) {
-                currentMediaRepeatMode = PlaybackStateCompat.REPEAT_MODE_ALL;
-            } else if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ALL) {
-                currentMediaRepeatMode = PlaybackStateCompat.REPEAT_MODE_ONE;
-            } else {
-                currentMediaRepeatMode = PlaybackStateCompat.REPEAT_MODE_NONE;
-            }
-            if (mediaSession != null) {
-                mediaSession.setRepeatMode(currentMediaRepeatMode);
-                TabItem yt = getYouTubeTab();
-                boolean isPlaying = yt != null && yt.isPlayingAudio;
-                long posMs = (long)(currentVideoTime * 1000);
-                mediaSession.setPlaybackState(buildPlaybackState(isPlaying, posMs, isPlaying ? ytCurrentSpeed : 0.0f));
-            }
-            TabItem yt = getYouTubeTab();
-            boolean isPlaying = yt != null && yt.isPlayingAudio;
-            updateMediaPlaybackNotification(isPlaying);
-        }
+        if (mediaSessionController != null) mediaSessionController.toggleYouTubeRepeat();
     }
 
     public void setYouTubeRepeatMode(int repeatMode) {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            int target = (repeatMode == PlaybackStateCompat.REPEAT_MODE_ONE) ? 2 : ((repeatMode == PlaybackStateCompat.REPEAT_MODE_ALL) ? 1 : 0);
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube && typeof window.__CaspianYouTube.setRepeatMode === 'function') window.__CaspianYouTube.setRepeatMode(" + target + ");", null
-            );
-        } else {
-            updateMediaPlaybackModes(repeatMode == PlaybackStateCompat.REPEAT_MODE_ONE ? 2 : (repeatMode == PlaybackStateCompat.REPEAT_MODE_ALL ? 1 : 0), currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL);
-        }
+        if (mediaSessionController != null) mediaSessionController.setYouTubeRepeatMode(repeatMode);
     }
 
     public void toggleYouTubeShuffle() {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.toggleShuffle(); " +
-                    "else { var b = document.querySelector('ytmusic-player-bar .shuffle, [aria-label*=\"shuffle\" i], [aria-label*=\"Shuffle\" i]'); if (b) b.click(); }", null
-            );
-        } else {
-            currentMediaShuffleMode = (currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_NONE)
-                    ? PlaybackStateCompat.SHUFFLE_MODE_ALL
-                    : PlaybackStateCompat.SHUFFLE_MODE_NONE;
-            if (mediaSession != null) {
-                mediaSession.setShuffleMode(currentMediaShuffleMode);
-                TabItem yt = getYouTubeTab();
-                boolean isPlaying = yt != null && yt.isPlayingAudio;
-                long posMs = (long)(currentVideoTime * 1000);
-                mediaSession.setPlaybackState(buildPlaybackState(isPlaying, posMs, isPlaying ? ytCurrentSpeed : 0.0f));
-            }
-            TabItem yt = getYouTubeTab();
-            boolean isPlaying = yt != null && yt.isPlayingAudio;
-            updateMediaPlaybackNotification(isPlaying);
-        }
+        if (mediaSessionController != null) mediaSessionController.toggleYouTubeShuffle();
     }
 
     public void setYouTubeShuffleMode(int shuffleMode) {
-        TabItem currentTab = getYouTubeTab();
-        boolean targetOn = (shuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL);
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube && typeof window.__CaspianYouTube.setShuffleMode === 'function') window.__CaspianYouTube.setShuffleMode(" + targetOn + ");", null
-            );
-        } else {
-            updateMediaPlaybackModes(currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ONE ? 2 : (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ALL ? 1 : 0), targetOn);
-        }
+        if (mediaSessionController != null) mediaSessionController.setYouTubeShuffleMode(shuffleMode);
     }
 
     public void updateMediaPlaybackModes(int repeatMode, boolean shuffleOn) {
-        int newRepeat = (repeatMode == 2) ? PlaybackStateCompat.REPEAT_MODE_ONE : ((repeatMode == 1) ? PlaybackStateCompat.REPEAT_MODE_ALL : PlaybackStateCompat.REPEAT_MODE_NONE);
-        int newShuffle = shuffleOn ? PlaybackStateCompat.SHUFFLE_MODE_ALL : PlaybackStateCompat.SHUFFLE_MODE_NONE;
-        if (newRepeat != currentMediaRepeatMode || newShuffle != currentMediaShuffleMode) {
-            currentMediaRepeatMode = newRepeat;
-            currentMediaShuffleMode = newShuffle;
-            if (mediaSession != null) {
-                mediaSession.setRepeatMode(currentMediaRepeatMode);
-                mediaSession.setShuffleMode(currentMediaShuffleMode);
-                TabItem yt = getYouTubeTab();
-                boolean isPlaying = yt != null && yt.isPlayingAudio;
-                long posMs = (long)(currentVideoTime * 1000);
-                mediaSession.setPlaybackState(buildPlaybackState(isPlaying, posMs, isPlaying ? ytCurrentSpeed : 0.0f));
-            }
-            TabItem yt = getYouTubeTab();
-            boolean isPlaying = yt != null && yt.isPlayingAudio;
-            updateMediaPlaybackNotification(isPlaying);
-        }
+        if (mediaSessionController != null) mediaSessionController.updateMediaPlaybackModes(repeatMode, shuffleOn);
     }
 
     public void togglePlayYouTube() {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.togglePlay(); else { var v = document.querySelector('video'); if (v) { if (v.paused) v.play(); else v.pause(); } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.togglePlayYouTube();
     }
 
     public void pauseAllYouTubePlayback() {
-        hasYouTubePlaybackStarted = false;
-        dismissMediaNotification();
-        if (tabsList != null) {
-            for (TabItem tab : tabsList) {
-                if (tab != null && tab.webView != null) {
-                    tab.isPlayingAudio = false;
-                    tab.webView.evaluateJavascript(
-                            "(function() {" +
-                            "  try {" +
-                            "    window.__caspian_explicit_pause = true;" +
-                            "    if (window.__CaspianYouTube && typeof window.__CaspianYouTube.pauseVideo === 'function') {" +
-                            "      window.__CaspianYouTube.pauseVideo();" +
-                            "    } else {" +
-                            "      var v = document.querySelectorAll('video, audio');" +
-                            "      for (var i = 0; i < v.length; i++) { try { v[i].pause(); } catch(e){} }" +
-                            "    }" +
-                            "  } catch(e) {}" +
-                            "})();", null
-                    );
-                }
-            }
-        }
-        if (ytRemotePlayPause != null) {
-            ytRemotePlayPause.setImageResource(R.drawable.ic_pod_play);
-        }
-        if (ytTimelinePlayPause != null) {
-            ytTimelinePlayPause.setImageResource(R.drawable.ic_pod_play);
-        }
+        if (mediaSessionController != null) mediaSessionController.pauseAllYouTubePlayback();
     }
 
     public void toggleFullscreenYouTube() {
@@ -7477,38 +6920,34 @@ public class MainActivity extends AppCompatActivity {
             evDown.recycle();
             evUp.recycle();
 
-            wv.postDelayed(() -> {
-                wv.evaluateJavascript(
-                        "(function(){ " +
-                        "  if (window.__CaspianYouTube && typeof window.__CaspianYouTube.toggleFullscreen === 'function') { " +
-                        "    window.__CaspianYouTube.toggleFullscreen(); " +
-                        "  } else { " +
-                        "    var fs = document.querySelector('.ytp-fullscreen-button, button.ytp-fullscreen-button, .fullscreen-icon, ytm-fullscreen-button, button[aria-label*=\"Fullscreen\"], button[aria-label*=\"fullscreen\"]'); " +
-                        "    if (fs && (fs.offsetWidth > 0 || fs.offsetHeight > 0)) { fs.click(); return; } " +
-                        "    var v = document.querySelector('video'); " +
-                        "    if (v) { " +
-                        "      if (v.paused) v.play().catch(()=>{}); " +
-                        "      if (typeof v.webkitEnterFullscreen === 'function') { try { v.webkitEnterFullscreen(); return; } catch(e){} } " +
-                        "      else if (typeof v.requestFullscreen === 'function') { try { v.requestFullscreen().catch(()=>{}); return; } catch(e){} } " +
-                        "    } " +
-                        "    if (fs) { fs.click(); } " +
-                        "  } " +
-                        "})()", null
-                );
-            }, 80);
+            wv.postDelayed(() -> bridgeDispatcher.dispatchRaw(
+                    wv,
+                    "(function(){ " +
+                    "  if (window.__CaspianYouTube && typeof window.__CaspianYouTube.toggleFullscreen === 'function') { " +
+                    "    window.__CaspianYouTube.toggleFullscreen(); " +
+                    "  } else { " +
+                    "    var fs = document.querySelector('.ytp-fullscreen-button, button.ytp-fullscreen-button, .fullscreen-icon, ytm-fullscreen-button, button[aria-label*=\"Fullscreen\"], button[aria-label*=\"fullscreen\"]'); " +
+                    "    if (fs && (fs.offsetWidth > 0 || fs.offsetHeight > 0)) { fs.click(); return; } " +
+                    "    var v = document.querySelector('video'); " +
+                    "    if (v) { " +
+                    "      if (v.paused) v.play().catch(()=>{}); " +
+                    "      if (typeof v.webkitEnterFullscreen === 'function') { try { v.webkitEnterFullscreen(); return; } catch(e){} } " +
+                    "      else if (typeof v.requestFullscreen === 'function') { try { v.requestFullscreen().catch(()=>{}); return; } catch(e){} } " +
+                    "    } " +
+                    "    if (fs) { fs.click(); } " +
+                    "  } " +
+                    "})()"
+            ), 80);
         }
     }
 
     public void showYouTubePlayerControls() {
         TabItem currentTab = getTabById(activeTabId);
         if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube && typeof window.__CaspianYouTube.showPlayerControls === 'function') { " +
-                    "  window.__CaspianYouTube.showPlayerControls(); " +
-                    "} else { " +
-                    "  var v = document.querySelector('video'); " +
-                    "  if (v) { v.controls = false; v.offsetHeight; v.controls = true; } " +
-                    "}", null
+            bridgeDispatcher.dispatchYouTubeCommandOrFallback(
+                    evalTarget(currentTab.webView),
+                    "showPlayerControls",
+                    "var v = document.querySelector('video'); if (v) { v.controls = false; v.offsetHeight; v.controls = true; }"
             );
         }
     }
@@ -7517,12 +6956,13 @@ public class MainActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             TabItem currentTab = getTabById(activeTabId);
             if (currentTab != null && currentTab.webView != null) {
-                currentTab.webView.evaluateJavascript(
+                bridgeDispatcher.dispatchRaw(
+                        currentTab.webView,
                         "try { var v = document.querySelector('video'); if (v) v.controls = false; } catch(e){}" +
                         "if (document.fullscreenElement || document.webkitFullscreenElement) { " +
                         "  if (document.exitFullscreen) document.exitFullscreen().catch(()=>{}); " +
                         "  else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); " +
-                        "}", null
+                        "}"
                 );
             }
             if (customView != null) {
@@ -7594,7 +7034,7 @@ public class MainActivity extends AppCompatActivity {
 
     public String getYtTimelineDefaultBehavior() {
         try {
-            SharedPreferences prefs = getSharedPreferences("CaspianFlowPrefs", Context.MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             return prefs.getString("yt_timeline_default_behavior", "fullscreen_only");
         } catch (Exception e) {
             return "fullscreen_only";
@@ -7633,55 +7073,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void updateYouTubeTimeLive(Integer tabId, double currentTime, double duration) {
-        TabItem ytTab = getYouTubeTab();
-        if (tabId != null && tabId > 0 && ytTab != null && tabId != ytTab.id && tabId != activeTabId) {
-            return;
+        if (mediaSessionController != null) {
+            mediaSessionController.updateYouTubeTimeLive(tabId, currentTime, duration);
         }
-        updateYouTubeTimeLive(currentTime, duration);
     }
 
     public void updateYouTubeTimeLive(double currentTime, double duration) {
-        if (isUserScrubbingTimeline) return;
-        boolean durationChanged = duration > 0 && (currentVideoDuration <= 0 || Math.abs(duration - currentVideoDuration) > 1.5);
-        currentVideoTime = currentTime;
-        currentVideoDuration = duration;
-        if (ytTimelineCurrentTime != null) {
-            ytTimelineCurrentTime.setText(formatTime(currentTime));
-        }
-        if (ytTimelineTotalTime != null) {
-            ytTimelineTotalTime.setText(formatTime(duration));
-        }
-        if (ytTimelineSeekbar != null && duration > 0) {
-            int progress = (int) Math.min(1000, Math.max(0, (currentTime / duration) * 1000));
-            ytTimelineSeekbar.setProgress(progress);
-        }
-
-        // When true duration of new song arrives, refresh MediaMetadata so lockscreen timeline shows actual song length
-        if (durationChanged && mediaSession != null && hasAnyYouTubeTab()) {
-            TabItem yt = getYouTubeTab();
-            boolean isPlaying = yt != null && yt.isPlayingAudio;
-            updateMediaPlaybackNotification(isPlaying);
-        }
-
-        long now = android.os.SystemClock.elapsedRealtime();
-        // Authoritative auto-advance: ONLY when full song genuinely reaches completion
-        if (duration > 20.0 && currentTime > 0 && (duration - currentTime) <= 0.8) {
-            if (now - lastYtAutoAdvanceTimeMs > 4000) {
-                lastYtAutoAdvanceTimeMs = now;
-                if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ONE) {
-                    replayYouTubeTrack();
-                } else {
-                    TabItem yt = getYouTubeTab();
-                    handleYouTubeVideoEnded(yt != null ? yt.id : activeTabId);
-                }
-            }
-        }
-        if (mediaSession != null && (now - lastMediaSessionTimeUpdateMs > 3000)) {
-            lastMediaSessionTimeUpdateMs = now;
-            TabItem yt = getYouTubeTab();
-            boolean isPlaying = yt != null && yt.isPlayingAudio;
-            long posMs = (long)(currentTime * 1000);
-            mediaSession.setPlaybackState(buildPlaybackState(isPlaying, posMs, isPlaying ? ytCurrentSpeed : 0.0f));
+        if (mediaSessionController != null) {
+            mediaSessionController.updateYouTubeTimeLive(currentTime, duration);
         }
     }
 
@@ -7700,12 +7099,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void seekYouTubeTo(double targetSec) {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.seekTo(" + targetSec + "); else { var v = document.querySelector('video'); if (v) v.currentTime = " + targetSec + "; }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.seekYouTubeTo(targetSec);
     }
 
     public void syncTimelineBarWidth() {
@@ -7830,8 +7224,12 @@ public class MainActivity extends AppCompatActivity {
                         }
                         TabItem tab = getTabById(activeTabId);
                         if (tab != null && tab.webView != null) {
-                            tab.webView.evaluateJavascript(
-                                    "if (window.__CaspianYouTube) window.__CaspianYouTube.setVolume(" + (progress / 100.0) + "); else { var v = document.querySelector('video'); if (v) v.volume = " + (progress / 100.0) + "; }", null
+                            double vol = progress / 100.0;
+                            bridgeDispatcher.dispatchYouTubeCommandOrFallback(
+                                    evalTarget(tab.webView),
+                                    "setVolume",
+                                    "var v = document.querySelector('video'); if (v) v.volume = " + vol + ";",
+                                    vol
                             );
                         }
                     } catch (Exception ignored) {}
@@ -7896,7 +7294,7 @@ public class MainActivity extends AppCompatActivity {
             btnCaptions.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.toggleCaptions();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "toggleCaptions");
                 }
                 popup.dismiss();
             });
@@ -7908,7 +7306,7 @@ public class MainActivity extends AppCompatActivity {
             btnLoop.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.toggleLoop();", res -> {
+                    bridgeDispatcher.dispatchYouTubeCommandWithResult(evalTarget(currentTab.webView), "toggleLoop", res -> {
                         boolean looping = "true".equalsIgnoreCase(res);
                         Toast.makeText(this, looping ? "🔁 Video Looping: ON" : "🔁 Video Looping: OFF", Toast.LENGTH_SHORT).show();
                     });
@@ -7923,7 +7321,7 @@ public class MainActivity extends AppCompatActivity {
             btnAmbient.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.toggleAmbient();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "toggleAmbient");
                 }
                 popup.dismiss();
             });
@@ -7935,7 +7333,7 @@ public class MainActivity extends AppCompatActivity {
             btnAutoplay.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.toggleAutoplay();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "toggleAutoplay");
                 }
                 popup.dismiss();
             });
@@ -7947,7 +7345,7 @@ public class MainActivity extends AppCompatActivity {
             btnPip.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.togglePip();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "togglePip");
                 }
                 popup.dismiss();
             });
@@ -7979,8 +7377,9 @@ public class MainActivity extends AppCompatActivity {
         playUiFeedbackSound("tap");
         TabItem currentTab = getTabById(activeTabId);
         if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "(function(){ if (window.__CaspianYouTube) return window.__CaspianYouTube.getAvailableQualities(); return ''; })()",
+            bridgeDispatcher.dispatchYouTubeCommandWithResult(
+                    evalTarget(currentTab.webView),
+                    "getAvailableQualities",
                     value -> runOnUiThread(() -> renderDynamicQualityPopup(anchor, value))
             );
         } else {
@@ -8082,16 +7481,18 @@ public class MainActivity extends AppCompatActivity {
             menuItems.add(new CaspianMenuItem("💬 Toggle Captions (CC)", () -> {
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript(
-                            "(function(){ var cc = document.querySelector('.ytp-subtitles-button, button.ytp-subtitles-button, button[aria-label*=\"Captions\"], button[aria-label*=\"captions\"]'); if (cc) cc.click(); })()", null
+                    bridgeDispatcher.dispatchRaw(
+                            currentTab.webView,
+                            "(function(){ var cc = document.querySelector('.ytp-subtitles-button, button.ytp-subtitles-button, button[aria-label*=\"Captions\"], button[aria-label*=\"captions\"]'); if (cc) cc.click(); })()"
                     );
                 }
             }));
             menuItems.add(new CaspianMenuItem("🔁 Toggle Loop", () -> {
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript(
-                            "(function(){ var v = document.querySelector('video'); if (v) { v.loop = !v.loop; } })()", null
+                    bridgeDispatcher.dispatchRaw(
+                            currentTab.webView,
+                            "(function(){ var v = document.querySelector('video'); if (v) { v.loop = !v.loop; } })()"
                     );
                 }
             }));
@@ -8116,38 +7517,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void toggleMuteYouTube() {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.toggleMute(); else { var v = document.querySelector('video'); if (v) { v.muted = !v.muted; } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.toggleMuteYouTube();
     }
 
     public void seekYouTube(double seconds) {
-        TabItem currentTab = getYouTubeTab();
-        if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.seekBy(" + seconds + "); else { var v = document.querySelector('video'); if (v) { v.currentTime += " + seconds + "; } }", null
-            );
-        }
+        if (mediaSessionController != null) mediaSessionController.seekYouTube(seconds);
     }
 
     public void setYouTubeSpeed(double speed) {
         TabItem currentTab = getTabById(activeTabId);
         if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript(
-                    "if (window.__CaspianYouTube) window.__CaspianYouTube.setSpeed(" + speed + "); else { var v = document.querySelector('video'); if (v) { v.playbackRate = " + speed + "; } }", null
+            bridgeDispatcher.dispatchYouTubeCommandOrFallback(
+                    evalTarget(currentTab.webView),
+                    "setSpeed",
+                    "var v = document.querySelector('video'); if (v) { v.playbackRate = " + speed + "; }",
+                    speed
             );
         }
-        ytCurrentSpeed = (float) speed;
+        if (mediaSessionController != null) {
+            mediaSessionController.setCurrentPlaybackSpeed((float) speed);
+        }
         if (ytRemoteSpeedBtn != null) ytRemoteSpeedBtn.setText(speed + "x");
     }
 
     public void setYouTubeQuality(String quality) {
         TabItem currentTab = getTabById(activeTabId);
         if (currentTab != null && currentTab.webView != null) {
-            currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.setQuality('" + quality + "');", null);
+            bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "setQuality", quality);
         }
         if (ytRemoteQualityBtn != null) {
             String label = "HD";
@@ -8167,7 +7563,7 @@ public class MainActivity extends AppCompatActivity {
     public void toggleFloatingYouTubeRemote(boolean show) {
         isYtRemoteExplicitlyHidden = !show;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putBoolean("yt_dock_enabled", show).apply();
         } catch (Exception ignored) {}
         if (ytFloatingRemoteContainer != null) {
@@ -8183,7 +7579,7 @@ public class MainActivity extends AppCompatActivity {
     public void toggleGoogleSearchDock(boolean show) {
         isSearchNavExplicitlyHidden = !show;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putBoolean("google_dock_enabled", show).apply();
         } catch (Exception ignored) {}
         if (searchNavContainer != null) {
@@ -8199,7 +7595,7 @@ public class MainActivity extends AppCompatActivity {
     public void toggleChatGPTDock(boolean show) {
         isChatgptDockExplicitlyHidden = !show;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putBoolean("chatgpt_dock_enabled", show).apply();
         } catch (Exception ignored) {}
         if (chatgptDockContainer != null) {
@@ -8215,7 +7611,7 @@ public class MainActivity extends AppCompatActivity {
     public void toggleGeminiDock(boolean show) {
         isGeminiDockExplicitlyHidden = !show;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             prefs.edit().putBoolean("gemini_dock_enabled", show).apply();
         } catch (Exception ignored) {}
         if (geminiDockContainer != null) {
@@ -8230,25 +7626,25 @@ public class MainActivity extends AppCompatActivity {
 
     public void setGoogleDockAutoCollapse(boolean enabled) {
         this.isGoogleDockAutoCollapse = enabled;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putBoolean("google_dock_autocollapse", enabled).apply();
     }
 
     public void setYtRemoteAutoCollapse(boolean enabled) {
         this.isYtRemoteAutoCollapse = enabled;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putBoolean("yt_pod_autocollapse", enabled).apply();
     }
 
     public void setChatgptDockAutoCollapse(boolean enabled) {
         this.isChatgptDockAutoCollapse = enabled;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putBoolean("chatgpt_dock_autocollapse", enabled).apply();
     }
 
     public void setGeminiDockAutoCollapse(boolean enabled) {
         this.isGeminiDockAutoCollapse = enabled;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putBoolean("gemini_dock_autocollapse", enabled).apply();
     }
 
@@ -8269,27 +7665,27 @@ public class MainActivity extends AppCompatActivity {
 
             chatgptDockToggleBtn.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
-                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 boolean curEnabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                 boolean nextEnabled = !curEnabled;
                 int limit = 5;
                 try { limit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
                 String mode = prefs.getString("chat_pruning_mode", "sliding_window");
 
-                new CaspianBridge(this).applyPruningSettings(limit, mode, nextEnabled);
+                applyPruningSettings(limit, mode, nextEnabled);
                 Toast.makeText(this, "✂️ Pruning " + (nextEnabled ? "ENABLED" : "DISABLED"), Toast.LENGTH_SHORT).show();
             });
 
             chatgptDockModeBtn.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
-                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 String curMode = prefs.getString("chat_pruning_mode", "sliding_window");
                 String nextMode = "sliding_window".equalsIgnoreCase(curMode) ? "tail" : "sliding_window";
                 int limit = 5;
                 try { limit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
                 boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
 
-                new CaspianBridge(this).applyPruningSettings(limit, nextMode, enabled);
+                applyPruningSettings(limit, nextMode, enabled);
                 Toast.makeText(this, "Mode: " + ("sliding_window".equals(nextMode) ? "Sliding Window" : "Tail Window"), Toast.LENGTH_SHORT).show();
             });
 
@@ -8300,7 +7696,7 @@ public class MainActivity extends AppCompatActivity {
                 int[] limits = {2, 4, 6, 8, 10, 14, 18, 20, 28, 48, 9999};
                 String[] labels = {"2 Messages", "4 Messages", "6 Messages", "8 Messages", "10 Messages", "14 Messages", "18 Messages", "20 Messages", "28 Messages", "48 Messages", "∞ Unlimited (Show All)"};
 
-                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 int curLimit = 5;
                 try { curLimit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
 
@@ -8315,7 +7711,7 @@ public class MainActivity extends AppCompatActivity {
                     String mode = prefs.getString("chat_pruning_mode", "sliding_window");
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
 
-                    new CaspianBridge(this).applyPruningSettings(selectedLimit, mode, enabled);
+                    applyPruningSettings(selectedLimit, mode, enabled);
                     updateChatgptDockButtons();
                     Toast.makeText(this, "Message Limit: " + (selectedLimit >= 9999 ? "Unlimited" : (selectedLimit + " msgs")), Toast.LENGTH_SHORT).show();
                     return true;
@@ -8327,10 +7723,10 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    FlowPreferences prefs = flowPrefs();
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                     int step = enabled ? -1 : -2;
-                    currentTab.webView.evaluateJavascript("if (window.__CASPIAN_PRUNER_STEP) window.__CASPIAN_PRUNER_STEP(" + step + "); else window.scrollBy({top: -400, behavior: 'smooth'});", null);
+                    bridgeDispatcher.dispatchPrunerStep(evalTarget(currentTab.webView), step, -400);
                 }
             });
 
@@ -8338,10 +7734,10 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    FlowPreferences prefs = flowPrefs();
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                     int step = enabled ? 1 : 2;
-                    currentTab.webView.evaluateJavascript("if (window.__CASPIAN_PRUNER_STEP) window.__CASPIAN_PRUNER_STEP(" + step + "); else window.scrollBy({top: 400, behavior: 'smooth'});", null);
+                    bridgeDispatcher.dispatchPrunerStep(evalTarget(currentTab.webView), step, 400);
                 }
             });
 
@@ -8464,7 +7860,7 @@ public class MainActivity extends AppCompatActivity {
             chatgptDockScroll.setVisibility(View.GONE);
             chatgptDockBall.setVisibility(View.VISIBLE);
             try {
-                SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences p = flowPrefs();
                 float sc = Float.parseFloat(p.getString("chatgpt_dock_scale", "1.0"));
                 chatgptDockContainer.setScaleX(sc);
                 chatgptDockContainer.setScaleY(sc);
@@ -8477,7 +7873,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateChatgptDockButtons() {
         if (chatgptDockToggleBtn == null) return;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
             String mode = prefs.getString("chat_pruning_mode", "sliding_window");
             int limit = 5;
@@ -8518,14 +7914,14 @@ public class MainActivity extends AppCompatActivity {
 
             geminiDockToggleBtn.setOnClickListener(v -> {
                 playUiFeedbackSound("tap");
-                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 boolean curEnabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                 boolean nextEnabled = !curEnabled;
                 int limit = 5;
                 try { limit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
                 String mode = prefs.getString("chat_pruning_mode", "sliding_window");
 
-                new CaspianBridge(this).applyPruningSettings(limit, mode, nextEnabled);
+                applyPruningSettings(limit, mode, nextEnabled);
                 updateGeminiDockButtons();
                 Toast.makeText(this, "✂️ Pruning " + (nextEnabled ? "ENABLED" : "DISABLED"), Toast.LENGTH_SHORT).show();
             });
@@ -8536,7 +7932,7 @@ public class MainActivity extends AppCompatActivity {
                 int[] limits = {2, 4, 6, 8, 10, 14, 18, 20, 28, 48, 9999};
                 String[] labels = {"2 Messages", "4 Messages", "6 Messages", "8 Messages", "10 Messages", "14 Messages", "18 Messages", "20 Messages", "28 Messages", "48 Messages", "∞ Unlimited (Show All)"};
 
-                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences prefs = flowPrefs();
                 int curLimit = 5;
                 try { curLimit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
 
@@ -8551,7 +7947,7 @@ public class MainActivity extends AppCompatActivity {
                     String mode = prefs.getString("chat_pruning_mode", "sliding_window");
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
 
-                    new CaspianBridge(this).applyPruningSettings(selectedLimit, mode, enabled);
+                    applyPruningSettings(selectedLimit, mode, enabled);
                     updateGeminiDockButtons();
                     Toast.makeText(this, "Message Limit: " + (selectedLimit >= 9999 ? "Unlimited" : (selectedLimit + " msgs")), Toast.LENGTH_SHORT).show();
                     return true;
@@ -8563,10 +7959,10 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    FlowPreferences prefs = flowPrefs();
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                     int step = enabled ? -1 : -2;
-                    currentTab.webView.evaluateJavascript("if (window.__CASPIAN_PRUNER_STEP) window.__CASPIAN_PRUNER_STEP(" + step + "); else window.scrollBy({top: -400, behavior: 'smooth'});", null);
+                    bridgeDispatcher.dispatchPrunerStep(evalTarget(currentTab.webView), step, -400);
                 }
             });
 
@@ -8574,10 +7970,10 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    FlowPreferences prefs = flowPrefs();
                     boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
                     int step = enabled ? 1 : 2;
-                    currentTab.webView.evaluateJavascript("if (window.__CASPIAN_PRUNER_STEP) window.__CASPIAN_PRUNER_STEP(" + step + "); else window.scrollBy({top: 400, behavior: 'smooth'});", null);
+                    bridgeDispatcher.dispatchPrunerStep(evalTarget(currentTab.webView), step, 400);
                 }
             });
 
@@ -8700,7 +8096,7 @@ public class MainActivity extends AppCompatActivity {
             geminiDockScroll.setVisibility(View.GONE);
             geminiDockBall.setVisibility(View.VISIBLE);
             try {
-                SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences p = flowPrefs();
                 float sc = Float.parseFloat(p.getString("gemini_dock_scale", "1.0"));
                 geminiDockContainer.setScaleX(sc);
                 geminiDockContainer.setScaleY(sc);
@@ -8713,7 +8109,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateGeminiDockButtons() {
         if (geminiDockToggleBtn == null) return;
         try {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
             int limit = 5;
             try { limit = Integer.parseInt(prefs.getString("chat_message_limit", "5")); } catch(Exception ignored){}
@@ -8767,8 +8163,9 @@ public class MainActivity extends AppCompatActivity {
                         if (!isShown) {
                             TabItem tab = getTabById(activeTabId);
                             if (tab != null && tab.webView != null) {
-                                tab.webView.evaluateJavascript(
-                                        "(function(){ var v = document.querySelector('video'); if (v && window.CaspianBridge) window.CaspianBridge.updateYouTubeTime(v.currentTime||0, v.duration||0); })()", null
+                                bridgeDispatcher.dispatchRaw(
+                                        tab.webView,
+                                        "(function(){ var v = document.querySelector('video'); if (v && window.CaspianBridge) window.CaspianBridge.updateYouTubeTime(v.currentTime||0, v.duration||0); })()"
                                 );
                             }
                         }
@@ -8787,14 +8184,15 @@ public class MainActivity extends AppCompatActivity {
                 ytTimelineSeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                        if (fromUser && currentVideoDuration > 0) {
-                            double targetSec = (progress / 1000.0) * currentVideoDuration;
+                        double duration = mediaSessionController != null ? mediaSessionController.getCurrentVideoDuration() : 0;
+                        if (fromUser && duration > 0) {
+                            double targetSec = (progress / 1000.0) * duration;
                             String timeStr = formatTime(targetSec);
                             if (ytTimelineCurrentTime != null) {
                                 ytTimelineCurrentTime.setText(timeStr);
                             }
                             if (ytTimelineScrubBubble != null && ytTimelineScrubBubbleContainer != null) {
-                                ytTimelineScrubBubble.setText(timeStr + " / " + formatTime(currentVideoDuration));
+                                ytTimelineScrubBubble.setText(timeStr + " / " + formatTime(duration));
                                 int paddingLeft = seekBar.getPaddingLeft();
                                 int paddingRight = seekBar.getPaddingRight();
                                 int availableWidth = seekBar.getWidth() - paddingLeft - paddingRight;
@@ -8831,8 +8229,9 @@ public class MainActivity extends AppCompatActivity {
 
                     @Override
                     public void onStopTrackingTouch(SeekBar seekBar) {
-                        if (currentVideoDuration > 0) {
-                            double targetSec = (seekBar.getProgress() / 1000.0) * currentVideoDuration;
+                        double duration = mediaSessionController != null ? mediaSessionController.getCurrentVideoDuration() : 0;
+                        if (duration > 0) {
+                            double targetSec = (seekBar.getProgress() / 1000.0) * duration;
                             seekYouTubeTo(targetSec);
                         }
                         isUserScrubbingTimeline = false;
@@ -8860,7 +8259,7 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.previousVideo();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "previousVideo");
                 }
             });
 
@@ -8909,7 +8308,7 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("if (window.__CaspianYouTube) window.__CaspianYouTube.nextVideo();", null);
+                    bridgeDispatcher.dispatchYouTubeCommand(evalTarget(currentTab.webView), "nextVideo");
                 }
             });
 
@@ -9019,7 +8418,7 @@ public class MainActivity extends AppCompatActivity {
             ytFloatingRemoteScroll.setVisibility(View.GONE);
             ytFloatingRemoteBall.setVisibility(View.VISIBLE);
             try {
-                SharedPreferences p = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                FlowPreferences p = flowPrefs();
                 float sc = Float.parseFloat(p.getString("yt_pod_scale", "1.0"));
                 ytFloatingRemoteContainer.setScaleX(sc);
                 ytFloatingRemoteContainer.setScaleY(sc);
@@ -9126,7 +8525,7 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("window.scrollTo({top: 0, behavior: 'smooth'});", null);
+                    bridgeDispatcher.scrollPage(evalTarget(currentTab.webView), false);
                 }
             });
 
@@ -9134,7 +8533,7 @@ public class MainActivity extends AppCompatActivity {
                 playUiFeedbackSound("tap");
                 TabItem currentTab = getTabById(activeTabId);
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.evaluateJavascript("window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});", null);
+                    bridgeDispatcher.scrollPage(evalTarget(currentTab.webView), true);
                 }
             });
 
@@ -9501,10 +8900,10 @@ public class MainActivity extends AppCompatActivity {
 
         TabItem currentTab = getActiveOrDominantTab();
         if (currentTab != null) {
-            String fullUrl = currentTab.webView != null && currentTab.webView.getUrl() != null ? currentTab.webView.getUrl() : (currentTab.url != null ? currentTab.url : "");
-            if ("file:///android_asset/launch_hub.html".equalsIgnoreCase(fullUrl)) {
-                fullUrl = "caspian://hub";
-            }
+            String fullUrl = OmniboxController.formatEditableUrl(
+                    currentTab.webView != null ? currentTab.webView.getUrl() : null,
+                    currentTab.url
+            );
             if (!fullUrl.isEmpty()) {
                 omniboxEditText.setText(fullUrl);
             }
@@ -9570,42 +8969,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean onBrowserBarSwipe(BrowserGestures.Swipe swipe, boolean compact) {
-        if (swipe == BrowserGestures.Swipe.LEFT || swipe == BrowserGestures.Swipe.RIGHT) {
-            return switchToAdjacentTab(swipe == BrowserGestures.Swipe.LEFT ? 1 : -1);
-        }
-        BrowserGestures.Swipe towardPage = "bottom".equals(omniboxPosition) ? BrowserGestures.Swipe.UP : BrowserGestures.Swipe.DOWN;
-        if (swipe == towardPage) {
-            showTabGridView();
-            return true;
-        }
-        if (swipe == BrowserGestures.Swipe.DOWN && isApplePieMode()) {
-            openedUrlEditFromPill = false;
-            transitionToOrbState(compact ? ORB_STATE_FULL_TOP : ORB_STATE_BOTTOM_PILL, motionEnabled());
-            return true;
-        }
-        return false;
+        return omniboxController != null && omniboxController.handleBarSwipe(swipe, compact);
     }
 
     public boolean switchToAdjacentTab(int direction) {
-        TabItem current = getActiveOrDominantTab();
-        if (current == null || tabsList.size() <= 1) return false;
-        int index = tabsList.indexOf(current);
-        if (index < 0) return false;
-        for (int offset = 1; offset < tabsList.size(); offset++) {
-            TabItem candidate = tabsList.get(Math.floorMod(index + offset * direction, tabsList.size()));
-            if (candidate.isIncognito != current.isIncognito || !TabState.accountSpaceId(candidate.caskId)
-                    .equals(TabState.accountSpaceId(current.caskId))) continue;
-            int target = candidate.id;
-            switchToTab(target);
-            if (webViewContainer != null && motionEnabled()) {
-                webViewContainer.animate().cancel();
-                webViewContainer.setTranslationX(dpToPx(24) * direction);
-                webViewContainer.setAlpha(.7f);
-                webViewContainer.animate().translationX(0f).alpha(1f).setDuration(170).start();
-            }
-            return true;
-        }
-        return false;
+        return omniboxController != null && omniboxController.switchToAdjacentTab(direction);
     }
 
     private void setupOmniboxSuggestions() {
@@ -9669,10 +9037,10 @@ public class MainActivity extends AppCompatActivity {
                 // 2. Show full actual URL (including query parameters like ?v=...)
                 TabItem currentTab = getActiveOrDominantTab();
                 if (currentTab != null) {
-                    String fullUrl = currentTab.webView != null && currentTab.webView.getUrl() != null ? currentTab.webView.getUrl() : (currentTab.url != null ? currentTab.url : "");
-                    if ("file:///android_asset/launch_hub.html".equalsIgnoreCase(fullUrl)) {
-                        fullUrl = "caspian://hub";
-                    }
+                    String fullUrl = OmniboxController.formatEditableUrl(
+                            currentTab.webView != null ? currentTab.webView.getUrl() : null,
+                            currentTab.url
+                    );
                     if (!fullUrl.isEmpty()) {
                         omniboxEditText.setText(fullUrl);
                     }
@@ -10317,28 +9685,59 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    public void handleOmniboxSubmission(String rawInput) {
-        if (rawInput.isEmpty()) return;
-        AICommandRouter.RouteResult route = AICommandRouter.resolve(rawInput, currentSearchEngine);
+    private void initOmniboxController() {
+        omniboxController = new OmniboxController(new OmniboxController.Host() {
+            @Override public List<TabItem> getTabs() { return tabsList; }
+            @Override public TabItem getActiveOrDominantTab() { return MainActivity.this.getActiveOrDominantTab(); }
+            @Override public String getActiveCaskId() { return new CaskManager(MainActivity.this).getActiveCaskId(); }
+            @Override public void changeTabCask(int tabId, String targetCaskId) { MainActivity.this.changeTabCask(tabId, targetCaskId); }
 
-        TabItem currentTab = getActiveOrDominantTab();
-        CaskManager cm = new CaskManager(this);
-        String activeCask = cm.getActiveCaskId();
-        if (currentTab != null) {
-            if (activeCask != null && !activeCask.equals(currentTab.caskId)) {
-                changeTabCask(currentTab.id, activeCask);
+            @Override
+            public void loadRouteInTab(TabItem tab, AICommandRouter.RouteResult route) {
+                tab.service = route.service;
+                tab.pendingPrompt = route.promptPayload;
+                tab.isReaderMode = route.isReaderMode;
+                tab.webView.loadUrl(route.targetUrl);
             }
-            currentTab.service = route.service;
-            currentTab.pendingPrompt = route.promptPayload;
-            currentTab.isReaderMode = route.isReaderMode;
-            currentTab.webView.loadUrl(route.targetUrl);
-        } else {
-            addNewTab(route.service, route.promptPayload, route.targetUrl, false, activeCask);
-        }
-        if (isApplePieMode()) {
-            if (currentTab != null) currentTab.userExplicitFullOmnibox = false;
-            transitionToOrbState(ORB_STATE_BOTTOM_PILL, true);
-        }
+
+            @Override
+            public void openNewTabForRoute(AICommandRouter.RouteResult route, String caskId) {
+                addNewTab(route.service, route.promptPayload, route.targetUrl, false, caskId);
+            }
+
+            @Override
+            public void collapseOrbAfterNavigation(TabItem tab) {
+                if (tab != null) tab.userExplicitFullOmnibox = false;
+                transitionToOrbState(ORB_STATE_BOTTOM_PILL, true);
+            }
+
+            @Override
+            public void switchToTabWithAnimation(int tabId, int direction) {
+                switchToTab(tabId);
+                if (webViewContainer != null && motionEnabled()) {
+                    webViewContainer.animate().cancel();
+                    webViewContainer.setTranslationX(dpToPx(24) * direction);
+                    webViewContainer.setAlpha(.7f);
+                    webViewContainer.animate().translationX(0f).alpha(1f).setDuration(170).start();
+                }
+            }
+
+            @Override public void openTabGrid() { showTabGridView(); }
+
+            @Override
+            public void onApplePieOrbSwipeDown(boolean compact) {
+                openedUrlEditFromPill = false;
+                transitionToOrbState(compact ? ORB_STATE_FULL_TOP : ORB_STATE_BOTTOM_PILL, motionEnabled());
+            }
+
+            @Override public boolean isGesturesEnabled() { return browserGesturesEnabled(); }
+            @Override public String getOmniboxPosition() { return omniboxPosition; }
+            @Override public boolean isApplePieMode() { return MainActivity.this.isApplePieMode(); }
+        }, flowPrefs().store());
+    }
+
+    public void handleOmniboxSubmission(String rawInput) {
+        if (omniboxController != null) omniboxController.submitInput(rawInput);
     }
 
     public void showWaveguardFlyout() {
@@ -10931,13 +10330,7 @@ public class MainActivity extends AppCompatActivity {
                 // Section 4: Caspian Waveguard Pro Card
                 View cardWaveguard = root.findViewById(R.id.card_waveguard_pro);
                 if (cardWaveguard != null) {
-                    GradientDrawable wgCardGd = new GradientDrawable(
-                            GradientDrawable.Orientation.TL_BR,
-                            new int[]{0xFFECFDF5, 0xFFF0FDF4, 0xFFF0F9FF}
-                    );
-                    wgCardGd.setStroke(dpToPx(1), 0xFFA7F3D0);
-                    wgCardGd.setCornerRadius(dpToPx(18));
-                    cardWaveguard.setBackground(wgCardGd);
+                    cardWaveguard.setBackground(browserChrome().panel(this, 18));
                 }
 
                 View sqWaveguard = root.findViewById(R.id.squircle_waveguard_pro);
@@ -11163,25 +10556,11 @@ public class MainActivity extends AppCompatActivity {
                 ? GradientDrawable.Orientation.BOTTOM_TOP
                 : GradientDrawable.Orientation.TOP_BOTTOM;
 
-        int solidBase;
-        int fadeHigh;
-        int fadeMid;
-        int fadeLow;
-        int fadeZero;
-
-        if (isIncognito) {
-            solidBase = 0xFF1A0B2E;
-            fadeHigh  = 0xEE1A0B2E;
-            fadeMid   = 0x881A0B2E;
-            fadeLow   = 0x221A0B2E;
-            fadeZero  = 0x001A0B2E;
-        } else {
-            solidBase = browserChrome().background;
-            fadeZero = solidBase & 0xffffff;
-            fadeHigh = fadeZero | 0xee000000;
-            fadeMid = fadeZero | 0x88000000;
-            fadeLow = fadeZero | 0x22000000;
-        }
+        int solidBase = browserChrome().background;
+        int fadeZero = solidBase & 0xffffff;
+        int fadeHigh = fadeZero | 0xee000000;
+        int fadeMid = fadeZero | 0x88000000;
+        int fadeLow = fadeZero | 0x22000000;
 
         // Multi-stop gradient with solid base directly behind the capsule and feathered soft fade into the web UI (no hard outline)
         GradientDrawable scrim = new GradientDrawable(orientation, new int[]{
@@ -11211,7 +10590,7 @@ public class MainActivity extends AppCompatActivity {
     public void resetCardGridLayout() {
         runOnUiThread(() -> {
             try {
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                flowPrefs()
                         .edit()
                         .putInt("action_grid_layout_version", 2)
                         .remove("action_grid_pages_json")
@@ -11251,9 +10630,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private List<List<String>> getCardGridAllPages() {
-        int layoutVersion = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt("action_grid_layout_version", 0);
+        int layoutVersion = flowPrefs().getInt("action_grid_layout_version", 0);
         if (layoutVersion < 2) {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+            flowPrefs().edit()
                     .putInt("action_grid_layout_version", 2)
                     .remove("action_grid_pages_json")
                     .remove("action_grid_p1_keys")
@@ -11266,7 +10645,7 @@ public class MainActivity extends AppCompatActivity {
             return defaultPages;
         }
 
-        String json = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        String json = flowPrefs()
                 .getString("action_grid_pages_json", null);
         if (json != null && !json.trim().isEmpty()) {
             try {
@@ -11338,7 +10717,7 @@ public class MainActivity extends AppCompatActivity {
                 for (String k : p) pArr.put(k);
                 rootArr.put(pArr);
             }
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            flowPrefs()
                     .edit()
                     .putString("action_grid_pages_json", rootArr.toString())
                     .apply();
@@ -11349,7 +10728,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private List<String> getCardGridPage1Keys() {
-        String p1Raw = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        String p1Raw = flowPrefs()
                 .getString("action_grid_p1_keys", null);
         if (p1Raw != null && !p1Raw.trim().isEmpty()) {
             String[] parts = p1Raw.split(",");
@@ -11364,7 +10743,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private List<String> getCardGridPage2Keys() {
-        String p2Raw = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        String p2Raw = flowPrefs()
                 .getString("action_grid_p2_keys", null);
         if (p2Raw != null && !p2Raw.trim().isEmpty()) {
             String[] parts = p2Raw.split(",");
@@ -11393,7 +10772,7 @@ public class MainActivity extends AppCompatActivity {
                 sb2.append(page2.get(i));
             }
         }
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        flowPrefs()
                 .edit()
                 .putString("action_grid_p1_keys", sb1.toString())
                 .putString("action_grid_p2_keys", sb2.toString())
@@ -12294,7 +11673,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void setOmniboxPosition(String position) {
         String placement = "bottom".equalsIgnoreCase(position) ? "bottom" : "top";
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString("omnibox_position", placement).apply();
+        flowPrefs().edit().putString("omnibox_position", placement).apply();
         applyOmniboxPosition(placement);
         evaluateJavascriptInControlSheet("if (window.refreshOmniboxSettings) window.refreshOmniboxSettings();");
     }
@@ -12306,7 +11685,7 @@ public class MainActivity extends AppCompatActivity {
     public void setOmniboxMenuStyle(String style) {
         this.omniboxMenuStyle = (style != null && style.equalsIgnoreCase("grid")) ? "grid" : "list";
         try {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            flowPrefs()
                     .edit()
                     .putString("omnibox_menu_style", this.omniboxMenuStyle)
                     .apply();
@@ -12330,7 +11709,7 @@ public class MainActivity extends AppCompatActivity {
         String selectedMode = normalizeOmniboxScrollMode(mode);
         if (selectedMode.equals(omniboxScrollMode)) return;
         omniboxScrollMode = selectedMode;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         prefs.edit().putString("omnibox_scroll_mode", selectedMode).apply();
         if (!isApplePieMode()) hideCaspianOrbElements();
         applyOmniboxPosition(prefs.getString("omnibox_position", "top"));
@@ -12345,19 +11724,17 @@ public class MainActivity extends AppCompatActivity {
     public void setInterfaceDensity(String density) {
         String d = (density != null && (density.equalsIgnoreCase("compact") || density.equalsIgnoreCase("spacious"))) ? density.toLowerCase() : "default";
         try {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            flowPrefs()
                     .edit()
                     .putString("interface_density", d)
                     .apply();
         } catch (Throwable ignored) {}
-        if (controlWebView != null) {
-            controlWebView.evaluateJavascript("document.documentElement.setAttribute('data-density', '" + d + "');", null);
-        }
+        bridgeDispatcher.setControlDensity(evalTarget(controlWebView), d);
     }
 
     public String getInterfaceDensity() {
         try {
-            return getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            return flowPrefs()
                     .getString("interface_density", "default");
         } catch (Throwable ignored) {
             return "default";
@@ -12386,15 +11763,15 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(this, "⚡ Dual AI Active!", Toast.LENGTH_SHORT).show();
     }
 
-    public void showBookmarksDialog() { browserLibrary.showBookmarksDialog(); }
+    public void showBookmarksDialog() { bookmarksSheet.showBookmarksDialog(); }
 
-    public void showBookmarksDialog(int direction) { browserLibrary.showBookmarksDialog(direction); }
+    public void showBookmarksDialog(int direction) { bookmarksSheet.showBookmarksDialog(direction); }
 
-    public void showHistoryDialog() { browserLibrary.showHistoryDialog(); }
+    public void showHistoryDialog() { historySheet.showHistoryDialog(); }
 
-    public void showHistoryDialog(int direction) { browserLibrary.showHistoryDialog(direction); }
+    public void showHistoryDialog(int direction) { historySheet.showHistoryDialog(direction); }
 
-    public void showAddBookmarkDialog() { browserLibrary.showAddBookmarkDialog(); }
+    public void showAddBookmarkDialog() { bookmarksSheet.showAddBookmarkDialog(); }
 
     public void showPageZoomDialog() {
         int[] zoomLevels = {50, 75, 90, 100, 110, 125, 150, 175, 200};
@@ -12454,23 +11831,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void cycleSearchEngine() {
-        if (currentSearchEngine == AICommandRouter.SearchEngine.GOOGLE) {
-            currentSearchEngine = AICommandRouter.SearchEngine.DUCKDUCKGO;
-        } else if (currentSearchEngine == AICommandRouter.SearchEngine.DUCKDUCKGO) {
-            currentSearchEngine = AICommandRouter.SearchEngine.BRAVE;
-        } else if (currentSearchEngine == AICommandRouter.SearchEngine.BRAVE) {
-            currentSearchEngine = AICommandRouter.SearchEngine.BING;
-        } else {
-            currentSearchEngine = AICommandRouter.SearchEngine.GOOGLE;
-        }
-        setDefaultSearchEngine(currentSearchEngine.name);
-        Toast.makeText(this, "Search Engine: " + currentSearchEngine.name, Toast.LENGTH_SHORT).show();
+        if (omniboxController == null) return;
+        AICommandRouter.SearchEngine engine = omniboxController.cycleSearchEngine();
+        Toast.makeText(this, "Search Engine: " + engine.name, Toast.LENGTH_SHORT).show();
     }
 
     public void setDefaultSearchEngine(String name) {
-        currentSearchEngine = BrowserPreferences.searchEngine(name);
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-                .putString("default_search_engine", currentSearchEngine.name).apply();
+        if (omniboxController != null) omniboxController.setDefaultSearchEngine(name);
     }
 
     private void clearBrowserData() {
@@ -13342,7 +12709,7 @@ public class MainActivity extends AppCompatActivity {
                 "  }\n" +
                 "  pollAndSubmit();\n" +
                 "})();";
-        webView.evaluateJavascript(js, null);
+        bridgeDispatcher.dispatchRaw(webView, js);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -15033,7 +14400,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void startSpeechToText() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         boolean isDriftEnabled = !"false".equalsIgnoreCase(prefs.getString("caspian_current_enabled", "true"));
         if (!isDriftEnabled) {
             isRecordingSpeechMode = false;
@@ -15092,7 +14459,7 @@ public class MainActivity extends AppCompatActivity {
         if (speechWaveformContainer != null) speechWaveformContainer.setVisibility(View.GONE);
         if (speechWaveformView != null) speechWaveformView.setVisibility(View.GONE);
 
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         String sttEngine = prefs.getString("stt_engine_mode", "android_native");
 
         File whisperFile = getActiveWhisperModelFile();
@@ -15269,7 +14636,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public File getActiveWhisperModelFile() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         String tier = prefs.getString("whisper_selected_tier", "tiny");
         File file = getWhisperModelFile(tier);
         long minExpected = "base".equalsIgnoreCase(tier) ? 40_000_000 : 5_000_000;
@@ -15417,11 +14784,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void notifyWhisperProgress(int percent, String status, String tier) {
         final String safeTier = (tier != null) ? tier : "tiny";
-        runOnUiThread(() -> {
-            if (controlWebView != null) {
-                controlWebView.evaluateJavascript("if (typeof window.onWhisperDownloadProgress === 'function') { window.onWhisperDownloadProgress(" + percent + ", '" + status + "', '" + safeTier + "'); }", null);
-            }
-        });
+        runOnUiThread(() -> bridgeDispatcher.notifyWhisperDownloadProgress(evalTarget(controlWebView), percent, status, safeTier));
     }
 
     private void setupNativeSpeechRecognizer() {
@@ -15562,7 +14925,7 @@ public class MainActivity extends AppCompatActivity {
                     "  return inserted;\n" +
                     "})();";
 
-            currentTab.webView.evaluateJavascript(cursorJs, value -> {
+            bridgeDispatcher.dispatchRaw(currentTab.webView, cursorJs, value -> {
                 boolean wasInserted = "true".equalsIgnoreCase(value);
                 if (wasInserted) {
                     Toast.makeText(this, "✨ Speech inserted at cursor & copied to clipboard!", Toast.LENGTH_SHORT).show();
@@ -15599,7 +14962,7 @@ public class MainActivity extends AppCompatActivity {
                     "  document.body.innerHTML = readerHtml;" +
                     "  document.body.style.background = '#050811';" +
                     "})();";
-            currentTab.webView.evaluateJavascript(readerScript, null);
+            bridgeDispatcher.dispatchRaw(currentTab.webView, readerScript);
             Toast.makeText(this, "Reader Mode Active", Toast.LENGTH_SHORT).show();
         } else {
             currentTab.webView.reload();
@@ -16301,7 +15664,7 @@ public class MainActivity extends AppCompatActivity {
         }
         final String exportFmt = targetFormat;
 
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        FlowPreferences prefs = flowPrefs();
         String service = activeTab.service != null ? activeTab.service : "chatgpt";
         String url = activeTab.webView.getUrl() != null ? activeTab.webView.getUrl() : "";
 
@@ -16797,7 +16160,7 @@ public class MainActivity extends AppCompatActivity {
                 "  return jsonPayload;\n" +
                 "})();";
 
-        mainWebView.evaluateJavascript(extractorJs, result -> {
+        bridgeDispatcher.dispatchRaw(mainWebView, extractorJs, result -> {
             boolean handled = false;
             if (result != null && !result.equals("null") && !result.equals("\"\"") && !result.equals("[]")) {
                 try {
@@ -17159,7 +16522,8 @@ public class MainActivity extends AppCompatActivity {
         }
         hideControlSheet();
         Toast.makeText(this, "Generating Caspian PDF...", Toast.LENGTH_SHORT).show();
-        activeTab.webView.evaluateJavascript(
+        bridgeDispatcher.dispatchRaw(
+                activeTab.webView,
                 "(function(){ return JSON.stringify({title: document.title, url: window.location.href, text: document.body.innerText}); })()",
                 pageJson -> {
                     try {
@@ -17503,7 +16867,9 @@ public class MainActivity extends AppCompatActivity {
 
                             @Override
                             public void onSearchWeb(String query) {
-                                runOnUiThread(() -> navigateUrl(currentSearchEngine.searchUrl + Uri.encode(query)));
+                                runOnUiThread(() -> navigateUrl(omniboxController != null
+                                        ? omniboxController.buildSearchUrl(query)
+                                        : AICommandRouter.resolve(query, AICommandRouter.SearchEngine.GOOGLE).targetUrl));
                             }
 
                             @Override
@@ -17540,7 +16906,7 @@ public class MainActivity extends AppCompatActivity {
                             @Override
                             public void onSaveWallpaper(String wallpaper) {
                                 runOnUiThread(() -> {
-                                    SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
+                                    FlowPreferences.Editor editor = flowPrefs().edit();
                                     editor.putString("hub_custom_wallpaper", wallpaper);
                                     editor.apply();
                                 });
@@ -17647,18 +17013,10 @@ public class MainActivity extends AppCompatActivity {
                         return false;
                     }
                 }
-                if (targetUrl.contains("lastfm-callback")) {
-                    try {
-                        Uri uri = Uri.parse(targetUrl);
-                        String token = uri.getQueryParameter("token");
-                        if (token != null && !token.isEmpty()) {
-                            evaluateJavascriptInControlSheet("if (window.ScrobbyEngine) window.ScrobbyEngine.authenticateWithToken('" + token + "');");
-                            view.stopLoading();
-                            view.loadUrl("https://music.youtube.com");
-                            Toast.makeText(MainActivity.this, "Scrobby: Connected to Last.fm!", Toast.LENGTH_SHORT).show();
-                            return true;
-                        }
-                    } catch (Exception ignored) {}
+                if (mediaSessionController != null && mediaSessionController.tryHandleLastFmCallbackUrl(targetUrl)) {
+                    view.stopLoading();
+                    view.loadUrl("https://music.youtube.com");
+                    return true;
                 }
                 if (tabItem.isDesktop && targetUrl.contains("://m.youtube.com")) {
                     String desktopUrl = targetUrl.replace("://m.youtube.com", "://www.youtube.com");
@@ -17806,18 +17164,10 @@ public class MainActivity extends AppCompatActivity {
             public void onPageStarted(WebView view, String pageUrl, Bitmap favicon) {
                 if (tabItem == getActiveOrDominantTab()) closeContextualPod(false);
                 tabItem.isLoading = true;
-                if (pageUrl != null && pageUrl.contains("lastfm-callback")) {
-                    try {
-                        Uri uri = Uri.parse(pageUrl);
-                        String token = uri.getQueryParameter("token");
-                        if (token != null && !token.isEmpty()) {
-                            evaluateJavascriptInControlSheet("if (window.ScrobbyEngine) window.ScrobbyEngine.authenticateWithToken('" + token + "');");
-                            view.stopLoading();
-                            view.loadUrl("https://music.youtube.com");
-                            Toast.makeText(MainActivity.this, "Scrobby: Connected to Last.fm!", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                    } catch (Exception ignored) {}
+                if (mediaSessionController != null && mediaSessionController.tryHandleLastFmCallbackUrl(pageUrl)) {
+                    view.stopLoading();
+                    view.loadUrl("https://music.youtube.com");
+                    return;
                 }
                 if (tabItem.isDesktop && pageUrl != null && pageUrl.contains("://m.youtube.com")) {
                     String desktopUrl = pageUrl.replace("://m.youtube.com", "://www.youtube.com");
@@ -17838,10 +17188,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 if (oldUrl != null && oldUrl.toLowerCase().contains("youtube.com") && (pageUrl == null || !pageUrl.toLowerCase().contains("youtube.com"))) {
                     tabItem.isPlayingAudio = false;
-                    if (!hasAnyYouTubeTab()) {
-                        hasYouTubePlaybackStarted = false;
-                        dismissMediaNotification();
-                    }
+                    if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
                 }
                 if (tabItem.id == activeTabId) {
                     browserProgressBar.setVisibility(View.VISIBLE);
@@ -17857,9 +17204,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageCommitVisible(view, pageUrl);
                 if (pageUrl != null && pageUrl.toLowerCase().contains("youtube.com")) {
                     String ytHelperJs = readAssetScript("youtube_helper.js");
-                    if (!ytHelperJs.isEmpty()) {
-                        view.evaluateJavascript("window.__caspian_tab_id = " + id + ";\n" + ytHelperJs, null);
-                    }
+                    bridgeDispatcher.injectYouTubeHelper(evalTarget(view), id, ytHelperJs);
                 }
             }
 
@@ -17882,7 +17227,8 @@ public class MainActivity extends AppCompatActivity {
                 CaskManager.flushCookies(tabItem.caskId);
 
                 if (tabItem.isDesktop) {
-                    view.evaluateJavascript(
+                    bridgeDispatcher.dispatchRaw(
+                            view,
                             "(function() {" +
                             "  try {" +
                             "    var meta = document.querySelector('meta[name=\\'viewport\\']');" +
@@ -17894,7 +17240,7 @@ public class MainActivity extends AppCompatActivity {
                             "    }" +
                             "    window.dispatchEvent(new Event('resize'));" +
                             "  } catch(e) {}" +
-                            "})();", null);
+                            "})();");
                 }
 
                 if (view.isShown()) {
@@ -17912,7 +17258,10 @@ public class MainActivity extends AppCompatActivity {
                     if (!tabItem.isIncognito) HistoryManager.getInstance(MainActivity.this).addEntry(tabItem.title, pageUrl);
 
                     // Auto-detect high-res 64x64 or touch icons from HTML header
-                    view.evaluateJavascript("(function(){ try { var l = document.querySelector('link[rel*=\"icon\"][sizes*=\"64\"], link[rel=\"apple-touch-icon\"][sizes*=\"64\"], link[rel=\"apple-touch-icon\"]'); return l ? l.href : ''; } catch(e) { return ''; } })();", iconVal -> {
+                    bridgeDispatcher.dispatchRaw(
+                            view,
+                            "(function(){ try { var l = document.querySelector('link[rel*=\"icon\"][sizes*=\"64\"], link[rel=\"apple-touch-icon\"][sizes*=\"64\"], link[rel=\"apple-touch-icon\"]'); return l ? l.href : ''; } catch(e) { return ''; } })();",
+                            iconVal -> {
                         if (iconVal != null && !iconVal.isEmpty() && !iconVal.equals("\"\"") && !iconVal.equals("null")) {
                             String cleanUrl = iconVal.replace("\"", "").trim();
                             if (!cleanUrl.isEmpty()) {
@@ -17925,30 +17274,26 @@ public class MainActivity extends AppCompatActivity {
 
                 if (pageUrl != null && pageUrl.contains("chatgpt.com")) {
                     String interceptorJs = readAssetScript("chatgpt_network_interceptor.js");
-                    if (!interceptorJs.isEmpty()) {
-                        view.evaluateJavascript(interceptorJs, null);
-                    }
+                    bridgeDispatcher.dispatchRaw(view, interceptorJs);
                 }
 
                 if (pageUrl != null && (pageUrl.contains("chatgpt.com") || pageUrl.contains("gemini.google.com"))) {
                     String prunerJs = readAssetScript("mobile_pruner.js");
                     if (!prunerJs.isEmpty()) {
-                        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                        FlowPreferences prefs = flowPrefs();
                         int limit = 5;
                         try {
                             limit = Integer.parseInt(prefs.getString("chat_message_limit", "5"));
                         } catch (Exception ignored) {}
                         String mode = prefs.getString("chat_pruning_mode", "sliding_window");
                         boolean enabled = "true".equalsIgnoreCase(prefs.getString("chat_limit_enabled", "false"));
-                        view.evaluateJavascript(prunerJs + "\nif (window.__CASPIAN_PRUNER_UPDATE) window.__CASPIAN_PRUNER_UPDATE(" + limit + ", '" + mode + "', " + enabled + ");", null);
+                        bridgeDispatcher.dispatchPrunerUpdate(evalTarget(view), prunerJs, limit, mode, enabled);
                     }
                 }
 
                 if (pageUrl != null && pageUrl.toLowerCase().contains("youtube.com")) {
                     String ytHelperJs = readAssetScript("youtube_helper.js");
-                    if (!ytHelperJs.isEmpty()) {
-                        view.evaluateJavascript("window.__caspian_tab_id = " + id + ";\n" + ytHelperJs, null);
-                    }
+                    bridgeDispatcher.injectYouTubeHelper(evalTarget(view), id, ytHelperJs);
                 }
 
                 if (waveguardShield != null && waveguardShield.isGlobalEnabled() && waveguardShield.isCosmeticEnabled()) {
@@ -17964,9 +17309,7 @@ public class MainActivity extends AppCompatActivity {
                         } else if (!waveguardShield.isSiteWhitelisted(pageHost)) {
                             try {
                                 String cosmetic = waveguardShield.getCosmeticCssInjection();
-                                if (cosmetic != null && !cosmetic.isEmpty()) {
-                                    view.evaluateJavascript(cosmetic, null);
-                                }
+                                bridgeDispatcher.dispatchRaw(view, cosmetic);
                             } catch (Throwable ignored) {}
                         }
                     }
@@ -17998,11 +17341,12 @@ public class MainActivity extends AppCompatActivity {
                             "    }, 150);\n" +
                             "  }\n" +
                             "})();";
-                    view.evaluateJavascript(googleAutofocusJs, null);
+                    bridgeDispatcher.dispatchRaw(view, googleAutofocusJs);
                 }
 
                 // Intercept blob: and data: download links client-side
-                view.evaluateJavascript(
+                bridgeDispatcher.dispatchRaw(
+                    view,
                     "(function() {\n" +
                     "  if (window.__caspian_blob_interceptor) return;\n" +
                     "  window.__caspian_blob_interceptor = true;\n" +
@@ -18028,7 +17372,7 @@ public class MainActivity extends AppCompatActivity {
                     "      }\n" +
                     "    }\n" +
                     "  }, true);\n" +
-                    "})();", null);
+                    "})();");
 
                 if (tabItem.pendingPrompt != null && !tabItem.pendingPrompt.isEmpty()) {
                     if ("chatgpt".equalsIgnoreCase(tabItem.service) || "gemini".equalsIgnoreCase(tabItem.service)
@@ -18080,9 +17424,7 @@ public class MainActivity extends AppCompatActivity {
                             // Skip cosmetic CSS injection on Instagram and Facebook
                         } else if (!waveguardShield.isSiteWhitelisted(pageHost)) {
                             String cosmetic = waveguardShield.getCosmeticCssInjection();
-                            if (cosmetic != null && !cosmetic.isEmpty()) {
-                                view.evaluateJavascript(cosmetic, null);
-                            }
+                            bridgeDispatcher.dispatchRaw(view, cosmetic);
                         }
                     }
                 }
@@ -18185,7 +17527,8 @@ public class MainActivity extends AppCompatActivity {
 
                     // If vertical video (Shorts), detect and switch back to portrait
                     if (tabItem.webView != null) {
-                        tabItem.webView.evaluateJavascript(
+                        bridgeDispatcher.dispatchRaw(
+                                tabItem.webView,
                                 "(function(){ " +
                                 "  try { " +
                                 "    if (window.location.href.indexOf('/shorts/') !== -1) return true; " +
@@ -18604,16 +17947,13 @@ public class MainActivity extends AppCompatActivity {
                 transitionToOrbState(ORB_STATE_BOTTOM_PILL, false);
             }
         }
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-        }
+        if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
         if (closeSheet) {
             hideControlSheet(false);
         }
         if (!tab.isIncognito && tab.webView != null
                 && com.caspian.betac.security.OriginVerifier.LAUNCH_HUB_URL.equals(tab.url)) {
-            tab.webView.evaluateJavascript("if (typeof loadRecentTabs === 'function') loadRecentTabs();", null);
+            bridgeDispatcher.notifyHubReloadRecentTabs(evalTarget(tab.webView));
         }
         playUiFeedbackSound("tm_tabs");
         saveOpenTabsState();
@@ -18658,10 +17998,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             if (last != null && recordHistory && !last.isIncognito && !"hub".equalsIgnoreCase(last.service)) {
-                List<ClosedTabRecord> batch = new ArrayList<>();
-                batch.add(createClosedTabRecord(last));
-                closedTabBatches.add(batch);
-                if (closedTabBatches.size() > 30) closedTabBatches.remove(0);
+                tabSwitcherController.pushClosedTab(last);
                 scheduleUndoExpiryTimer();
                 notifyUndoStateChanged();
             }
@@ -18670,19 +18007,13 @@ public class MainActivity extends AppCompatActivity {
             last.title = "Caspian Hub";
             last.webView.loadUrl(last.url);
             updateOmniboxState();
-            if (!hasAnyYouTubeTab()) {
-                hasYouTubePlaybackStarted = false;
-                dismissMediaNotification();
-            }
+            if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
             saveOpenTabsState();
             return;
         }
         if (toRemove != null) {
             if (recordHistory && !toRemove.isIncognito) {
-                List<ClosedTabRecord> batch = new ArrayList<>();
-                batch.add(createClosedTabRecord(toRemove));
-                closedTabBatches.add(batch);
-                if (closedTabBatches.size() > 30) closedTabBatches.remove(0);
+                tabSwitcherController.pushClosedTab(toRemove);
                 scheduleUndoExpiryTimer();
                 notifyUndoStateChanged();
             }
@@ -18710,10 +18041,7 @@ public class MainActivity extends AppCompatActivity {
             }
             tabsList.remove(toRemove);
 
-            for (TabGroup g : tabGroupsList) {
-                g.tabIds.remove((Integer) tabId);
-            }
-            tabGroupsList.removeIf(g -> g.tabIds.isEmpty());
+            tabSwitcherController.removeTabFromAllGroups(tabId);
             saveTabGroups();
 
             tabController.closeTab(tabId, recordHistory);
@@ -18722,10 +18050,7 @@ public class MainActivity extends AppCompatActivity {
                 switchToTab(activeTabId, !isBrowserPanelOpen());
             }
         }
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-        }
+        if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
         updateOmniboxState();
         saveOpenTabsState();
     }
@@ -18740,24 +18065,20 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (!batch.isEmpty()) {
-            closedTabBatches.add(batch);
-            if (closedTabBatches.size() > 30) closedTabBatches.remove(0);
+            tabSwitcherController.pushClosedBatch(batch);
             scheduleUndoExpiryTimer();
             notifyUndoStateChanged();
         }
         for (int id : ids) {
             closeTab(id, false);
         }
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-        }
+        if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
         saveOpenTabsState();
     }
 
     public int restoreLastClosedBatch() {
-        if (!closedTabBatches.isEmpty()) {
-            List<ClosedTabRecord> batch = closedTabBatches.remove(closedTabBatches.size() - 1);
+        List<ClosedTabRecord> batch = tabSwitcherController.popLastClosedBatch();
+        if (batch != null) {
             boolean hadActiveTab = (activeTabId != -1 && getTabById(activeTabId) != null);
             for (ClosedTabRecord rec : batch) {
                 // When restoring, keep restored tabs in background without stealing active status
@@ -18773,21 +18094,7 @@ public class MainActivity extends AppCompatActivity {
                         restoredTab.touchIconUrl = rec.touchIconUrl;
 
                         // Restore into tab group if this tab belonged to one
-                        if (rec.groupId != null) {
-                            TabGroup targetGroup = null;
-                            for (TabGroup g : tabGroupsList) {
-                                if (g.id.equals(rec.groupId)) {
-                                    targetGroup = g;
-                                    break;
-                                }
-                            }
-                            if (targetGroup == null && rec.groupTitle != null) {
-                                targetGroup = new TabGroup(rec.groupId, rec.groupTitle, rec.groupColor, rec.groupIcon);
-                                tabGroupsList.add(targetGroup);
-                            }
-                            if (targetGroup != null && !targetGroup.tabIds.contains(restoredTab.id)) {
-                                targetGroup.tabIds.add(restoredTab.id);
-                            }
+                        if (tabSwitcherController.restoreGroupMembershipForTab(restoredTab.id, rec)) {
                             saveTabGroups();
                             updateOmniboxTabStrip();
                         }
@@ -18814,7 +18121,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public boolean hasClosedTabsToUndo() {
-        return !closedTabBatches.isEmpty();
+        return tabSwitcherController.hasClosedTabsToUndo();
     }
 
     public void setGroupTabsFavorite(List<Integer> ids, boolean isFav) {
@@ -18841,7 +18148,7 @@ public class MainActivity extends AppCompatActivity {
             tab.isMuted = !tab.isMuted;
             tabController.setTabMuted(tabId, tab.isMuted);
             if (tab.webView != null) {
-                tab.webView.evaluateJavascript("(function(){ var vs = document.querySelectorAll('video, audio'); vs.forEach(function(v){ v.muted = " + tab.isMuted + "; }); })();", null);
+                bridgeDispatcher.setTabMediaMuted(evalTarget(tab.webView), tab.isMuted);
             }
             Toast.makeText(this, tab.isMuted ? "🔇 Tab Muted" : "🔊 Tab Unmuted", Toast.LENGTH_SHORT).show();
             saveOpenTabsState();
@@ -18921,19 +18228,11 @@ public class MainActivity extends AppCompatActivity {
     public void reorderTabs(String newIdsJson) {
         try {
             JSONArray arr = new JSONArray(newIdsJson);
-            List<TabItem> reordered = new ArrayList<>();
+            List<Integer> orderedIds = new ArrayList<>(arr.length());
             for (int i = 0; i < arr.length(); i++) {
-                int id = arr.getInt(i);
-                for (TabItem item : tabsList) {
-                    if (item.id == id) {
-                        reordered.add(item);
-                        break;
-                    }
-                }
+                orderedIds.add(arr.getInt(i));
             }
-            if (reordered.size() == tabsList.size()) {
-                tabsList.clear();
-                tabsList.addAll(reordered);
+            if (tabSwitcherController.reorderTabByIds(orderedIds)) {
                 updateOmniboxTabStrip();
                 saveOpenTabsState();
             }
@@ -18960,8 +18259,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (!batch.isEmpty()) {
-            closedTabBatches.add(batch);
-            if (closedTabBatches.size() > 30) closedTabBatches.remove(0);
+            tabSwitcherController.pushClosedBatch(batch);
             scheduleUndoExpiryTimer();
             notifyUndoStateChanged();
         }
@@ -18974,12 +18272,11 @@ public class MainActivity extends AppCompatActivity {
             tabsList.remove(toRemove);
         }
 
-        tabGroupsList.removeIf(g -> {
-            for (TabItem removed : nonFavorites) {
-                g.tabIds.remove((Integer) removed.id);
-            }
-            return g.tabIds.isEmpty();
-        });
+        List<Integer> removedIds = new ArrayList<>(nonFavorites.size());
+        for (TabItem removed : nonFavorites) {
+            removedIds.add(removed.id);
+        }
+        tabSwitcherController.removeTabsFromAllGroups(removedIds);
         saveTabGroups();
 
         if (tabsList.isEmpty()) {
@@ -19148,15 +18445,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public TabItem getTabById(int tabId) {
-        TabItem runtime = tabRuntimes.get(tabId);
-        if (runtime != null) return runtime;
-        for (TabItem item : tabsList) {
-            if (item != null && item.id == tabId) {
-                tabRuntimes.put(tabId, item);
-                return item;
-            }
-        }
-        return null;
+        return tabSwitcherController.getTabById(tabId);
     }
 
     public WebView getControlWebView() {
@@ -19164,16 +18453,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void syncWaveguardToControlWeb() {
-        if (controlWebView != null) {
-            controlWebView.evaluateJavascript("if (typeof syncWaveguardUI === 'function') syncWaveguardUI();", null);
-        }
+        bridgeDispatcher.syncWaveguardUi(evalTarget(controlWebView));
     }
 
     public void updateOmniboxState() {
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-        }
+        if (mediaSessionController != null) mediaSessionController.dismissNotificationIfNoYouTubeTabs();
         TabItem currentTab = getActiveOrDominantTab();
         updateCaskIndicator(currentTab);
         int themeAccent = browserChrome().accent;
@@ -19181,10 +18465,10 @@ public class MainActivity extends AppCompatActivity {
         if (currentTab != null) {
             String url = currentTab.url != null ? currentTab.url : "";
             if (omniboxEditText.hasFocus() || openedUrlEditFromPill) {
-                String fullUrl = currentTab.webView != null && currentTab.webView.getUrl() != null ? currentTab.webView.getUrl() : (currentTab.url != null ? currentTab.url : "");
-                if ("file:///android_asset/launch_hub.html".equalsIgnoreCase(fullUrl)) {
-                    fullUrl = "caspian://hub";
-                }
+                String fullUrl = OmniboxController.formatEditableUrl(
+                        currentTab.webView != null ? currentTab.webView.getUrl() : null,
+                        currentTab.url
+                );
                 if (!fullUrl.isEmpty()) {
                     omniboxEditText.setText(fullUrl);
                     try {
@@ -19383,7 +18667,7 @@ public class MainActivity extends AppCompatActivity {
     public void setTabStripEnabled(boolean enabled) {
         this.isTabStripEnabled = enabled;
         try {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            flowPrefs()
                     .edit()
                     .putBoolean("tab_strip_enabled", enabled)
                     .apply();
@@ -19471,7 +18755,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     if (groupTabs.isEmpty()) continue;
 
-                    boolean isCollapsed = collapsedStripGroupIds.contains(group.id);
+                    boolean isCollapsed = tabSwitcherController.isStripGroupCollapsed(group.id);
                     int groupCol = 0xFF00E5FF;
                     try { groupCol = Color.parseColor(group.color); } catch (Exception ignored) {}
 
@@ -19506,11 +18790,7 @@ public class MainActivity extends AppCompatActivity {
 
                     groupChip.setOnClickListener(v -> {
                         playUiFeedbackSound("tap");
-                        if (collapsedStripGroupIds.contains(group.id)) {
-                            collapsedStripGroupIds.remove(group.id);
-                        } else {
-                            collapsedStripGroupIds.add(group.id);
-                        }
+                        tabSwitcherController.toggleStripGroupCollapsed(group.id);
                         updateOmniboxTabStrip(false);
                     });
 
@@ -20855,26 +20135,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String extractQueryFromUrl(String url) {
-        try {
-            Uri uri = Uri.parse(url);
-            String q = uri.getQueryParameter("q");
-            if (q != null && !q.isEmpty()) return q;
-        } catch (Exception ignored) {}
-        return "";
+        return OmniboxController.extractQueryFromUrl(url);
     }
 
     private String cleanDisplayUrl(String url) {
-        if (url == null) return "";
-        if ("file:///android_asset/launch_hub.html".equalsIgnoreCase(url)) return "caspian://hub";
-        try {
-            Uri uri = Uri.parse(url);
-            String host = uri.getHost();
-            if (host != null) {
-                if (host.startsWith("www.")) host = host.substring(4);
-                return host + (uri.getPath() != null && !uri.getPath().equals("/") ? uri.getPath() : "");
-            }
-        } catch (Exception ignored) {}
-        return url;
+        return OmniboxController.cleanDisplayUrl(url);
     }
 
     private boolean isHubResumeCandidate(TabItem hub, TabItem tab) {
@@ -20967,7 +20232,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             actionButtonClickCount++;
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+            flowPrefs().edit()
                     .putInt("action_btn_click_count", actionButtonClickCount).apply();
             if (isBrowserPanelOpen()) hideControlSheet();
             else toggleContextualPod();
@@ -21055,7 +20320,9 @@ public class MainActivity extends AppCompatActivity {
             int request = ++contextualPodRequest;
             contextualPodPending = true;
             WebView webView = tab.webView;
-            webView.evaluateJavascript("Boolean(" + FIND_PAGE_VIDEO + ")",
+            bridgeDispatcher.probePageHasVideo(
+                    evalTarget(webView),
+                    FIND_PAGE_VIDEO,
                     result -> finishContextualPodProbe(tab, request, "true".equals(result)));
             rootContainer.postDelayed(() -> finishContextualPodProbe(tab, request, false), 100);
             return;
@@ -21107,26 +20374,17 @@ public class MainActivity extends AppCompatActivity {
         addPodAction("Engine", R.drawable.ic_launcher_wave, () -> openControlSheet("engine"));
         addPodAction("Tabs", R.drawable.ic_browser_tabs, () -> openControlSheet("sites"));
         addPodAction("Settings", R.drawable.ic_pod_settings, this::openBrowserSettings);
-        if (webPage) addPodAction("Open in Firefox", R.drawable.ic_tab_globe, this::openFirefoxBrowser);
 
         contextualPod.open(rootContainer);
     }
 
     private void runPodVideoAction(TabItem tab, String action) {
         if (tab != getActiveOrDominantTab() || tab.webView == null) return;
-        tab.webView.evaluateJavascript("(function(){var v=" + FIND_PAGE_VIDEO + ";if(v){" + action + "}})()", null);
+        bridgeDispatcher.runPodVideoAction(evalTarget(tab.webView), FIND_PAGE_VIDEO, action);
     }
 
     private boolean isYouTubePlaybackPage(TabItem tab) {
-        if (tab.url == null) return false;
-        Uri uri = Uri.parse(tab.url);
-        String host = uri.getHost();
-        if (host == null) return false;
-        host = host.toLowerCase(java.util.Locale.ROOT);
-        if (!host.equals("youtube.com") && !host.endsWith(".youtube.com") && !host.equals("youtu.be")) return false;
-        String path = uri.getPath();
-        return tab.isPlayingAudio || host.equals("youtu.be")
-                || (path != null && (path.equals("/watch") || path.startsWith("/shorts/") || path.startsWith("/live/")));
+        return mediaSessionController != null && mediaSessionController.isYouTubePlaybackPage(tab);
     }
 
     private boolean isChatToolsHost(String host) {
@@ -21155,12 +20413,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void jumpToLatestMessage(TabItem tab) {
-        tab.webView.evaluateJavascript("(function(){"
-                + "if (typeof window.__CASPIAN_PRUNER_JUMP === 'function') { window.__CASPIAN_PRUNER_JUMP('bottom'); return; }"
-                + "var messages = document.querySelectorAll('main article, main [data-message-author-role], main .conversation-container');"
-                + "if(messages.length) messages[messages.length-1].scrollIntoView({block:'end'});"
-                + "else window.scrollTo(0, document.documentElement.scrollHeight);"
-                + "})();", null);
+        if (tab == null) return;
+        bridgeDispatcher.jumpToLatestMessage(evalTarget(tab.webView));
     }
 
     private void sharePage(TabItem tab) {
@@ -21182,10 +20436,18 @@ public class MainActivity extends AppCompatActivity {
         if (!backFromBrowserPanel()) openControlSheet();
     }
 
+    private BridgePorts bridgePorts() {
+        if (bridgePorts == null) {
+            bridgePorts = new MainActivityBridgeAdapter(this, flowPrefs()).ports();
+        }
+        return bridgePorts;
+    }
+
     private void setupControlSheet() {
         browserPanels = new BrowserPanels(findViewById(R.id.sheet_overlay_container),
-                findViewById(R.id.sheet_backdrop), controlWebView, new CaspianBridge(this),
+                findViewById(R.id.sheet_backdrop), controlWebView, new CaspianBridge(bridgePorts()),
                 this::motionEnabled, this::browserChrome, this::prepareBrowserPanel, this::restoreFloatingWidgetsOnClose);
+        browserPanels.setContentBackdrop(browserContentLayout);
         new Thread(() -> GitHubUpdateManager.cleanOldApks(this), "old-apk-cleanup").start();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (isDestroyed()) return;
@@ -21232,13 +20494,42 @@ public class MainActivity extends AppCompatActivity {
         return browserPanels != null && browserPanels.back();
     }
 
+    private FlowPreferences flowPrefs() {
+        if (flowPrefs == null) {
+            flowPrefs = new FlowPreferences(this);
+            flowPrefs.addListener(FlowPreferences.Domain.SFX, (key, value) -> {
+                String k = key.name();
+                if ("master_sfx_muted".equals(k) && value instanceof Boolean) {
+                    isMasterSfxMuted = (Boolean) value;
+                } else if ("sfx_volume".equals(k) && value != null) {
+                    try {
+                        currentSfxVolume = Float.parseFloat(String.valueOf(value));
+                    } catch (Exception ignored) {}
+                }
+            });
+            flowPrefs.addListener(FlowPreferences.Domain.THEME, (key, value) -> {
+                if ("theme".equals(key.name()) && value != null) {
+                    isDarkTheme = !"light".equalsIgnoreCase(String.valueOf(value));
+                }
+                browserChrome = null;
+            });
+            flowPrefs.addListener(FlowPreferences.Domain.WAVEGUARD, (key, value) -> {
+                // Waveguard preference changes flow through FlowPreferences domain observers
+            });
+            flowPrefs.addListener(FlowPreferences.Domain.PRUNER, (key, value) -> {
+                // Pruner preference changes flow through FlowPreferences domain observers
+            });
+        }
+        return flowPrefs;
+    }
+
     public BrowserPreferences browserPreferences() {
         return browserPreferences;
     }
 
     private BrowserChrome browserChrome() {
         if (browserChrome == null) {
-            BrowserPreferences prefs = browserPreferences != null ? browserPreferences : new BrowserPreferences(this);
+            BrowserPreferences prefs = browserPreferences != null ? browserPreferences : new BrowserPreferences(flowPrefs());
             browserChrome = prefs.chrome(isDarkTheme);
         }
         return browserChrome;
@@ -21268,18 +20559,11 @@ public class MainActivity extends AppCompatActivity {
     private void syncHubPalette(WebView webView, String url) {
         if (webView == null || !com.caspian.betac.security.OriginVerifier.LAUNCH_HUB_URL.equals(url)
                 || !url.equals(webView.getUrl())) return;
-        webView.evaluateJavascript("window.setHubPalette?.(" + browserChrome().cssArguments() + ");", null);
+        bridgeDispatcher.notifyHubPalette(evalTarget(webView), browserChrome().cssArguments());
     }
 
     public void openBrowserSettings() {
         openControlSheet("settings");
-    }
-
-    public void openFirefoxBrowser() {
-        TabItem current = getActiveOrDominantTab();
-        startActivityForResult(FirefoxBrowserActivity.intent(this, current == null ? null : current.url,
-                current != null && current.isIncognito, isDarkTheme, current == null ? null : current.caskId),
-                FirefoxBrowserActivity.REQUEST_BROWSER_HANDOFF);
     }
 
     public void openBrowserTool(String tool) {
@@ -21295,42 +20579,38 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void evaluateJavascriptInControlSheet(String js) {
-        runOnUiThread(() -> {
-            if (controlWebView != null) {
-                controlWebView.evaluateJavascript(js, null);
-            }
-        });
+        bridgeDispatcher.dispatchRaw(evalTarget(controlWebView), js);
     }
 
     public void updateControlSheetTabs() {
-        evaluateJavascriptInControlSheet("if (typeof renderOpenTabs === 'function') renderOpenTabs();");
+        bridgeDispatcher.renderControlOpenTabs(evalTarget(controlWebView));
     }
 
     private void initDownloadManager() {
         CaspianDownloadManager.getInstance(this).setDownloadListener(new CaspianDownloadManager.DownloadListener() {
             @Override
             public void onDownloadStarted(CaspianDownloadManager.DownloadItem item) {
-                evaluateJavascriptInControlSheet("if(window.onDownloadStarted) window.onDownloadStarted(" + item.toJson().toString() + ");");
+                bridgeDispatcher.dispatchDownloadEvent(evalTarget(controlWebView), "onDownloadStarted", item.toJson().toString(), null);
             }
 
             @Override
             public void onDownloadProgress(CaspianDownloadManager.DownloadItem item) {
-                evaluateJavascriptInControlSheet("if(window.onDownloadProgress) window.onDownloadProgress(" + item.toJson().toString() + ");");
+                bridgeDispatcher.dispatchDownloadEvent(evalTarget(controlWebView), "onDownloadProgress", item.toJson().toString(), null);
             }
 
             @Override
             public void onDownloadCompleted(CaspianDownloadManager.DownloadItem item) {
-                evaluateJavascriptInControlSheet("if(window.onDownloadCompleted) window.onDownloadCompleted(" + item.toJson().toString() + ");");
+                bridgeDispatcher.dispatchDownloadEvent(evalTarget(controlWebView), "onDownloadCompleted", item.toJson().toString(), null);
             }
 
             @Override
             public void onDownloadFailed(CaspianDownloadManager.DownloadItem item, String error) {
-                evaluateJavascriptInControlSheet("if(window.onDownloadFailed) window.onDownloadFailed(" + item.toJson().toString() + ", " + org.json.JSONObject.quote(error != null ? error : "") + ");");
+                bridgeDispatcher.dispatchDownloadEvent(evalTarget(controlWebView), "onDownloadFailed", item.toJson().toString(), error != null ? error : "");
             }
 
             @Override
             public void onDownloadCancelled(CaspianDownloadManager.DownloadItem item) {
-                evaluateJavascriptInControlSheet("if(window.onDownloadCancelled) window.onDownloadCancelled(" + item.toJson().toString() + ");");
+                bridgeDispatcher.dispatchDownloadEvent(evalTarget(controlWebView), "onDownloadCancelled", item.toJson().toString(), null);
             }
         });
     }
@@ -21340,7 +20620,7 @@ public class MainActivity extends AppCompatActivity {
             try {
                 TabItem activeTab = getTabById(activeTabId);
                 if (activeTab != null && activeTab.webView != null) {
-                    activeTab.webView.evaluateJavascript(js, null);
+                    bridgeDispatcher.dispatchRaw(evalTarget(activeTab.webView), js);
                 }
             } catch (Exception ignored) {}
         });
@@ -21521,72 +20801,10 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    private void setupPiPActionsReceiver() {
-        pipActionReceiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                if (intent == null || intent.getAction() == null) return;
-                String action = intent.getAction();
-                if (ACTION_PIP_PLAY_PAUSE.equals(action) || ACTION_MEDIA_PLAY_PAUSE.equals(action)) {
-                    togglePlayYouTube();
-                    updatePiPActions();
-                } else if (ACTION_MEDIA_PREVIOUS.equals(action)) {
-                    previousYouTubeTrack();
-                } else if (ACTION_MEDIA_NEXT.equals(action)) {
-                    nextYouTubeTrack();
-                } else if (ACTION_MEDIA_REPEAT.equals(action)) {
-                    toggleYouTubeRepeat();
-                } else if (ACTION_MEDIA_SHUFFLE.equals(action)) {
-                    toggleYouTubeShuffle();
-                } else if (ACTION_PIP_REWIND.equals(action) || ACTION_MEDIA_REWIND.equals(action)) {
-                    seekYouTube(-10);
-                } else if (ACTION_PIP_FORWARD.equals(action) || ACTION_MEDIA_FORWARD.equals(action)) {
-                    seekYouTube(10);
-                } else if (ACTION_MEDIA_DISMISS.equals(action)) {
-                    pauseAllYouTubePlayback();
-                } else if (ACTION_LOG_PAUSE_RESUME.equals(action)) {
-                    isDebugRecordingPaused = !isDebugRecordingPaused;
-                    Toast.makeText(MainActivity.this, isDebugRecordingPaused ? "Logger Paused" : "Logger Resumed", Toast.LENGTH_SHORT).show();
-                    updateLoggerNotification();
-                } else if (ACTION_LOG_STOP_SAVE.equals(action)) {
-                    stopAndSaveDebugLog();
-                }
-            }
-        };
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(ACTION_PIP_PLAY_PAUSE);
-        filter.addAction(ACTION_PIP_REWIND);
-        filter.addAction(ACTION_PIP_FORWARD);
-        filter.addAction(ACTION_MEDIA_PLAY_PAUSE);
-        filter.addAction(ACTION_MEDIA_PREVIOUS);
-        filter.addAction(ACTION_MEDIA_NEXT);
-        filter.addAction(ACTION_MEDIA_REPEAT);
-        filter.addAction(ACTION_MEDIA_SHUFFLE);
-        filter.addAction(ACTION_MEDIA_REWIND);
-        filter.addAction(ACTION_MEDIA_FORWARD);
-        filter.addAction(ACTION_MEDIA_DISMISS);
-        filter.addAction(ACTION_LOG_PAUSE_RESUME);
-        filter.addAction(ACTION_LOG_STOP_SAVE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(pipActionReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(pipActionReceiver, filter);
-        }
-    }
-
-    private void createNotificationChannels() {
+    private void ensureLoggerNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
-                NotificationChannel mediaChan = new NotificationChannel(
-                        CHANNEL_MEDIA_ID,
-                        "Media Playback (YouTube)",
-                        NotificationManager.IMPORTANCE_LOW
-                );
-                mediaChan.setDescription("Controls for active media playback and lock screen Now Bar");
-                mediaChan.setShowBadge(false);
-                nm.createNotificationChannel(mediaChan);
-
                 NotificationChannel logChan = new NotificationChannel(
                         CHANNEL_LOGGER_ID,
                         "Caspian Diagnostic Logger",
@@ -21599,455 +20817,158 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void setupMediaSession() {
-        try {
-            createNotificationChannels();
-            mediaSession = new MediaSessionCompat(this, "CaspianMediaSession");
-            mediaSession.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
-            mediaSession.setCallback(new MediaSessionCompat.Callback() {
-                @Override
-                public void onPlay() {
-                    togglePlayYouTube();
-                }
+    private void initMediaSessionController() {
+        ensureLoggerNotificationChannel();
+        mediaSessionController = MediaSessionController.createForActivity(
+                this,
+                new MediaSessionController.Host() {
+                    @Override public List<TabItem> getTabs() { return tabsList; }
+                    @Override public TabItem getTabById(int tabId) { return MainActivity.this.getTabById(tabId); }
+                    @Override public TabItem getActiveOrDominantTab() { return MainActivity.this.getActiveOrDominantTab(); }
+                    @Override public int getActiveTabId() { return activeTabId; }
+                    @Override public boolean isUserScrubbingTimeline() { return isUserScrubbingTimeline; }
 
-                @Override
-                public void onPause() {
-                    togglePlayYouTube();
-                }
-
-                @Override
-                public void onSkipToPrevious() {
-                    previousYouTubeTrack();
-                }
-
-                @Override
-                public void onSkipToNext() {
-                    nextYouTubeTrack();
-                }
-
-                @Override
-                public void onSetRepeatMode(int repeatMode) {
-                    setYouTubeRepeatMode(repeatMode);
-                }
-
-                @Override
-                public void onSetShuffleMode(int shuffleMode) {
-                    setYouTubeShuffleMode(shuffleMode);
-                }
-
-                @Override
-                public void onCustomAction(String action, Bundle extras) {
-                    if ("ACTION_TOGGLE_REPEAT".equals(action)) {
-                        toggleYouTubeRepeat();
-                    } else if ("ACTION_TOGGLE_SHUFFLE".equals(action)) {
-                        toggleYouTubeShuffle();
+                    @Override
+                    public void dispatchYouTubeCommand(TabItem tab, String method, Object... args) {
+                        if (tab != null && tab.webView != null) {
+                            bridgeDispatcher.dispatchYouTubeCommand(evalTarget(tab.webView), method, args);
+                        }
                     }
-                }
 
-                @Override
-                public void onSeekTo(long pos) {
-                    seekYouTubeTo(pos / 1000.0);
-                }
-            });
-            mediaSession.setActive(false);
+                    @Override
+                    public void dispatchYouTubeCommandOrFallback(TabItem tab, String method, String fallbackJs, Object... args) {
+                        if (tab != null && tab.webView != null) {
+                            bridgeDispatcher.dispatchYouTubeCommandOrFallback(evalTarget(tab.webView), method, fallbackJs, args);
+                        }
+                    }
 
-            try {
-                Intent intent = new Intent(this, CaspianMediaService.class);
-                bindService(intent, mediaServiceConnection, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
-            } catch (Throwable e) {
-                Log.w(TAG, "bindService to CaspianMediaService error", e);
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "setupMediaSession error", e);
-        }
-    }
+                    @Override
+                    public void pauseTabMedia(TabItem tab) {
+                        if (tab != null && tab.webView != null) {
+                            bridgeDispatcher.pauseVideoOrMedia(evalTarget(tab.webView));
+                        }
+                    }
 
-    private Bitmap downloadHighQualityThumbnail(String urlStr) {
-        if (urlStr == null || urlStr.trim().isEmpty()) return null;
-        urlStr = urlStr.trim();
-
-        // 1. Check memory cache first (instant hit)
-        synchronized (mediaArtworkCache) {
-            Bitmap cached = mediaArtworkCache.get(urlStr);
-            if (cached != null && !cached.isRecycled()) {
-                return cached;
-            }
-        }
-
-        List<String> candidates = new ArrayList<>();
-        if (urlStr.contains("googleusercontent.com") || urlStr.contains("ggpht.com")) {
-            // High-res 800x800
-            String hq800 = urlStr.replaceAll("=w\\d+-h\\d+[^&?]*", "=w800-h800-l90-rj")
-                                 .replaceAll("=s\\d+[^&?]*", "=s800");
-            candidates.add(hq800);
-            // Standard YouTube Music High-Res 544x544 (always exists on YTM)
-            String hq544 = urlStr.replaceAll("=w\\d+-h\\d+[^&?]*", "=w544-h544-l90-rj")
-                                 .replaceAll("=s\\d+[^&?]*", "=s544");
-            if (!candidates.contains(hq544)) candidates.add(hq544);
-            // Medium res 226x226
-            String med = urlStr.replaceAll("=w\\d+-h\\d+[^&?]*", "=w226-h226-l90-rj")
-                               .replaceAll("=s\\d+[^&?]*", "=s226");
-            if (!candidates.contains(med)) candidates.add(med);
-            // Original raw URL
-            if (!candidates.contains(urlStr)) candidates.add(urlStr);
-        } else if (urlStr.contains("i.ytimg.com/vi/")) {
-            // Extract video ID if possible
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/vi/([^/?]+)/").matcher(urlStr);
-            if (m.find()) {
-                String vidId = m.group(1);
-                candidates.add("https://i.ytimg.com/vi/" + vidId + "/maxresdefault.jpg");
-                candidates.add("https://i.ytimg.com/vi/" + vidId + "/sddefault.jpg");
-                candidates.add("https://i.ytimg.com/vi/" + vidId + "/hqdefault.jpg");
-            } else {
-                candidates.add(urlStr.replaceAll("/(?:default|mqdefault|hqdefault|sddefault)\\.jpg", "/maxresdefault.jpg"));
-                candidates.add(urlStr.replaceAll("/(?:default|mqdefault|hqdefault|maxresdefault)\\.jpg", "/sddefault.jpg"));
-                candidates.add(urlStr.replaceAll("/(?:default|mqdefault|sddefault|maxresdefault)\\.jpg", "/hqdefault.jpg"));
-            }
-            if (!candidates.contains(urlStr)) candidates.add(urlStr);
-        } else {
-            candidates.add(urlStr);
-        }
-
-        for (String candidate : candidates) {
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(candidate).openConnection();
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36");
-                conn.setConnectTimeout(2500);
-                conn.setReadTimeout(2500);
-                conn.setInstanceFollowRedirects(true);
-                conn.connect();
-                int code = conn.getResponseCode();
-                if (code == 200) {
-                    InputStream in = conn.getInputStream();
-                    Bitmap bmp = BitmapFactory.decodeStream(in);
-                    if (bmp != null) {
-                        synchronized (mediaArtworkCache) {
-                            mediaArtworkCache.put(urlStr, bmp);
-                            if (!candidate.equals(urlStr)) {
-                                mediaArtworkCache.put(candidate, bmp);
+                    @Override
+                    public void dispatchRawJs(TabItem tab, String js, java.util.function.Consumer<String> callback) {
+                        if (tab != null && tab.webView != null) {
+                            if (callback != null) {
+                                bridgeDispatcher.dispatchRaw(tab.webView, js, callback);
+                            } else {
+                                bridgeDispatcher.dispatchRaw(tab.webView, js);
                             }
                         }
-                        return bmp;
                     }
-                }
-            } catch (Exception ignored) {}
-        }
-        return null;
+
+                    @Override
+                    public void dispatchControlSheetJs(String js) {
+                        evaluateJavascriptInControlSheet(js);
+                    }
+
+                    @Override
+                    public void updatePlayPauseUi(boolean isPlaying) {
+                        int res = isPlaying ? R.drawable.ic_pod_pause : R.drawable.ic_pod_play;
+                        if (ytRemotePlayPause != null) ytRemotePlayPause.setImageResource(res);
+                        if (ytTimelinePlayPause != null) ytTimelinePlayPause.setImageResource(res);
+                    }
+
+                    @Override
+                    public void updateMuteUi(boolean isMuted) {
+                        if (ytRemoteMute != null) {
+                            ytRemoteMute.setImageResource(isMuted ? R.drawable.ic_pod_mute : R.drawable.ic_pod_unmute);
+                        }
+                    }
+
+                    @Override
+                    public void updateTimelineUi(double currentTime, double duration) {
+                        if (ytTimelineCurrentTime != null) ytTimelineCurrentTime.setText(formatTime(currentTime));
+                        if (ytTimelineTotalTime != null) ytTimelineTotalTime.setText(formatTime(duration));
+                        if (ytTimelineSeekbar != null && duration > 0) {
+                            int progress = (int) Math.min(1000, Math.max(0, (currentTime / duration) * 1000));
+                            ytTimelineSeekbar.setProgress(progress);
+                        }
+                    }
+
+                    @Override
+                    public void onPiPModeChangedUi(boolean isInPictureInPictureMode, TabItem activeTab) {
+                        if (isInPictureInPictureMode) {
+                            if (omniboxHeader != null) omniboxHeader.setVisibility(View.GONE);
+                            if (floatingCaspianCard != null) floatingCaspianCard.setVisibility(View.GONE);
+                            if (ytFloatingRemoteContainer != null) ytFloatingRemoteContainer.setVisibility(View.GONE);
+                            if (ytFloatingTimelineBar != null) ytFloatingTimelineBar.setVisibility(View.GONE);
+                            if (searchNavContainer != null) searchNavContainer.setVisibility(View.GONE);
+                            if (browserProgressBar != null) browserProgressBar.setVisibility(View.GONE);
+                            if (videoTouchLockOverlay != null) videoTouchLockOverlay.setVisibility(View.GONE);
+                        } else {
+                            if (omniboxHeader != null) omniboxHeader.setVisibility(View.VISIBLE);
+                            if (floatingCaspianCard != null && customView == null) {
+                                floatingCaspianCard.setVisibility(View.VISIBLE);
+                                floatingCaspianCard.setAlpha(1.0f);
+                                floatingCaspianCard.bringToFront();
+                            }
+                            if (activeTab != null) updateOmniboxState();
+                            syncTimelineBarWidth();
+                        }
+                    }
+
+                    @Override
+                    public void onDiagnosticLoggerAction(String action) {
+                        if (ACTION_LOG_PAUSE_RESUME.equals(action)) {
+                            isDebugRecordingPaused = !isDebugRecordingPaused;
+                            Toast.makeText(MainActivity.this,
+                                    isDebugRecordingPaused ? "Logger Paused" : "Logger Resumed",
+                                    Toast.LENGTH_SHORT).show();
+                            updateLoggerNotification();
+                        } else if (ACTION_LOG_STOP_SAVE.equals(action)) {
+                            stopAndSaveDebugLog();
+                        }
+                    }
+                },
+                () -> customView
+        );
+        mediaSessionController.initialize();
     }
 
     public void updateMediaMetadata(Integer tabId, String title, String thumbUrl) {
-        updateMediaMetadata(tabId, title, "", thumbUrl);
+        if (mediaSessionController != null) mediaSessionController.updateMediaMetadata(tabId, title, thumbUrl);
     }
 
     public void updateMediaMetadata(Integer tabId, String title, String artist, String thumbUrl) {
-        if (tabId != null && tabId > 0 && tabId != activeTabId) {
-            TabItem activeTab = getTabById(activeTabId);
-            boolean activeIsYt = activeTab != null && activeTab.url != null && (activeTab.url.toLowerCase().contains("youtube.com") || "youtube".equalsIgnoreCase(activeTab.service) || "youtubemusic".equalsIgnoreCase(activeTab.service));
-            if (activeIsYt && activeTab.isPlayingAudio) {
-                return;
-            }
-        }
-        updateMediaMetadata(title, artist, thumbUrl);
+        if (mediaSessionController != null) mediaSessionController.updateMediaMetadata(tabId, title, artist, thumbUrl);
     }
 
     public void updateMediaMetadata(String title, String thumbUrl) {
-        updateMediaMetadata(title, "", thumbUrl);
+        if (mediaSessionController != null) mediaSessionController.updateMediaMetadata(title, thumbUrl);
     }
 
     public void updateMediaMetadata(String title, String artist, String thumbUrl) {
-        boolean titleChanged = false;
-        if (title != null && !title.trim().isEmpty() && !title.trim().equals(this.currentMediaTitle)) {
-            this.currentMediaTitle = title.trim();
-            titleChanged = true;
-        }
-        if (artist != null && !artist.trim().isEmpty()) {
-            this.currentMediaArtist = artist.trim();
-        } else if (titleChanged) {
-            this.currentMediaArtist = "";
-        }
-
-        String targetThumbUrl = (thumbUrl != null && !thumbUrl.trim().isEmpty()) ? thumbUrl.trim() : "";
-        boolean thumbUrlChanged = !targetThumbUrl.isEmpty() && !targetThumbUrl.equals(this.currentMediaThumbUrl);
-
-        if (titleChanged || thumbUrlChanged) {
-            if (!targetThumbUrl.isEmpty()) {
-                this.currentMediaThumbUrl = targetThumbUrl;
-
-                // Check cache immediately (0ms hit!)
-                Bitmap cached = null;
-                synchronized (mediaArtworkCache) {
-                    cached = mediaArtworkCache.get(targetThumbUrl);
-                }
-                if (cached != null && !cached.isRecycled()) {
-                    currentMediaThumbBitmap = cached;
-                    TabItem yt = getYouTubeTab();
-                    boolean isPlaying = yt != null && yt.isPlayingAudio;
-                    updateMediaPlaybackNotification(isPlaying);
-                    return;
-                }
-            }
-
-            if (titleChanged) {
-                // Instantly clear old artwork and duration so it NEVER stays stuck on previous song!
-                currentMediaThumbBitmap = null;
-                currentVideoTime = 0;
-                currentVideoDuration = 0;
-            }
-
-            if (!targetThumbUrl.isEmpty()) {
-                final long token = ++mediaArtworkToken;
-                final String fetchUrl = targetThumbUrl;
-                mediaArtworkExecutor.execute(() -> {
-                    Bitmap bmp = downloadHighQualityThumbnail(fetchUrl);
-                    if (bmp != null) {
-                        runOnUiThread(() -> {
-                            if (token == mediaArtworkToken) {
-                                currentMediaThumbBitmap = bmp;
-                                TabItem yt = getYouTubeTab();
-                                boolean isPlaying = yt != null && yt.isPlayingAudio;
-                                updateMediaPlaybackNotification(isPlaying);
-                            }
-                        });
-                    }
-                });
-            }
-        }
-
-        TabItem yt = getYouTubeTab();
-        boolean isPlaying = yt != null && yt.isPlayingAudio;
-        updateMediaPlaybackNotification(isPlaying);
+        if (mediaSessionController != null) mediaSessionController.updateMediaMetadata(title, artist, thumbUrl);
     }
 
     public boolean hasAnyYouTubeTab() {
-        if (tabsList == null) return false;
-        for (TabItem t : tabsList) {
-            if (t != null && t.url != null && (t.url.toLowerCase().contains("youtube.com") || "youtube".equalsIgnoreCase(t.service) || "youtubemusic".equalsIgnoreCase(t.service))) {
-                return true;
-            }
-        }
-        return false;
+        return mediaSessionController != null && mediaSessionController.hasAnyYouTubeTab();
     }
 
     public boolean hasAnyPlayingYouTubeTab() {
-        if (tabsList == null) return false;
-        for (TabItem t : tabsList) {
-            if (t != null && t.isPlayingAudio && t.url != null && (t.url.toLowerCase().contains("youtube.com") || "youtube".equalsIgnoreCase(t.service) || "youtubemusic".equalsIgnoreCase(t.service))) {
-                return true;
-            }
-        }
-        return false;
+        return mediaSessionController != null && mediaSessionController.hasAnyPlayingYouTubeTab();
     }
 
     public boolean isYouTubeTab(TabItem t) {
-        if (t == null || t.url == null) return false;
-        String u = t.url.toLowerCase();
-        return u.contains("youtube.com") || u.contains("music.youtube.com") || "youtube".equalsIgnoreCase(t.service) || "youtubemusic".equalsIgnoreCase(t.service);
+        return mediaSessionController != null
+                ? mediaSessionController.isYouTubeTab(t)
+                : MediaSessionController.isYouTubeUrlOrService(t != null ? t.url : null, t != null ? t.service : null);
     }
 
     public void handleYouTubeVideoEnded(Integer tabId) {
-        TabItem targetTab = (tabId != null && tabId > 0) ? getTabById(tabId) : getYouTubeTab();
-        if (targetTab == null) targetTab = getActiveOrDominantTab();
-
-        if (targetTab != null && isYouTubeTab(targetTab)) {
-            // Keep WakeLock held during background track transition!
-            manageYouTubeWakeLock(true);
-
-            if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ONE) {
-                new Handler(Looper.getMainLooper()).postDelayed(this::replayYouTubeTrack, 200);
-                return;
-            }
-
-            // In background or screen off, Android OS timer throttling can freeze JavaScript setTimeout.
-            // Use Android Java Handler (which is never throttled) to reliably trigger next track!
-            new Handler(Looper.getMainLooper()).postDelayed(this::nextYouTubeTrack, 300);
-            return;
-        }
-
-        if (tabId != null && tabId > 0) {
-            TabItem tab = getTabById(tabId);
-            if (tab != null) {
-                tab.isPlayingAudio = false;
-            }
-        } else {
-            TabItem cur = getActiveOrDominantTab();
-            if (cur != null) {
-                cur.isPlayingAudio = false;
-            }
-        }
-        if (ytRemotePlayPause != null) {
-            ytRemotePlayPause.setImageResource(R.drawable.ic_pod_play);
-        }
-        if (ytTimelinePlayPause != null) {
-            ytTimelinePlayPause.setImageResource(R.drawable.ic_pod_play);
-        }
-        if (hasAnyYouTubeTab()) {
-            updateMediaPlaybackNotification(false);
-        } else {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-        }
+        if (mediaSessionController != null) mediaSessionController.handleYouTubeVideoEnded(tabId);
     }
 
     public void updateMediaPlaybackNotification(boolean isPlaying) {
-        // If no YouTube tab exists at all in the browser, dismiss and exit immediately
-        if (!hasAnyYouTubeTab()) {
-            hasYouTubePlaybackStarted = false;
-            dismissMediaNotification();
-            return;
-        }
-
-        if (isPlaying) {
-            hasYouTubePlaybackStarted = true;
-        }
-
-        // If playback has never started yet, don't show notification prematurely
-        if (!hasYouTubePlaybackStarted) {
-            return;
-        }
-
-        try {
-            createNotificationChannels();
-
-            TabItem ytTab = getYouTubeTab();
-            boolean isYtMusic = ytTab != null && ((ytTab.url != null && ytTab.url.toLowerCase().contains("music.youtube.com")) || "youtubemusic".equalsIgnoreCase(ytTab.service));
-            String serviceLabel = isYtMusic ? "YouTube Music" : "YouTube";
-
-            String songTitle = (currentMediaTitle != null && !currentMediaTitle.trim().isEmpty() && !currentMediaTitle.equalsIgnoreCase("YouTube Music") && !currentMediaTitle.equalsIgnoreCase("YouTube"))
-                    ? currentMediaTitle.trim()
-                    : serviceLabel;
-            String songArtist = (currentMediaArtist != null && !currentMediaArtist.trim().isEmpty())
-                    ? currentMediaArtist.trim()
-                    : serviceLabel;
-            String notifSubtitle = (currentMediaArtist != null && !currentMediaArtist.trim().isEmpty())
-                    ? (currentMediaArtist.trim() + " • " + serviceLabel)
-                    : (serviceLabel + " • Caspian Flow");
-
-            if (mediaSession != null) {
-                if (!mediaSession.isActive()) {
-                    mediaSession.setActive(true);
-                }
-                long posMs = (long)(currentVideoTime * 1000);
-                float speed = isPlaying ? ytCurrentSpeed : 0.0f;
-                mediaSession.setPlaybackState(buildPlaybackState(isPlaying, posMs, speed));
-
-                MediaMetadataCompat.Builder metaBuilder = new MediaMetadataCompat.Builder()
-                        .putString(MediaMetadataCompat.METADATA_KEY_TITLE, songTitle)
-                        .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, isYtMusic ? "YouTube Music" : "Caspian Flow")
-                        .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_AUTHOR, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_COMPOSER, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_WRITER, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, songTitle)
-                        .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, songArtist)
-                        .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, isYtMusic ? "YouTube Music" : "Caspian Flow")
-                        .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, (long)(currentVideoDuration * 1000));
-                if (currentMediaThumbBitmap != null) {
-                    metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, currentMediaThumbBitmap);
-                    metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, currentMediaThumbBitmap);
-                    metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, currentMediaThumbBitmap);
-                }
-                mediaSession.setMetadata(metaBuilder.build());
-                mediaSession.setRepeatMode(currentMediaRepeatMode);
-                mediaSession.setShuffleMode(currentMediaShuffleMode);
-            }
-
-            Intent appIntent = new Intent(this, MainActivity.class);
-            PendingIntent pAppIntent = PendingIntent.getActivity(
-                    this, 0, appIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-
-            Intent prevIntent = new Intent(ACTION_MEDIA_PREVIOUS).setPackage(getPackageName());
-            PendingIntent pPrev = PendingIntent.getBroadcast(this, 201, prevIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent ppIntent = new Intent(ACTION_MEDIA_PLAY_PAUSE).setPackage(getPackageName());
-            PendingIntent pPlayPause = PendingIntent.getBroadcast(this, 202, ppIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent nextIntent = new Intent(ACTION_MEDIA_NEXT).setPackage(getPackageName());
-            PendingIntent pNext = PendingIntent.getBroadcast(this, 203, nextIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent shufIntent = new Intent(ACTION_MEDIA_SHUFFLE).setPackage(getPackageName());
-            PendingIntent pShuffle = PendingIntent.getBroadcast(this, 205, shufIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent repIntent = new Intent(ACTION_MEDIA_REPEAT).setPackage(getPackageName());
-            PendingIntent pRepeat = PendingIntent.getBroadcast(this, 206, repIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent dismissIntent = new Intent(ACTION_MEDIA_DISMISS).setPackage(getPackageName());
-            PendingIntent pDismiss = PendingIntent.getBroadcast(this, 204, dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            int repeatResId;
-            String repeatLabel;
-            if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ONE) {
-                repeatResId = R.drawable.ic_pod_repeat_one;
-                repeatLabel = "Repeat One";
-            } else if (currentMediaRepeatMode == PlaybackStateCompat.REPEAT_MODE_ALL) {
-                repeatResId = R.drawable.ic_pod_repeat;
-                repeatLabel = "Repeat All";
-            } else {
-                repeatResId = R.drawable.ic_pod_repeat_off;
-                repeatLabel = "Repeat Off";
-            }
-
-            int shuffleResId = (currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL)
-                    ? R.drawable.ic_pod_shuffle
-                    : R.drawable.ic_pod_shuffle_off;
-            String shuffleLabel = (currentMediaShuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL)
-                    ? "Shuffle On"
-                    : "Shuffle Off";
-
-            NotificationCompat.Builder notif = new NotificationCompat.Builder(this, CHANNEL_MEDIA_ID)
-                    .setSmallIcon(R.drawable.ic_caspian_notification)
-                    .setContentTitle(songTitle)
-                    .setContentText(notifSubtitle)
-                    .setSubText(serviceLabel)
-                    .setContentIntent(pAppIntent)
-                    .setDeleteIntent(pDismiss)
-                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .setOngoing(isPlaying)
-                    .setShowWhen(false)
-                    .addAction(R.drawable.ic_pod_prev, "Previous", pPrev)
-                    .addAction(isPlaying ? R.drawable.ic_pod_pause : R.drawable.ic_pod_play, isPlaying ? "Pause" : "Play", pPlayPause)
-                    .addAction(R.drawable.ic_pod_next, "Next", pNext)
-                    .addAction(shuffleResId, shuffleLabel, pShuffle)
-                    .addAction(repeatResId, repeatLabel, pRepeat)
-                    .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                            .setMediaSession(mediaSession != null ? mediaSession.getSessionToken() : null)
-                            .setShowActionsInCompactView(0, 1, 2));
-
-            if (currentMediaThumbBitmap != null) {
-                notif.setLargeIcon(currentMediaThumbBitmap);
-            }
-
-            android.app.Notification builtNotif = notif.build();
-
-            if (isPlaying) {
-                CaspianMediaService.startMediaForeground(this, builtNotif);
-            } else {
-                CaspianMediaService.pauseMediaForeground(this);
-            }
-
-            try {
-                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID_MEDIA, builtNotif);
-                lastNotifIsPlaying = isPlaying;
-            } catch (Exception ignored) {}
-        } catch (Exception e) {
-            Log.e(TAG, "updateMediaPlaybackNotification error", e);
-        }
+        if (mediaSessionController != null) mediaSessionController.updateMediaPlaybackNotification(isPlaying);
     }
 
     public void dismissMediaNotification() {
-        lastNotifIsPlaying = null;
-        try {
-            CaspianMediaService.stopMediaForeground(this);
-            NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID_MEDIA);
-            if (mediaSession != null) {
-                PlaybackStateCompat.Builder stateBuilder = new PlaybackStateCompat.Builder()
-                        .setState(PlaybackStateCompat.STATE_NONE, 0, 0.0f);
-                mediaSession.setPlaybackState(stateBuilder.build());
-                mediaSession.setMetadata(null);
-                mediaSession.setActive(false);
-            }
-        } catch (Exception ignored) {}
+        if (mediaSessionController != null) mediaSessionController.dismissMediaNotification();
     }
 
     public void updateLoggerNotification() {
@@ -22059,7 +20980,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         try {
-            createNotificationChannels();
+            ensureLoggerNotificationChannel();
 
             Intent appIntent = new Intent(this, MainActivity.class);
             PendingIntent pApp = PendingIntent.getActivity(this, 0, appIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -22086,162 +21007,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private List<RemoteAction> buildPiPRemoteActions(boolean isPlaying) {
-        List<RemoteAction> actions = new ArrayList<>();
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return actions;
-
-        try {
-            Intent rewindIntent = new Intent(ACTION_PIP_REWIND).setPackage(getPackageName());
-            PendingIntent rewindPendingIntent = PendingIntent.getBroadcast(
-                    this, 101, rewindIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-            Icon rewindIcon = Icon.createWithResource(this, R.drawable.ic_pod_rewind);
-            actions.add(new RemoteAction(rewindIcon, "Rewind 10s", "Rewind 10s", rewindPendingIntent));
-
-            Intent playPauseIntent = new Intent(ACTION_PIP_PLAY_PAUSE).setPackage(getPackageName());
-            PendingIntent playPausePendingIntent = PendingIntent.getBroadcast(
-                    this, 102, playPauseIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-            Icon playPauseIcon = Icon.createWithResource(this, isPlaying ? R.drawable.ic_pod_pause : R.drawable.ic_pod_play);
-            actions.add(new RemoteAction(playPauseIcon, isPlaying ? "Pause" : "Play", isPlaying ? "Pause" : "Play", playPausePendingIntent));
-
-            Intent fwdIntent = new Intent(ACTION_PIP_FORWARD).setPackage(getPackageName());
-            PendingIntent fwdPendingIntent = PendingIntent.getBroadcast(
-                    this, 103, fwdIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-            Icon fwdIcon = Icon.createWithResource(this, R.drawable.ic_pod_fastfwd);
-            actions.add(new RemoteAction(fwdIcon, "Forward 10s", "Forward 10s", fwdPendingIntent));
-        } catch (Exception ignored) {}
-
-        return actions;
-    }
-
     public void updatePiPActions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                if (isInPictureInPictureMode()) {
-                    TabItem tab = getTabById(activeTabId);
-                    boolean isPlaying = tab != null && tab.isPlayingAudio;
-                    PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder();
-                    builder.setAspectRatio(new Rational(16, 9));
-                    builder.setActions(buildPiPRemoteActions(isPlaying));
-                    setPictureInPictureParams(builder.build());
-                }
-            } catch (Exception ignored) {}
-        }
+        if (mediaSessionController != null) mediaSessionController.updatePiPActions();
     }
 
     public void enterYouTubePiP() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            Toast.makeText(this, "Picture-in-Picture requires Android 8.0+", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            Toast.makeText(this, "PiP mode is not supported on this device", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        try {
-            TabItem tab = getTabById(activeTabId);
-            if (tab != null && tab.webView != null) {
-                tab.webView.evaluateJavascript(
-                        "(function(){ " +
-                        "  var v = (window.__CaspianYouTube ? window.__CaspianYouTube.getVideo() : null) || document.querySelector('video'); " +
-                        "  if (v && v.videoWidth > 0 && v.videoHeight > 0) return v.videoWidth + 'x' + v.videoHeight; " +
-                        "  return '16x9'; " +
-                        "})()",
-                        dim -> runOnUiThread(() -> executeEnterPiPWithAspectRatio(dim))
-                );
-            } else {
-                executeEnterPiPWithAspectRatio("16x9");
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to enter PiP mode", e);
-            Toast.makeText(this, "Failed to enter PiP", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void executeEnterPiPWithAspectRatio(String rawDim) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        try {
-            TabItem tab = getTabById(activeTabId);
-            boolean isPlaying = tab != null && tab.isPlayingAudio;
-            PictureInPictureParams.Builder pipBuilder = new PictureInPictureParams.Builder();
-
-            Rational aspect = new Rational(16, 9);
-            if (rawDim != null) {
-                String clean = rawDim.replace("\"", "").trim();
-                String[] parts = clean.split("x");
-                if (parts.length == 2) {
-                    try {
-                        float w = Float.parseFloat(parts[0]);
-                        float h = Float.parseFloat(parts[1]);
-                        if (w > 0 && h > 0) {
-                            float ratio = w / h;
-                            // Clamp within Android OS allowed range [0.418410, 2.390000]
-                            ratio = Math.max(0.418410f, Math.min(2.390000f, ratio));
-                            aspect = new Rational((int)(ratio * 1000), 1000);
-                        }
-                    } catch (Exception ignored) {}
-                }
-            }
-            pipBuilder.setAspectRatio(aspect);
-            pipBuilder.setActions(buildPiPRemoteActions(isPlaying));
-
-            Rect sourceRect = new Rect();
-            if (customView != null) {
-                customView.getGlobalVisibleRect(sourceRect);
-                pipBuilder.setSourceRectHint(sourceRect);
-            } else if (tab != null && tab.webView != null) {
-                tab.webView.evaluateJavascript(
-                        "(function(){ if (window.__CaspianYouTube) window.__CaspianYouTube.enterPipMode(); })()", null
-                );
-                tab.webView.getGlobalVisibleRect(sourceRect);
-                pipBuilder.setSourceRectHint(sourceRect);
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                pipBuilder.setAutoEnterEnabled(false);
-                pipBuilder.setSeamlessResizeEnabled(true);
-            }
-            enterPictureInPictureMode(pipBuilder.build());
-        } catch (Exception e) {
-            Log.e(TAG, "Failed executeEnterPiPWithAspectRatio", e);
-            Toast.makeText(this, "Failed to enter PiP", Toast.LENGTH_SHORT).show();
-        }
+        if (mediaSessionController != null) mediaSessionController.enterYouTubePiP();
     }
 
     @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
-        TabItem tab = getTabById(activeTabId);
-        if (isInPictureInPictureMode) {
-            if (omniboxHeader != null) omniboxHeader.setVisibility(View.GONE);
-            if (floatingCaspianCard != null) floatingCaspianCard.setVisibility(View.GONE);
-            if (ytFloatingRemoteContainer != null) ytFloatingRemoteContainer.setVisibility(View.GONE);
-            if (ytFloatingTimelineBar != null) ytFloatingTimelineBar.setVisibility(View.GONE);
-            if (searchNavContainer != null) searchNavContainer.setVisibility(View.GONE);
-            if (browserProgressBar != null) browserProgressBar.setVisibility(View.GONE);
-            if (videoTouchLockOverlay != null) videoTouchLockOverlay.setVisibility(View.GONE);
-
-            if (tab != null && tab.webView != null) {
-                tab.webView.evaluateJavascript(
-                        "(function(){ if (window.__CaspianYouTube) window.__CaspianYouTube.enterPipMode(); var v = document.querySelector('video'); if (v && v.paused) v.play().catch(()=>{}); })()", null
-                );
-            }
-        } else {
-            if (omniboxHeader != null) omniboxHeader.setVisibility(View.VISIBLE);
-            if (floatingCaspianCard != null && customView == null) {
-                floatingCaspianCard.setVisibility(View.VISIBLE);
-                floatingCaspianCard.setAlpha(1.0f);
-                floatingCaspianCard.bringToFront();
-            }
-            if (tab != null && tab.webView != null) {
-                tab.webView.evaluateJavascript(
-                        "(function(){ if (window.__CaspianYouTube) window.__CaspianYouTube.exitPipMode(); })()", null
-                );
-            }
-            if (tab != null) updateOmniboxState();
-            syncTimelineBarWidth();
+        if (mediaSessionController != null) {
+            mediaSessionController.onPictureInPictureModeChanged(isInPictureInPictureMode);
         }
     }
 
@@ -22273,31 +21051,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (podGestures != null) podGestures.cancel();
+        if (flowPrefs != null) flowPrefs.shutdown();
         tabSnapshotExecutor.shutdown();
         pendingTabPreviews.clear();
         visibleTabPreviews.clear();
         super.onDestroy();
-        if (pipActionReceiver != null) {
-            try {
-                unregisterReceiver(pipActionReceiver);
-            } catch (Exception ignored) {}
-        }
-        dismissMediaNotification();
-        if (mediaSession != null) {
-            try {
-                mediaSession.release();
-            } catch (Exception ignored) {}
+        if (mediaSessionController != null) {
+            mediaSessionController.release();
         }
         try {
             NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID_LOGGER);
-        } catch (Exception ignored) {}
-        try {
-            unbindService(mediaServiceConnection);
-        } catch (Exception ignored) {}
-        try {
-            if (youtubeWakeLock != null && youtubeWakeLock.isHeld()) {
-                youtubeWakeLock.release();
-            }
         } catch (Exception ignored) {}
     }
     @Override
@@ -22371,8 +21134,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void handleScrobbyPlayerState(String stateJson) {
-        if (stateJson == null || stateJson.trim().isEmpty()) return;
-        evaluateJavascriptInControlSheet("if (window.ScrobbyEngine) window.ScrobbyEngine.onPlayerStateReceived(" + stateJson + ");");
+        if (mediaSessionController != null) mediaSessionController.handleScrobbyPlayerState(stateJson);
     }
 
     public void openExternalUrl(String url) {
@@ -22482,7 +21244,7 @@ public class MainActivity extends AppCompatActivity {
     private List<CabRadialMenuView.ShortcutItem> loadRadialShortcuts() {
         List<CabRadialMenuView.ShortcutItem> list = new ArrayList<>();
         try {
-            SharedPreferences prefs = getSharedPreferences("caspian_hub_prefs", Context.MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             String raw = prefs.getString("caspian_hub_shortcuts", null);
             int maxPlanets = prefs.getInt("caspian_radial_max_shortcuts", 6);
             if (raw != null && !raw.trim().isEmpty()) {
@@ -22522,7 +21284,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void showConfigureDialOrbitDialog() {
         try {
-            SharedPreferences prefs = getSharedPreferences("caspian_hub_prefs", Context.MODE_PRIVATE);
+            FlowPreferences prefs = flowPrefs();
             String raw = prefs.getString("caspian_hub_shortcuts", null);
             final List<org.json.JSONObject> shortcuts = new ArrayList<>();
             if (raw != null && !raw.trim().isEmpty()) {
@@ -22785,7 +21547,7 @@ public class MainActivity extends AppCompatActivity {
                     // Sync active hub tabs if open
                     for (TabItem tab : tabsList) {
                         if (tab != null && tab.webView != null && ("hub".equals(tab.service) || (tab.url != null && tab.url.contains("launch_hub.html")))) {
-                            tab.webView.evaluateJavascript("if (typeof loadShortcuts === 'function') { currentShortcuts = loadShortcuts(); renderShortcutsCarousel(); }", null);
+                            bridgeDispatcher.notifyHubReloadShortcuts(evalTarget(tab.webView));
                         }
                     }
                     Toast.makeText(MainActivity.this, "Celestial Orbit updated ✨", Toast.LENGTH_SHORT).show();

@@ -7,6 +7,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.webkit.CookieManager;
 
+import com.caspian.betac.prefs.KeyValueStore;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -89,10 +91,9 @@ public class CaskManager {
             "https://reddit.com"
     );
 
-    private final Context context;
-    private final SharedPreferences prefs;
+    private final KeyValueStore store;
     private final File casksDir;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler;
 
     public static class CaskItem {
         public String id;
@@ -139,17 +140,32 @@ public class CaskManager {
     }
 
     public CaskManager(Context context) {
-        this.context = context.getApplicationContext();
-        this.prefs = this.context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        this.casksDir = new File(this.context.getFilesDir(), "caspian_casks");
+        Context appCtx = context.getApplicationContext();
+        SharedPreferences sp = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.store = KeyValueStore.fromSharedPreferences(sp);
+        this.casksDir = new File(appCtx.getFilesDir(), "caspian_casks");
+        this.mainHandler = new Handler(Looper.getMainLooper());
         if (!casksDir.exists()) {
             casksDir.mkdirs();
         }
         ensureDefaultCasks();
     }
 
+    /**
+     * JVM-testable constructor backed by an arbitrary {@link KeyValueStore} and vault directory.
+     */
+    public CaskManager(KeyValueStore store, File casksDir) {
+        this.store = store != null ? store : new KeyValueStore.InMemoryKeyValueStore();
+        this.casksDir = casksDir;
+        this.mainHandler = null;
+        if (this.casksDir != null && !this.casksDir.exists()) {
+            this.casksDir.mkdirs();
+        }
+        ensureDefaultCasks();
+    }
+
     private void ensureDefaultCasks() {
-        if (!prefs.contains(KEY_CASKS_JSON)) {
+        if (!store.contains(KEY_CASKS_JSON)) {
             List<CaskItem> defaultList = new ArrayList<>();
             defaultList.add(new CaskItem("cask_caspian", "Caspian Cask", "🌊", "#1B4264", true, System.currentTimeMillis()));
             defaultList.add(new CaskItem("cask_pacific", "Pacific Cask", "⚓", "#00E5FF", false, System.currentTimeMillis() + 1));
@@ -159,12 +175,12 @@ public class CaskManager {
             defaultList.add(new CaskItem("cask_abyss", "Abyss Cask", "🔱", "#8B5CF6", false, System.currentTimeMillis() + 5));
 
             saveCasksList(defaultList);
-            prefs.edit().putString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID).apply();
+            store.putString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID);
         }
     }
 
     public String getActiveCaskId() {
-        return prefs.getString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID);
+        return store.getString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID);
     }
 
     public CaskItem getActiveCask() {
@@ -178,7 +194,7 @@ public class CaskManager {
 
     public List<CaskItem> getAllCasks() {
         List<CaskItem> result = new ArrayList<>();
-        String jsonStr = prefs.getString(KEY_CASKS_JSON, "[]");
+        String jsonStr = store.getString(KEY_CASKS_JSON, "[]");
         try {
             JSONArray arr = new JSONArray(jsonStr);
             for (int i = 0; i < arr.length(); i++) {
@@ -195,7 +211,7 @@ public class CaskManager {
         for (CaskItem item : list) {
             arr.put(item.toJson());
         }
-        prefs.edit().putString(KEY_CASKS_JSON, arr.toString()).apply();
+        store.putString(KEY_CASKS_JSON, arr.toString());
     }
 
     public String getCasksPayloadJson() {
@@ -252,12 +268,14 @@ public class CaskManager {
             saveCasksList(list);
 
             // Delete associated cookie vault file
-            File vaultFile = new File(casksDir, caskId + "_cookies.json");
-            if (vaultFile.exists()) vaultFile.delete();
+            if (casksDir != null) {
+                File vaultFile = new File(casksDir, caskId + "_cookies.json");
+                if (vaultFile.exists()) vaultFile.delete();
+            }
 
             // If active cask was deleted, switch back to default
             if (getActiveCaskId().equals(caskId)) {
-                prefs.edit().putString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID).apply();
+                store.putString(KEY_ACTIVE_CASK, DEFAULT_CASK_ID);
             }
             return true;
         }
@@ -300,14 +318,14 @@ public class CaskManager {
     public void switchCask(String targetCaskId, Runnable onComplete) {
         if (targetCaskId == null || targetCaskId.isEmpty()) return;
 
-        mainHandler.post(() -> {
+        Runnable task = () -> {
             String currentId = getActiveCaskId();
 
             // Set target Cask as active in preferences
-            prefs.edit().putString(KEY_ACTIVE_CASK, targetCaskId).apply();
+            store.putString(KEY_ACTIVE_CASK, targetCaskId);
 
             // Fallback for legacy devices lacking Multi-Profile support
-            if (!isMultiProfileSupported()) {
+            if (mainHandler != null && !isMultiProfileSupported()) {
                 saveActiveCookiesToVault(currentId);
                 CookieManager cookieManager = CookieManager.getInstance();
                 cookieManager.removeAllCookies(null);
@@ -319,7 +337,12 @@ public class CaskManager {
             if (onComplete != null) {
                 onComplete.run();
             }
-        });
+        };
+        if (mainHandler != null) {
+            mainHandler.post(task);
+        } else {
+            task.run();
+        }
     }
 
     /**

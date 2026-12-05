@@ -40,6 +40,16 @@
   }
 
   window.closeBrowserFloatingWindow = () => {
+    const bottomSheet = document.getElementById('bottom-sheet');
+    if (bottomSheet && bottomSheet.dataset.pushView === 'casks') {
+      window.closeControlCasksModal?.();
+      return true;
+    }
+    if (bottomSheet && bottomSheet.dataset.pushView === 'downloads'
+        && document.body.dataset.browserDestination === 'downloads') {
+      window.showBrowserDestination?.('sheet');
+      return true;
+    }
     const visible = Array.from(document.querySelectorAll('.browser-float-overlay'))
       .filter(backdrop => backdrop.getClientRects().length > 0)
       .sort((first, second) => Number(getComputedStyle(second).zIndex) - Number(getComputedStyle(first).zIndex));

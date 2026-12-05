@@ -1,55 +1,67 @@
 package com.caspian.betac.browser;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import com.caspian.betac.AICommandRouter;
+import com.caspian.betac.prefs.FlowPreferences;
+
+import java.util.Objects;
 
 public final class BrowserPreferences {
-    private final SharedPreferences prefs;
+    private final FlowPreferences flowPreferences;
 
     public BrowserPreferences(Context context) {
-        prefs = context.getSharedPreferences("CaspianFlowPrefs", Context.MODE_PRIVATE);
+        this(new FlowPreferences(context));
+    }
+
+    public BrowserPreferences(FlowPreferences flowPreferences) {
+        this.flowPreferences = Objects.requireNonNull(flowPreferences, "flowPreferences");
     }
 
     public boolean gesturesEnabled() {
-        return prefs.getBoolean("browser_gestures", true);
+        return flowPreferences.get(FlowPreferences.BROWSER_GESTURES);
     }
 
     public void setGesturesEnabled(boolean enabled) {
-        prefs.edit().putBoolean("browser_gestures", enabled).apply();
+        flowPreferences.set(FlowPreferences.BROWSER_GESTURES, enabled);
     }
 
     public boolean reduceMotion() {
-        return prefs.getBoolean("browser_reduce_motion", false);
+        return flowPreferences.get(FlowPreferences.BROWSER_REDUCE_MOTION);
     }
 
     public void setReduceMotion(boolean enabled) {
-        prefs.edit().putBoolean("browser_reduce_motion", enabled).apply();
+        flowPreferences.set(FlowPreferences.BROWSER_REDUCE_MOTION, enabled);
     }
 
     public BrowserChrome chrome(boolean dark) {
-        return new BrowserChrome(dark, prefs.getString("theme_start_color", BrowserChrome.DEFAULT_START),
-                prefs.getString("theme_end_color", BrowserChrome.DEFAULT_END),
-                dark ? prefs.getString("theme_bg_color", null) : null);
+        return new BrowserChrome(dark,
+                flowPreferences.get(FlowPreferences.THEME_START_COLOR),
+                flowPreferences.get(FlowPreferences.THEME_END_COLOR),
+                dark ? flowPreferences.get(FlowPreferences.THEME_BG_COLOR) : null);
     }
 
     public boolean setPalette(String start, String end) {
         if (!BrowserChrome.valid(start) || !BrowserChrome.valid(end)) return false;
-        if (start.equalsIgnoreCase(prefs.getString("theme_start_color", ""))
-                && end.equalsIgnoreCase(prefs.getString("theme_end_color", ""))) return false;
-        prefs.edit().putString("theme_start_color", start).putString("theme_end_color", end).apply();
+        String curStart = flowPreferences.get(FlowPreferences.THEME_START_COLOR);
+        String curEnd = flowPreferences.get(FlowPreferences.THEME_END_COLOR);
+        if (start.equalsIgnoreCase(curStart) && end.equalsIgnoreCase(curEnd)) return false;
+        flowPreferences.edit()
+                .putString(FlowPreferences.THEME_START_COLOR.name(), start)
+                .putString(FlowPreferences.THEME_END_COLOR.name(), end)
+                .apply();
         return true;
     }
 
     public boolean setTone(String color) {
-        if (!BrowserChrome.valid(color) || color.equalsIgnoreCase(prefs.getString("theme_bg_color", ""))) return false;
-        prefs.edit().putString("theme_bg_color", color).apply();
+        String curTone = flowPreferences.get(FlowPreferences.THEME_BG_COLOR);
+        if (!BrowserChrome.valid(color) || (curTone != null && color.equalsIgnoreCase(curTone))) return false;
+        flowPreferences.set(FlowPreferences.THEME_BG_COLOR, color);
         return true;
     }
 
     public AICommandRouter.SearchEngine searchEngine() {
-        return searchEngine(prefs.getString("default_search_engine", "Google"));
+        return searchEngine(flowPreferences.get(FlowPreferences.DEFAULT_SEARCH_ENGINE));
     }
 
     public static AICommandRouter.SearchEngine searchEngine(String name) {

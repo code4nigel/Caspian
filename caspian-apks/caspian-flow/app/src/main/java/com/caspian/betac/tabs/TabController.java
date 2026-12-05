@@ -2,6 +2,7 @@ package com.caspian.betac.tabs;
 
 import android.content.SharedPreferences;
 
+import com.caspian.betac.prefs.KeyValueStore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -122,6 +123,15 @@ public class TabController {
         if (eventListener != null) {
             eventListener.onTabsUpdated();
         }
+    }
+
+    public void loadSession(KeyValueStore store) {
+        TabStateRepository.SessionSnapshot snapshot = TabStateRepository.restoreSession(store);
+        loadSession(snapshot);
+    }
+
+    public void saveSession(KeyValueStore store) {
+        TabStateRepository.saveSession(store, tabs, activeTabId, secondarySplitTabId, splitModeState, splitRatio, nextTabId);
     }
 
     public void loadSession(SharedPreferences prefs) {

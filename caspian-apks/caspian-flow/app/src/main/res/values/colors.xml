@@ -1,45 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Liquid Island (HyperGlass) Canonical Design Tokens - Default / Light Theme -->
-    <color name="caspian_void">#F8FAFC</color>
-    <color name="caspian_glass_low">#E6F1F5F9</color>
+    <!-- Unified FlowDesignTokens (Apple HIG Light & Dark Neutral Surfaces) -->
+    <color name="flow_canvas_light">#F2F2F7</color>
+    <color name="flow_card_light">#FFFFFF</color>
+    <color name="flow_elevated_light">#FFFFFF</color>
+    <color name="flow_fill_light">#1F787880</color>
+    <color name="flow_hairline_light">#2E3C3C43</color>
+    <color name="flow_text_primary_light">#000000</color>
+    <color name="flow_text_secondary_light">#636366</color>
+
+    <color name="flow_canvas_dark">#000000</color>
+    <color name="flow_card_dark">#1C1C1E</color>
+    <color name="flow_elevated_dark">#2C2C2E</color>
+    <color name="flow_fill_dark">#3D787880</color>
+    <color name="flow_hairline_dark">#5C545458</color>
+    <color name="flow_text_primary_dark">#FFFFFF</color>
+    <color name="flow_text_secondary_dark">#98989F</color>
+
+    <!-- Six Accent-Only Curated Palettes -->
+    <color name="flow_accent_tide">#06B6D4</color>
+    <color name="flow_accent_iris">#A997FF</color>
+    <color name="flow_accent_rose">#EE94C7</color>
+    <color name="flow_accent_ember">#FF986C</color>
+    <color name="flow_accent_fern">#10B981</color>
+    <color name="flow_accent_slate">#627D94</color>
+
+    <!-- Canonical Aliases - Default / Light Theme -->
+    <color name="caspian_void">#F2F2F7</color>
+    <color name="caspian_glass_low">#EBF2F2F7</color>
     <color name="caspian_glass_high">#F5FFFFFF</color>
     <color name="caspian_specular_top">#99FFFFFF</color>
-    <color name="caspian_border_subdued">#1E0F172A</color>
+    <color name="caspian_border_subdued">#2E3C3C43</color>
     <color name="caspian_cyan">#0284C7</color>
     <color name="caspian_violet">#7C3AED</color>
     <color name="caspian_emerald">#059669</color>
     <color name="caspian_coral">#E11D48</color>
-    <color name="caspian_text_primary">#0F172A</color>
-    <color name="caspian_text_secondary">#64748B</color>
-    <color name="caspian_icon_subdued">#64748B</color>
+    <color name="caspian_text_primary">#000000</color>
+    <color name="caspian_text_secondary">#636366</color>
+    <color name="caspian_icon_subdued">#636366</color>
     <color name="caspian_accent_cyan">#0284C7</color>
-    <color name="caspian_surface_void">#F8FAFC</color>
+    <color name="caspian_surface_void">#F2F2F7</color>
     <color name="caspian_surface_card">#FFFFFF</color>
     <color name="caspian_warning_gold">#D97706</color>
-    <color name="caspian_divider_subtle">#1A0F172A</color>
+    <color name="caspian_divider_subtle">#2E3C3C43</color>
 
-    <!-- Liquid Island (HyperGlass) Canonical Design Tokens - Light / Pearl Mode -->
-    <color name="caspian_void_light">#F8FAFC</color>
-    <color name="caspian_glass_low_light">#E6F1F5F9</color>
+    <!-- Canonical Aliases - Light Mode -->
+    <color name="caspian_void_light">#F2F2F7</color>
+    <color name="caspian_glass_low_light">#EBF2F2F7</color>
     <color name="caspian_glass_high_light">#F5FFFFFF</color>
     <color name="caspian_specular_top_light">#99FFFFFF</color>
-    <color name="caspian_border_subdued_light">#1E0F172A</color>
+    <color name="caspian_border_subdued_light">#2E3C3C43</color>
     <color name="caspian_cyan_light">#0284C7</color>
     <color name="caspian_violet_light">#7C3AED</color>
     <color name="caspian_emerald_light">#059669</color>
     <color name="caspian_coral_light">#E11D48</color>
-    <color name="caspian_text_primary_light">#0F172A</color>
-    <color name="caspian_text_secondary_light">#64748B</color>
-    <color name="caspian_icon_subdued_light">#64748B</color>
-    <color name="caspian_surface_void_light">#F8FAFC</color>
-    <color name="caspian_surface_card_light">#F1F5F9</color>
-    <color name="caspian_divider_subtle_light">#22000000</color>
+    <color name="caspian_text_primary_light">#000000</color>
+    <color name="caspian_text_secondary_light">#636366</color>
+    <color name="caspian_icon_subdued_light">#636366</color>
+    <color name="caspian_surface_void_light">#F2F2F7</color>
+    <color name="caspian_surface_card_light">#FFFFFF</color>
+    <color name="caspian_divider_subtle_light">#2E3C3C43</color>
 
-    <!-- Explicit Dark Mode Tokens -->
-    <color name="caspian_void_dark">#070A10</color>
-    <color name="caspian_text_primary_dark">#DFE2F0</color>
-    <color name="caspian_text_secondary_dark">#94A3B8</color>
-    <color name="caspian_surface_void_dark">#050811</color>
-    <color name="caspian_surface_card_dark">#151E2E</color>
+    <!-- Canonical Aliases - Dark Mode -->
+    <color name="caspian_void_dark">#000000</color>
+    <color name="caspian_text_primary_dark">#FFFFFF</color>
+    <color name="caspian_text_secondary_dark">#98989F</color>
+    <color name="caspian_surface_void_dark">#000000</color>
+    <color name="caspian_surface_card_dark">#1C1C1E</color>
 </resources>

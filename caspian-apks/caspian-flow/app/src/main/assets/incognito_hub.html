@@ -1,199 +1,426 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Private Browsing — Caspian Flow</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-canvas: var(--browser-background, #000000);
+      --bg-surface: var(--browser-surface, #1c1c1e);
+      --fill-secondary: var(--browser-fill, rgba(120, 120, 128, 0.24));
+      --hairline: var(--browser-hairline, rgba(84, 84, 88, 0.36));
+      --text-primary: var(--browser-text, #ffffff);
+      --text-secondary: var(--browser-muted, #98989f);
+      --accent: var(--browser-accent, #b8a8ff);
+      --tint: var(--browser-tint, #a997ff);
+      --on-tint: var(--browser-on-tint, #000000);
+      --flow-tap-scale: 0.97;
+      --flow-duration-tap: 140ms;
+      --flow-spring-tap: cubic-bezier(0.25, 0.9, 0.3, 1.0);
+      --flow-spring-sheet: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    }
+
+    :root[data-theme="light"] {
+      --bg-canvas: var(--browser-background, #f2f2f7);
+      --bg-surface: var(--browser-surface, #ffffff);
+      --fill-secondary: var(--browser-fill, rgba(120, 120, 128, 0.12));
+      --hairline: var(--browser-hairline, rgba(60, 60, 67, 0.18));
+      --text-primary: var(--browser-text, #000000);
+      --text-secondary: var(--browser-muted, #636366);
+      --accent: var(--browser-accent, #553fc0);
+      --on-tint: var(--browser-on-tint, #ffffff);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
+
     body {
-      background: radial-gradient(circle at 50% 20%, #151a24 0%, #090b10 100%);
-      color: #e2e8f0;
-      font-family: 'Outfit', -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       min-height: 100vh;
+      padding: 16px clamp(16px, 5vw, 24px) 32px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 24px 20px;
-      text-align: center;
     }
-    .incognito-card {
-      background: rgba(22, 27, 38, 0.7);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 28px;
-      padding: 36px 24px;
-      max-width: 480px;
-      width: 100%;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      animation: fadeIn 0.4s ease-out;
+
+    .hub-content {
+      width: min(100%, 520px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      animation: hubFadeIn 280ms var(--flow-spring-sheet);
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+
+    @keyframes hubFadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .icon-badge {
-      width: 68px;
-      height: 68px;
-      border-radius: 22px;
-      background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(124, 58, 237, 0.2));
-      border: 1px solid rgba(0, 229, 255, 0.35);
+
+    .hub-header {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .private-pill {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      font-size: 32px;
-      margin-bottom: 20px;
-      box-shadow: 0 10px 25px rgba(0, 229, 255, 0.15);
-    }
-    h1 {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-      margin-bottom: 10px;
-    }
-    p.subtitle {
+      gap: 8px;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--fill-secondary);
+      color: var(--text-primary);
       font-size: 13px;
-      color: #94a3b8;
-      line-height: 1.5;
-      margin-bottom: 24px;
+      font-weight: 600;
+      border: 0;
     }
+
+    .private-pill svg {
+      width: 16px;
+      height: 16px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .hub-hero-title {
+      text-align: center;
+      padding-top: clamp(8px, 3vh, 24px);
+    }
+
+    .hub-hero-title h1 {
+      font-size: clamp(26px, 7vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .hub-hero-title p {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      max-width: 36ch;
+      margin: 0 auto;
+    }
+
     .search-box {
       display: flex;
       align-items: center;
-      background: rgba(10, 14, 23, 0.85);
-      border: 1.5px solid rgba(0, 229, 255, 0.3);
-      border-radius: 18px;
-      padding: 6px 12px;
-      margin-bottom: 28px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-      transition: all 0.2s ease;
+      gap: 10px;
+      height: 48px;
+      background: var(--fill-secondary);
+      border: 0;
+      border-radius: 999px;
+      padding: 0 6px 0 16px;
+      transition: transform var(--flow-duration-tap) var(--flow-spring-tap), box-shadow var(--flow-duration-tap) var(--flow-spring-tap);
     }
+
     .search-box:focus-within {
-      border-color: #00E5FF;
-      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
+      box-shadow: 0 0 0 2px var(--accent);
     }
+
+    .search-icon {
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
     .search-input {
       flex: 1;
+      min-width: 0;
       background: transparent;
-      border: none;
+      border: 0;
       outline: none;
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 14px;
-      padding: 8px 6px;
+      color: var(--text-primary);
+      font: 400 16px system-ui, -apple-system, sans-serif;
     }
+
     .search-input::placeholder {
-      color: #64748b;
+      color: var(--text-secondary);
+      opacity: 1;
     }
+
     .search-btn {
-      background: linear-gradient(135deg, #00E5FF, #00B0FF);
-      color: #050b14;
-      border: none;
-      border-radius: 12px;
-      padding: 8px 14px;
+      background: var(--tint);
+      color: var(--on-tint);
+      border: 0;
+      border-radius: 999px;
+      min-width: 48px;
+      height: 36px;
+      padding: 0 14px;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
+      transition: transform var(--flow-duration-tap) var(--flow-spring-tap);
     }
-    .features-list {
+
+    .search-btn:active {
+      transform: scale(var(--flow-tap-scale));
+    }
+
+    .section-label {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .shortcut-item {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      text-align: left;
-      background: rgba(10, 14, 23, 0.5);
-      border-radius: 18px;
-      padding: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.04);
+      align-items: center;
+      gap: 7px;
+      padding: 6px 2px;
+      border-radius: 16px;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: transform var(--flow-duration-tap) var(--flow-spring-tap), background-color var(--flow-duration-tap) var(--flow-spring-tap);
     }
-    .feature-item {
+
+    .shortcut-item:active {
+      transform: scale(var(--flow-tap-scale));
+      background: var(--fill-secondary);
+    }
+
+    .shortcut-squircle {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      background: var(--bg-surface);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      border: 0;
+    }
+
+    .shortcut-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* Single grouped inset card with hairline dividers */
+    .grouped-card {
+      background: var(--bg-surface);
+      border-radius: 16px;
+      border: 0;
+      overflow: hidden;
+    }
+
+    .feature-row {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      font-size: 12px;
-      color: #cbd5e1;
-      line-height: 1.4;
+      gap: 12px;
+      padding: 13px 16px;
+      position: relative;
     }
-    .feature-item svg {
-      width: 16px;
-      height: 16px;
+
+    .feature-row + .feature-row::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      inset-inline: 44px 16px;
+      height: 0.5px;
+      background: var(--hairline);
+    }
+
+    .feature-row svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
       flex-shrink: 0;
-      color: #00E5FF;
       margin-top: 2px;
     }
-    .quick-tags {
+
+    .feature-copy {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 24px;
+      flex-direction: column;
+      gap: 2px;
+      text-align: start;
     }
-    .tag-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #94a3b8;
-      font-size: 11px;
+
+    .feature-copy strong {
+      font-size: 14px;
       font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 12px;
-      text-decoration: none;
-      transition: all 0.2s;
+      color: var(--text-primary);
     }
-    .tag-btn:hover, .tag-btn:active {
-      background: rgba(0, 229, 255, 0.15);
-      color: #00E5FF;
-      border-color: rgba(0, 229, 255, 0.3);
+
+    .feature-copy span {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .hub-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .footer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="incognito-card">
-    <div class="icon-badge">🕶️</div>
-    <h1>You're in a Private Tab</h1>
-    <p class="subtitle">Pages you view in private tabs won't appear in browser history or leave cookies, search history, or session data when you close the tab.</p>
+  <main class="hub-content">
+    <header class="hub-header">
+      <div class="private-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <span>Private Space</span>
+      </div>
+    </header>
+
+    <div class="hub-hero-title">
+      <h1>Private Browsing</h1>
+      <p>History, cookies, and session state are cleared automatically when you close private tabs.</p>
+    </div>
 
     <form id="search-form" onsubmit="handleSearch(event)">
       <div class="search-box">
-        <input type="text" id="private-query" class="search-input" placeholder="Search anonymously or enter URL..." autofocus autocomplete="off" autocorrect="off">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+          </svg>
+        </span>
+        <input type="text" id="private-query" class="search-input" placeholder="Search privately or enter URL" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="submit" class="search-btn">Go</button>
       </div>
     </form>
 
-    <div class="features-list">
-      <div class="feature-item">
-        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-        <span><strong>Zero Cookie Persistence</strong> — Login sessions and tracking cookies are erased upon closing.</span>
+    <section aria-label="Private quick links">
+      <h2 class="section-label">Quick Links</h2>
+      <div class="shortcuts-grid">
+        <a href="https://duckduckgo.com" class="shortcut-item">
+          <span class="shortcut-squircle">D</span>
+          <span class="shortcut-title">DuckDuckGo</span>
+        </a>
+        <a href="https://search.brave.com" class="shortcut-item">
+          <span class="shortcut-squircle">B</span>
+          <span class="shortcut-title">Brave</span>
+        </a>
+        <a href="https://chatgpt.com" class="shortcut-item">
+          <span class="shortcut-squircle">G</span>
+          <span class="shortcut-title">ChatGPT</span>
+        </a>
+        <a href="https://claude.ai" class="shortcut-item">
+          <span class="shortcut-squircle">C</span>
+          <span class="shortcut-title">Claude</span>
+        </a>
       </div>
-      <div class="feature-item">
-        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-        <span><strong>Privacy Shield</strong> — Strict ad and tracker blocking active by default.</span>
-      </div>
-      <div class="feature-item">
-        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-        <span><strong>Isolated State</strong> — Separated from normal open tabs.</span>
-      </div>
-    </div>
+    </section>
 
-    <div class="quick-tags">
-      <a href="https://duckduckgo.com" class="tag-btn">DuckDuckGo</a>
-      <a href="https://search.brave.com" class="tag-btn">Brave Search</a>
-      <a href="https://chatgpt.com" class="tag-btn">ChatGPT</a>
-      <a href="https://claude.ai" class="tag-btn">Claude</a>
-      <a href="https://chat.deepseek.com" class="tag-btn">DeepSeek</a>
-    </div>
-  </div>
+    <section class="grouped-card" aria-label="Privacy protections">
+      <div class="feature-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <div class="feature-copy">
+          <strong>Ephemeral Cookies</strong>
+          <span>Logins and site storage clear immediately when this tab closes.</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4"/>
+        </svg>
+        <div class="feature-copy">
+          <strong>Waveguard Active</strong>
+          <span>Trackers and intrusive scripts are blocked on every page.</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 3v18"/>
+        </svg>
+        <div class="feature-copy">
+          <strong>Isolated Session</strong>
+          <span>Separated cleanly from your standard Cask spaces and history.</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hub-footer">
+      <div class="footer-pill">Waveguard Private Session</div>
+    </footer>
+  </main>
 
   <script>
+    window.setHubPalette = (
+      background,
+      surface,
+      raised,
+      outline,
+      text,
+      muted,
+      accent,
+      primary,
+      secondary,
+      tint = primary,
+      onTint = '#000000',
+      fill = outline,
+      hairline = outline
+    ) => {
+      const style = document.documentElement.style;
+      const isLight = String(background || '').toLowerCase() === '#f2f2f7';
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      const vars = {
+        '--browser-background': background,
+        '--browser-surface': surface,
+        '--browser-raised': raised,
+        '--browser-fill': fill,
+        '--browser-hairline': hairline,
+        '--browser-text': text,
+        '--browser-muted': muted,
+        '--browser-accent': accent,
+        '--browser-primary': primary,
+        '--browser-secondary': secondary,
+        '--browser-tint': tint,
+        '--browser-on-tint': onTint
+      };
+      for (const [k, v] of Object.entries(vars)) style.setProperty(k, v);
+    };
+
     function handleSearch(e) {
       e.preventDefault();
       const val = document.getElementById('private-query').value.trim();

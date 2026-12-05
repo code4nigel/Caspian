@@ -16,10 +16,10 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.dynamicanimation.animation.DynamicAnimation;
 
 /** A bounded browser window that leaves the active page visible around it. */
 public final class FloatingBrowserWindow extends Dialog {
@@ -28,6 +28,7 @@ public final class FloatingBrowserWindow extends Dialog {
     private final boolean motion;
     private final boolean tall;
     private final LinearLayout panel;
+    private View contentBackdrop;
     private int edge = Gravity.BOTTOM;
     private int gapDp = 14;
 
@@ -42,24 +43,27 @@ public final class FloatingBrowserWindow extends Dialog {
 
         panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(chrome.panel(activity, 24));
+        panel.setBackground(chrome.elevatedPanel(activity, 24));
         panel.setClipToOutline(true);
-        panel.setPadding(dp(1), dp(1), dp(1), dp(1));
 
         FrameLayout grip = new FrameLayout(activity);
         grip.setContentDescription("Close window");
         grip.setOnClickListener(view -> dismiss());
         View line = new View(activity);
         line.setBackground(shape(activity, chrome.muted, 0, 3));
-        line.setAlpha(.65f);
-        grip.addView(line, new FrameLayout.LayoutParams(dp(30), dp(3), Gravity.CENTER));
-        panel.addView(grip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(26)));
+        line.setAlpha(.55f);
+        grip.addView(line, new FrameLayout.LayoutParams(dp(34), dp(4), Gravity.CENTER));
+        panel.addView(grip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(24)));
         bindDrag(grip);
     }
 
     public void placeAtEdge(int edge, int gapDp) {
         this.edge = edge;
         this.gapDp = gapDp;
+    }
+
+    public void setContentBackdrop(View contentBackdrop) {
+        this.contentBackdrop = contentBackdrop;
     }
 
     public void setBody(View body) {
@@ -87,7 +91,7 @@ public final class FloatingBrowserWindow extends Dialog {
     public void show() {
         Window window = getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setDimAmount(.28f);
+        window.setDimAmount(chrome.dark ? 0.45f : 0.28f);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setWindowAnimations(0);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -100,12 +104,32 @@ public final class FloatingBrowserWindow extends Dialog {
         if (availableWidth == 0) availableWidth = activity.getResources().getDisplayMetrics().widthPixels;
         window.setLayout(Math.max(1, Math.min(dp(560), availableWidth - dp(28))), ViewGroup.LayoutParams.WRAP_CONTENT);
         super.show();
+        if (contentBackdrop != null) {
+            FlowMotion.presentBackdrop(contentBackdrop, motion);
+            FlowMotion.applyAdaptiveFrost(contentBackdrop, null, chrome, true);
+        }
         if (motion) {
             panel.setAlpha(0f);
-            panel.setTranslationY(dp(edge == Gravity.TOP ? -14 : 14));
-            panel.animate().alpha(1f).translationY(0f).setDuration(200)
-                    .setInterpolator(new DecelerateInterpolator(1.5f)).start();
+            panel.setScaleX(0.96f);
+            panel.setScaleY(0.96f);
+            panel.setTranslationY(dp(edge == Gravity.TOP ? -18 : 22));
+            panel.animate().alpha(1f).setDuration(150).start();
+            FlowMotion.animateSpring(panel, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
+            FlowMotion.animateSpring(panel, DynamicAnimation.SCALE_X, 1f, FlowMotion.CARD_MORPH);
+            FlowMotion.animateSpring(panel, DynamicAnimation.SCALE_Y, 1f, FlowMotion.CARD_MORPH);
         }
+    }
+
+    @Override
+    public void dismiss() {
+        if (contentBackdrop != null) {
+            FlowMotion.dismissBackdrop(contentBackdrop, motion);
+            FlowMotion.applyAdaptiveFrost(contentBackdrop, null, chrome, false);
+        }
+        FlowMotion.cancelSpring(panel, DynamicAnimation.TRANSLATION_Y);
+        FlowMotion.cancelSpring(panel, DynamicAnimation.SCALE_X);
+        FlowMotion.cancelSpring(panel, DynamicAnimation.SCALE_Y);
+        super.dismiss();
     }
 
     private void bindDrag(View handle) {
@@ -118,18 +142,29 @@ public final class FloatingBrowserWindow extends Dialog {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         panel.animate().cancel();
+                        FlowMotion.cancelSpring(panel, DynamicAnimation.TRANSLATION_Y);
                         panel.setAlpha(1f);
                         start = event.getRawY();
                         return true;
                     case MotionEvent.ACTION_MOVE:
-                        panel.setTranslationY(direction * Math.max(0, direction * (event.getRawY() - start)));
+                        float travelMove = Math.max(0, direction * (event.getRawY() - start));
+                        panel.setTranslationY(direction * travelMove);
+                        if (contentBackdrop != null) {
+                            float progress = Math.min(1f, travelMove / Math.max(1f, dp(180)));
+                            FlowMotion.updateBackdropDragProgress(contentBackdrop, progress);
+                        }
                         return true;
                     case MotionEvent.ACTION_UP:
                         float travel = direction * (event.getRawY() - start);
                         if (travel >= dp(48)) {
                             if (motion) {
-                                panel.animate().translationY(direction * (travel + dp(36))).alpha(0f)
-                                        .setDuration(125).withEndAction(FloatingBrowserWindow.this::dismiss).start();
+                                panel.animate().alpha(0f).setDuration(130)
+                                        .withEndAction(FloatingBrowserWindow.this::dismiss).start();
+                                FlowMotion.animateSpring(
+                                        panel,
+                                        DynamicAnimation.TRANSLATION_Y,
+                                        direction * (travel + dp(40)),
+                                        FlowMotion.SHEET_PRESENT);
                             } else {
                                 dismiss();
                             }
@@ -150,8 +185,14 @@ public final class FloatingBrowserWindow extends Dialog {
     }
 
     private void resetPosition() {
-        if (motion) panel.animate().translationY(0).setDuration(150).start();
-        else panel.setTranslationY(0);
+        if (contentBackdrop != null) {
+            FlowMotion.presentBackdrop(contentBackdrop, motion);
+        }
+        if (motion) {
+            FlowMotion.animateSpring(panel, DynamicAnimation.TRANSLATION_Y, 0f, FlowMotion.SHEET_PRESENT);
+        } else {
+            panel.setTranslationY(0);
+        }
     }
 
     private int dp(int value) {
@@ -167,9 +208,9 @@ public final class FloatingBrowserWindow extends Dialog {
     }
 
     public static RippleDrawable button(Context context, BrowserChrome chrome, boolean selected, int radius) {
-        int ripple = (chrome.accent & 0x00ffffff) | 0x33000000;
+        int ripple = (chrome.accent & 0x00ffffff) | 0x26000000;
         return new RippleDrawable(ColorStateList.valueOf(ripple),
-                shape(context, selected ? chrome.tint : chrome.raised, selected ? 0 : chrome.outline, radius), null);
+                shape(context, selected ? chrome.tint : chrome.fill, 0, radius), null);
     }
 
     public static TextView label(Context context, CharSequence text, int size, int color, boolean bold) {

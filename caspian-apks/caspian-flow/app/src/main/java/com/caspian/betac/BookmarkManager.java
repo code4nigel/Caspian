@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.caspian.betac.library.BookmarkTransferCodec;
+import com.caspian.betac.prefs.KeyValueStore;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -18,8 +21,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class BookmarkManager {
     private static final String TAG = "BookmarkManager";
@@ -77,22 +78,29 @@ public class BookmarkManager {
         }
     }
 
-    private final Context context;
-    private final SharedPreferences prefs;
+    private final KeyValueStore store;
     private final List<BookmarkItem> bookmarks = new ArrayList<>();
     private final List<String> folders = new ArrayList<>();
 
     public BookmarkManager(Context context) {
-        this.context = context.getApplicationContext();
-        this.prefs = this.context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.store = KeyValueStore.fromSharedPreferences(prefs);
+        load();
+    }
+
+    /**
+     * JVM-testable constructor backed by an arbitrary {@link KeyValueStore}.
+     */
+    public BookmarkManager(KeyValueStore store) {
+        this.store = store != null ? store : new KeyValueStore.InMemoryKeyValueStore();
         load();
     }
 
     private synchronized void load() {
         bookmarks.clear();
         folders.clear();
-        String bmJson = prefs.getString(KEY_BOOKMARKS, null);
-        String fJson = prefs.getString(KEY_FOLDERS, null);
+        String bmJson = store.getString(KEY_BOOKMARKS, null);
+        String fJson = store.getString(KEY_FOLDERS, null);
 
         if (fJson != null) {
             try {
@@ -149,10 +157,8 @@ public class BookmarkManager {
             for (String f : folders) {
                 fArr.put(f);
             }
-            prefs.edit()
-                    .putString(KEY_BOOKMARKS, bmArr.toString())
-                    .putString(KEY_FOLDERS, fArr.toString())
-                    .apply();
+            store.putString(KEY_BOOKMARKS, bmArr.toString());
+            store.putString(KEY_FOLDERS, fArr.toString());
         } catch (Exception e) {
             Log.e(TAG, "Error saving bookmarks: " + e.getMessage());
         }
@@ -300,40 +306,14 @@ public class BookmarkManager {
 
     // Export Netscape HTML Format (Chrome, Edge, Brave, Firefox, Safari compatible)
     public synchronized void exportNetscapeHtml(OutputStream out) throws Exception {
-        OutputStreamWriter writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
-        writer.write("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n");
-        writer.write("<!-- This is an automatically generated file. It will be read and overwritten. DO NOT EDIT! -->\n");
-        writer.write("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n");
-        writer.write("<TITLE>Bookmarks</TITLE>\n");
-        writer.write("<H1>Bookmarks</H1>\n");
-        writer.write("<DL><p>\n");
-
-        // Group by folder
-        Set<String> exportedFolders = new HashSet<>();
-        for (String folder : folders) {
-            List<BookmarkItem> inFolder = new ArrayList<>();
-            for (BookmarkItem b : bookmarks) {
-                if (folder.equalsIgnoreCase(b.folder)) inFolder.add(b);
-            }
-            if (!inFolder.isEmpty()) {
-                exportedFolders.add(folder.toLowerCase());
-                writer.write("    <DT><H3 ADD_DATE=\"" + (System.currentTimeMillis() / 1000) + "\">" + escapeHtml(folder) + "</H3>\n");
-                writer.write("    <DL><p>\n");
-                for (BookmarkItem b : inFolder) {
-                    writer.write("        <DT><A HREF=\"" + escapeHtml(b.url) + "\" ADD_DATE=\"" + (b.timestamp / 1000) + "\">" + escapeHtml(b.title) + "</A>\n");
-                }
-                writer.write("    </DL><p>\n");
-            }
-        }
-
-        // Remaining un-categorized bookmarks
+        List<BookmarkTransferCodec.Entry> entries = new ArrayList<>(bookmarks.size());
         for (BookmarkItem b : bookmarks) {
-            if (b.folder == null || !exportedFolders.contains(b.folder.toLowerCase())) {
-                writer.write("    <DT><A HREF=\"" + escapeHtml(b.url) + "\" ADD_DATE=\"" + (b.timestamp / 1000) + "\">" + escapeHtml(b.title) + "</A>\n");
-            }
+            entries.add(new BookmarkTransferCodec.Entry(
+                    b.id, b.title, b.url, b.folder, b.timestamp, b.isFavorite, b.tags));
         }
-
-        writer.write("</DL><p>\n");
+        String html = BookmarkTransferCodec.encodeNetscapeHtml(entries, folders);
+        OutputStreamWriter writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
+        writer.write(html);
         writer.flush();
     }
 
@@ -378,26 +358,21 @@ public class BookmarkManager {
         while ((line = reader.readLine()) != null) {
             sb.append(line).append("\n");
         }
-        String html = sb.toString();
-
-        // Pattern matching for <A HREF="url"...>Title</A>
-        Pattern p = Pattern.compile("<a\\s+(?:[^>]*?\\s+)?href=([\"'])(.*?)\\1[^>]*>(.*?)<\\/a>", Pattern.CASE_INSENSITIVE);
-        Matcher m = p.matcher(html);
+        BookmarkTransferCodec.Document doc = BookmarkTransferCodec.decodeNetscapeHtml(sb.toString());
         int count = 0;
         long now = System.currentTimeMillis();
-        while (m.find()) {
-            String url = m.group(2);
-            String title = m.group(3);
-            if (url != null && !url.trim().isEmpty()) {
-                String cleanTitle = (title != null && !title.trim().isEmpty()) ? stripHtml(title.trim()) : url;
-                String id = "bm_imp_" + (now + count);
-                BookmarkItem item = new BookmarkItem(id, cleanTitle, url.trim(), "Imported", now, false, "Imported");
-                bookmarks.add(0, item);
-                count++;
+        for (BookmarkTransferCodec.Entry entry : doc.entries) {
+            String id = "bm_imp_" + (now + count);
+            String folder = entry.folder != null && !entry.folder.isEmpty() ? entry.folder : "Imported";
+            long ts = entry.createdAt > 0 ? entry.createdAt : now;
+            BookmarkItem item = new BookmarkItem(id, entry.title, entry.url, folder, ts, false, "Imported");
+            bookmarks.add(0, item);
+            if (!folders.contains(folder)) {
+                folders.add(folder);
             }
+            count++;
         }
         if (count > 0) {
-            if (!folders.contains("Imported")) folders.add("Imported");
             save();
         }
         return count;
@@ -411,44 +386,28 @@ public class BookmarkManager {
         while ((line = reader.readLine()) != null) {
             sb.append(line).append("\n");
         }
-        String jsonStr = sb.toString();
-        JSONObject root = new JSONObject(jsonStr);
+        BookmarkTransferCodec.Document doc = BookmarkTransferCodec.decodeJson(sb.toString());
         int count = 0;
-        if (root.has("bookmarks")) {
-            JSONArray arr = root.getJSONArray("bookmarks");
-            for (int i = 0; i < arr.length(); i++) {
-                BookmarkItem item = BookmarkItem.fromJson(arr.getJSONObject(i));
-                if (item != null && item.url != null && !item.url.isEmpty()) {
-                    bookmarks.add(0, item);
-                    if (item.folder != null && !folders.contains(item.folder)) {
-                        folders.add(item.folder);
-                    }
-                    count++;
-                }
+        long now = System.currentTimeMillis();
+        for (BookmarkTransferCodec.Entry entry : doc.entries) {
+            String id = !entry.id.isEmpty() ? entry.id : "bm_imp_" + (now + count);
+            String folder = entry.folder != null && !entry.folder.isEmpty() ? entry.folder : "Default";
+            long ts = entry.createdAt > 0 ? entry.createdAt : now;
+            BookmarkItem item = new BookmarkItem(id, entry.title, entry.url, folder, ts, entry.favorite, entry.tag);
+            bookmarks.add(0, item);
+            if (!folders.contains(folder)) {
+                folders.add(folder);
             }
-            if (root.has("folders")) {
-                JSONArray fArr = root.getJSONArray("folders");
-                for (int j = 0; j < fArr.length(); j++) {
-                    String f = fArr.getString(j);
-                    if (f != null && !folders.contains(f)) folders.add(f);
-                }
+            count++;
+        }
+        for (String f : doc.folders) {
+            if (f != null && !f.isEmpty() && !folders.contains(f)) {
+                folders.add(f);
             }
+        }
+        if (count > 0 || !doc.folders.isEmpty()) {
             save();
         }
         return count;
-    }
-
-    private String escapeHtml(String text) {
-        if (text == null) return "";
-        return text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
-    }
-
-    private String stripHtml(String html) {
-        if (html == null) return "";
-        return html.replaceAll("<[^>]*>", "").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"");
     }
 }

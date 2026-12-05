@@ -126,6 +126,9 @@
     filterSettings();
   };
 
+  const casksPush = byId('control-casks-modal');
+  const pushTitle = byId('sheet-push-title');
+
   window.showBrowserDestination = (next, tab = '') => {
     if (destination === 'sheet') {
       sheetTab = document.querySelector('.tab-nav-btn.active')?.dataset.tab || sheetTab;
@@ -133,15 +136,22 @@
     destination = next;
     document.body.dataset.browserDestination = next;
     const showingDownloads = next === 'downloads';
-    pageHeader.hidden = !showingDownloads;
-    downloads.style.display = showingDownloads ? 'flex' : 'none';
+    if (pageHeader) pageHeader.hidden = true;
+    if (casksPush) {
+      casksPush.classList.remove('push-active');
+      casksPush.style.display = 'none';
+    }
+    if (downloads) {
+      downloads.style.display = showingDownloads ? 'block' : 'none';
+      downloads.classList.toggle('push-active', showingDownloads);
+    }
+    bottomSheet.dataset.pushView = showingDownloads ? 'downloads' : 'root';
     refreshPreferences();
 
     if (showingDownloads) {
-      downloads.querySelector('.modal-card').prepend(pageHeader);
-      title.textContent = 'Downloads';
+      if (pushTitle) pushTitle.textContent = 'Downloads';
+      bottomSheet.scrollTop = 0;
       window.refreshBrowserDownloads?.();
-      title.focus({ preventScroll: true });
       return;
     }
 
@@ -156,11 +166,23 @@
   };
 
   window.openDownloadsModal = () => {
+    if (destination === 'sheet') {
+      window.showBrowserDestination('downloads');
+      return;
+    }
     if (!bridgeCall('openBrowserDownloads')) window.showBrowserDestination('downloads');
   };
   window.backFromBrowserDestination = () => {
+    if (bottomSheet.dataset.pushView === 'casks') {
+      window.closeControlCasksModal?.();
+      return;
+    }
     if (!bridgeCall('backFromBrowserPanel') && destination === 'downloads') window.showBrowserDestination('sheet');
   };
+  byId('sheet-push-back')?.addEventListener('click', window.backFromBrowserDestination);
+  byId('sheet-push-close')?.addEventListener('click', () => {
+    if (!bridgeCall('backFromBrowserPanel')) window.showBrowserDestination('sheet');
+  });
 
   const openTool = tool => {
     if (!bridgeCall('openBrowserTool', tool)) window.showBrowserDestination('sheet', tool);
