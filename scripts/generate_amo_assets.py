@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 
 SIZE = (1280, 800)
-OUTPUT = Path(__file__).resolve().parents[1] / "Images" / "AMO_Showcase"
+OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "images" / "amo-showcase"
 
 
 def backdrop(color, glow_color):

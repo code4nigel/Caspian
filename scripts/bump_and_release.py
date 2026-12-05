@@ -67,8 +67,8 @@ def main():
     args = parser.parse_args()
 
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    beta_dir = os.path.join(repo_root, "betaC")
-    gradle_path = os.path.join(beta_dir, "app", "build.gradle.kts")
+    flow_dir = os.path.join(repo_root, "caspian-apks", "caspian-flow")
+    gradle_path = os.path.join(flow_dir, "app", "build.gradle.kts")
 
     if not os.path.exists(gradle_path):
         print(f"Cannot find gradle file at {gradle_path}")
@@ -78,30 +78,38 @@ def main():
 
     # 1. Update HTML assets
     print("==> Updating HTML assets...")
-    assets_script = os.path.join(beta_dir, "build_control_assets.py")
+    assets_script = os.path.join(flow_dir, "build_control_assets.py")
     if os.path.exists(assets_script):
-        run_cmd(f'python "{assets_script}"', cwd=beta_dir)
+        run_cmd(f'python "{assets_script}"', cwd=flow_dir)
 
     # 2. Build APK
     flow_apk_name = f"Caspian-Flow-v{new_vn}.apk"
-    beta_apk_dest = os.path.join(beta_dir, "versions", flow_apk_name)
-    root_apk_dest = os.path.join(repo_root, "versions", "android", "flow", flow_apk_name)
+    root_apk_dest = os.path.join(repo_root, "versions", "apks", "caspian-flow", flow_apk_name)
 
     if not args.skip_build:
         print("==> Building APK...")
-        gradlew = os.path.join(beta_dir, "gradlew.bat" if os.name == "nt" else "gradlew")
-        run_cmd(f'"{gradlew}" assembleDebug', cwd=beta_dir)
+        gradlew = os.path.join(flow_dir, "gradlew.bat" if os.name == "nt" else "gradlew")
+        has_release_signing = all(
+            os.environ.get(k)
+            for k in (
+                "CASPIAN_KEYSTORE_FILE",
+                "CASPIAN_KEYSTORE_PASSWORD",
+                "CASPIAN_KEY_ALIAS",
+                "CASPIAN_KEY_PASSWORD",
+            )
+        )
+        gradle_task = "assembleProdRelease" if has_release_signing else "assembleProdDebug"
+        run_cmd(f'"{gradlew}" {gradle_task}', cwd=flow_dir)
 
-        built_apk = os.path.join(beta_dir, "app", "build", "outputs", "apk", "debug", "app-debug.apk")
-        if not os.path.exists(built_apk):
-            built_apk = os.path.join(beta_dir, "app", "build", "outputs", "apk", "release", "app-release-unsigned.apk")
+        if has_release_signing:
+            built_apk = os.path.join(flow_dir, "app", "build", "outputs", "apk", "prod", "release", "app-prod-release.apk")
+        else:
+            built_apk = os.path.join(flow_dir, "app", "build", "outputs", "apk", "prod", "debug", "app-prod-debug.apk")
 
         if os.path.exists(built_apk):
-            os.makedirs(os.path.dirname(beta_apk_dest), exist_ok=True)
             os.makedirs(os.path.dirname(root_apk_dest), exist_ok=True)
-            shutil.copyfile(built_apk, beta_apk_dest)
             shutil.copyfile(built_apk, root_apk_dest)
-            print(f"Copied APK to {beta_apk_dest} and {root_apk_dest}")
+            print(f"Copied APK to {root_apk_dest}")
         else:
             print(f"Warning: Could not find output APK at {built_apk}")
 

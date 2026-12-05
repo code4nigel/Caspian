@@ -16,3 +16,9 @@ seabed/
 **/.gradle-user/
 .gradle-user/
 graphify-out/cache/
+graphify-out/.rebuild.lock
+versions/
+**/versions/*.apk
+**/versions/*.zip
+*.jks
+*.keystore

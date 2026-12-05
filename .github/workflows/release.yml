@@ -32,26 +32,41 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Flow's Android platform
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Build Caspian Flow APK from Source
+        env:
+          CASPIAN_KEYSTORE_B64: ${{ secrets.CASPIAN_KEYSTORE_B64 }}
+          CASPIAN_KEYSTORE_PASSWORD: ${{ secrets.CASPIAN_KEYSTORE_PASSWORD }}
+          CASPIAN_KEY_ALIAS: ${{ secrets.CASPIAN_KEY_ALIAS }}
+          CASPIAN_KEY_PASSWORD: ${{ secrets.CASPIAN_KEY_PASSWORD }}
         run: |
-          if [ -d "betaC" ]; then
-            FLOW_VER=$(grep 'versionName' betaC/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -d "caspian-apks/caspian-flow" ]; then
+            FLOW_VER=$(grep 'versionName' caspian-apks/caspian-flow/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
             echo "Compiling fresh Caspian Flow APK v${FLOW_VER}..."
-            cd betaC
+            cd caspian-apks/caspian-flow
             chmod +x gradlew
-            ./gradlew assembleDebug --no-daemon
-            mkdir -p ../versions/android/flow versions
-            cp app/build/outputs/apk/debug/app-debug.apk "../versions/android/flow/Caspian-Flow-v${FLOW_VER}.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "versions/Caspian-Flow-v${FLOW_VER}.apk"
-            cd ..
-            echo "✓ Successfully compiled and verified Caspian-Flow-v${FLOW_VER}.apk"
+            mkdir -p ../../versions/apks/caspian-flow
+            if [ -n "${CASPIAN_KEYSTORE_B64:-}" ]; then
+              echo "$CASPIAN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/caspian-release.jks"
+              export CASPIAN_KEYSTORE_FILE="$RUNNER_TEMP/caspian-release.jks"
+              ./gradlew :app:assembleProdRelease --no-daemon
+              cp app/build/outputs/apk/prod/release/app-prod-release.apk "../../versions/apks/caspian-flow/Caspian-Flow-v${FLOW_VER}.apk"
+            else
+              ./gradlew :app:assembleProdDebug --no-daemon
+              cp app/build/outputs/apk/prod/debug/app-prod-debug.apk "../../versions/apks/caspian-flow/Caspian-Flow-v${FLOW_VER}.apk"
+            fi
+            cd ../..
+            echo "✓ Successfully compiled and staged Caspian-Flow-v${FLOW_VER}.apk"
           fi
 
       - name: Package Browser Extensions
-        run: python3 scripts/package_extensions.py
+        run: python3 scripts/release_pipeline.py package-extensions
 
       - name: Publish Unified & Individual Releases via GitHub CLI
         env:
