@@ -12,7 +12,7 @@ android {
         applicationId = "com.caspian.betac"
         minSdk = 26
         targetSdk = 34
-        versionCode = 267
+        versionCode = 268
         versionName = "1.3.56-BetaC"
         providers.gradleProperty("caspianVersionCode").orNull?.let { versionCode = it.toInt() }
         providers.gradleProperty("caspianVersionName").orNull?.let { versionName = it }
