@@ -50,31 +50,31 @@ These screenshots show the Firefox build. The Chromium extension uses the same c
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-    <img src="Images/AMO_Showcase/1_ai_chat_pruner.png" width="95%" alt="Chat Message Limit controls and per-site pruning switches for ChatGPT and Gemini" />
+    <img src="assets/images/amo-showcase/1_ai_chat_pruner.png" width="95%" alt="Chat Message Limit controls and per-site pruning switches for ChatGPT and Gemini" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-    <img src="Images/AMO_Showcase/2_universal_flow_speed.png" width="95%" alt="Flow Speed presets, keyboard shortcuts, and on-screen indicator settings" />
+    <img src="assets/images/amo-showcase/2_universal_flow_speed.png" width="95%" alt="Flow Speed presets, keyboard shortcuts, and on-screen indicator settings" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-    <img src="Images/AMO_Showcase/3_youtube_feed_cleaner.png" width="95%" alt="YouTube Customisation off by default and enabled with a 12-video limit" />
+    <img src="assets/images/amo-showcase/3_youtube_feed_cleaner.png" width="95%" alt="YouTube Customisation off by default and enabled with a 12-video limit" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-    <img src="Images/AMO_Showcase/4_rippleframe_and_vault.png" width="95%" alt="RippleFrame editor showing an annotated capture alongside PNG, JPG, and PDF export options" />
+    <img src="assets/images/amo-showcase/4_rippleframe_and_vault.png" width="95%" alt="RippleFrame editor showing an annotated capture alongside PNG, JPG, and PDF export options" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-    <img src="Images/AMO_Showcase/5_modern_adaptive_ui.png" width="95%" alt="Caspian Settings with custom accents in Light and OLED dark themes" />
+    <img src="assets/images/amo-showcase/5_modern_adaptive_ui.png" width="95%" alt="Caspian Settings with custom accents in Light and OLED dark themes" />
   </a>
 </p>
 
@@ -83,14 +83,14 @@ These screenshots show the Firefox build. The Chromium extension uses the same c
 ## Caspian Flow Mobile Interface Showcase
 
 <p align="center">
-  <img src="Images/Capsian%20Flow/Flow_engine_example.jpg" width="31%" alt="Caspian Flow Engine Dashboard" />
-  <img src="Images/Capsian%20Flow/Flow_tab_example.jpg" width="31%" alt="Caspian Flow Tabs Manager" />
-  <img src="Images/Capsian%20Flow/Flow_settings_example.jpg" width="31%" alt="Caspian Flow Settings and Customization" />
+  <img src="assets/images/caspian-flow/Flow_engine_example.jpg" width="31%" alt="Caspian Flow Engine Dashboard" />
+  <img src="assets/images/caspian-flow/Flow_tab_example.jpg" width="31%" alt="Caspian Flow Tabs Manager" />
+  <img src="assets/images/caspian-flow/Flow_settings_example.jpg" width="31%" alt="Caspian Flow Settings and Customization" />
 </p>
 <p align="center">
-  <img src="Images/Capsian%20Flow/Flow_chat_AI_example.jpg" width="31%" alt="Caspian Flow AI Chat Interface" />
-  <img src="Images/Capsian%20Flow/Flow_google_example.jpg" width="31%" alt="Caspian Flow Google Search Dock" />
-  <img src="Images/Capsian%20Flow/Flow_Youtube_example.jpg" width="31%" alt="Caspian Flow YouTube Floating Remote" />
+  <img src="assets/images/caspian-flow/Flow_chat_AI_example.jpg" width="31%" alt="Caspian Flow AI Chat Interface" />
+  <img src="assets/images/caspian-flow/Flow_google_example.jpg" width="31%" alt="Caspian Flow Google Search Dock" />
+  <img src="assets/images/caspian-flow/Flow_Youtube_example.jpg" width="31%" alt="Caspian Flow YouTube Floating Remote" />
 </p>
 
 ---
@@ -155,7 +155,7 @@ Easily backup all your theme accents, chat limits, YouTube preferences, and Flow
 Chromium extensions run unpackaged Manifest V3 directly from source code with zero build steps required:
 
 1. **Download the Extension**:
-   - Download the [Chromium v6.4.7 ZIP](versions/chromium/Caspian-Extension-v6.4.7.zip) or use the [Caspian source folder](Caspian).
+   - Download the [Chromium v6.4.7 ZIP](https://github.com/code4nigel/Caspian/releases) or package from [the Chromium adapter](caspian-extensions/chromium) and [shared core](caspian-extensions/core) via `python scripts/release_pipeline.py package-extensions`.
 2. **Extract Files**:
    - If using the ZIP archive, extract it to a permanent folder on your computer.
 3. **Open Extensions Manager**:
@@ -166,7 +166,7 @@ Chromium extensions run unpackaged Manifest V3 directly from source code with ze
    - Turn on the **Developer mode** toggle switch in the top-right corner.
 5. **Load Caspian**:
    - Click the **"Load unpacked"** button in the top-left toolbar.
-   - Select the extracted `Caspian` folder (the directory containing `manifest.json`).
+   - Select the extracted extension folder (or the packaged folder containing `manifest.json` from `python scripts/release_pipeline.py package-extensions`).
 6. **Pin & Use**:
    - Pin Caspian to your browser toolbar for quick one-click access to the engine popup and settings.
 
@@ -201,12 +201,12 @@ Install Caspian with automatic background updates directly from the official Moz
 Get immediate access to cutting-edge releases ahead of Mozilla's store review queue:
 
 1. **Download the Package**:
-   - Download the [Firefox v6.4.7 ZIP](versions/firefox/Caspian-Fox-Extension-v6.4.7.zip) or use the [Firefox source folder](caspian%20fox%20extension).
+   - Download the [Firefox v6.4.7 ZIP](https://github.com/code4nigel/Caspian/releases) or package from [the Firefox adapter](caspian-extensions/firefox) and [shared core](caspian-extensions/core).
 2. **Open Firefox Add-on Debugging**:
    - Enter `about:debugging#/runtime/this-firefox` into your Firefox address bar.
 3. **Load Temporary Add-on**:
    - Click the **"Load Temporary Add-on..."** button.
-   - Browse to your downloaded ZIP archive (`Caspian-Fox-Extension-v6.4.7.zip`) or select the `manifest.json` file inside the `caspian fox extension` folder.
+   - Browse to your downloaded/packaged ZIP archive (`Caspian-Fox-Extension-v6.4.7.zip`) or select `manifest.json` from an unpacked build.
 4. **Instant Reloading**:
    - The extension will activate immediately. You can click **"Reload"** on the debugging page at any time to test modifications.
 
@@ -214,10 +214,10 @@ Get immediate access to cutting-edge releases ahead of Mozilla's store review qu
 
 ## Version archives
 
-- [Chromium ZIPs](versions/chromium)
-- [Firefox ZIPs](versions/firefox)
-- [Caspian Flow APKs](versions/android/flow)
-- [Caspian Mobile APKs](versions/android/mobile)
+Built binaries are staged locally in the gitignored `versions/` directory and distributed via GitHub Releases:
+
+- [Latest GitHub Releases (Chromium, Firefox & Android APKs)](https://github.com/code4nigel/Caspian/releases)
+- Local staging folders: `versions/extensions/chromium/`, `versions/extensions/firefox/`, `versions/apks/caspian-flow/`, `versions/apks/mobile/`
 
 ---
 
@@ -282,7 +282,7 @@ Caspian Flow includes a native in-app update client built directly into the appl
 If you prefer a unified app manager for open-source applications, you can configure [Obtainium](https://github.com/ImranR98/Obtainium) to receive background update notifications and install releases automatically:
 
 1. Install **Obtainium** from its [official repository](https://github.com/ImranR98/Obtainium).
-2. Locate the included configuration template: [`obtanium setup/Caspian_Obtainium_Setup_V2.json`](obtanium%20setup/Caspian_Obtainium_Setup_V2.json).
+2. Locate the included configuration template: [`obtainium/Caspian_Obtainium_Setup_V2.json`](obtainium/Caspian_Obtainium_Setup_V2.json).
 3. In Obtainium, go to **Settings** ➔ **Import/Export** ➔ **Import configuration**.
 4. Select the JSON file to automatically track all Caspian release channels (Flow Beta C, Mobile Stable, and Experimental).
 
@@ -327,7 +327,7 @@ Caspian is built on a strict **zero-telemetry, privacy-first** engineering stand
 
 <div align="center">
   <p>
-    <img src="Caspian/icon128.png" width="48" height="48" alt="Caspian Logo" style="vertical-align: middle;" />
+    <img src="caspian-extensions/core/icon128.png" width="48" height="48" alt="Caspian Logo" style="vertical-align: middle;" />
   </p>
   <h3>Crafted with passion for a faster, distraction-free web</h3>
   <p>

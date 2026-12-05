@@ -1,0 +1,78 @@
+{
+  "apks": {
+    "caspian-flow": {
+      "name": "Caspian Flow",
+      "source": "caspian-apks/caspian-flow",
+      "gradle_file": "caspian-apks/caspian-flow/app/build.gradle.kts",
+      "staging_dir": "versions/apks/caspian-flow",
+      "tag_prefix": "Caspian-Flow-v",
+      "asset_prefix": "Caspian-Flow",
+      "title_template": "[Beta C] Caspian Flow v{version}",
+      "prerelease": true,
+      "flavors": {
+        "d": "devDebug",
+        "dr": "devRelease",
+        "p": "prodDebug",
+        "pr": "prodRelease"
+      },
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+      ]
+    },
+    "mobile": {
+      "name": "Caspian Mobile",
+      "source": "caspian-apks/mobile",
+      "gradle_file": "caspian-apks/mobile/app/build.gradle.kts",
+      "staging_dir": "versions/apks/mobile",
+      "tag_prefix": "Caspian-Mobile-v",
+      "asset_prefix": "Caspian-Mobile",
+      "title_template": "[Mobile] Caspian Mobile v{version}",
+      "prerelease": false
+    },
+    "beta-a": {
+      "name": "Caspian Beta A",
+      "source": "caspian-apks/legacy/beta-a",
+      "gradle_file": "caspian-apks/legacy/beta-a/app/build.gradle.kts",
+      "staging_dir": "versions/apks/beta-a",
+      "tag_prefix": "Caspian-Beta-A-v",
+      "asset_prefix": "Caspian-Beta-A",
+      "title_template": "[Beta A] Caspian Beta A v{version}",
+      "prerelease": true
+    },
+    "beta-b": {
+      "name": "Caspian Beta B",
+      "source": "caspian-apks/legacy/beta-b",
+      "gradle_file": "caspian-apks/legacy/beta-b/app/build.gradle.kts",
+      "staging_dir": "versions/apks/beta-b",
+      "tag_prefix": "Caspian-Beta-B-v",
+      "asset_prefix": "Caspian-Beta-B",
+      "title_template": "[Beta B] Caspian Beta B v{version}",
+      "prerelease": true
+    }
+  },
+  "extensions": {
+    "chromium": {
+      "name": "Caspian Extension",
+      "core": "caspian-extensions/core",
+      "adapter": "caspian-extensions/chromium",
+      "staging_dir": "versions/extensions/chromium",
+      "tag_prefix": "Caspian-Extension-v",
+      "asset_prefix": "Caspian-Extension",
+      "title_template": "[Extension] Caspian Extension v{version}",
+      "prerelease": false
+    },
+    "firefox": {
+      "name": "Caspian Firefox Extension",
+      "core": "caspian-extensions/core",
+      "adapter": "caspian-extensions/firefox",
+      "staging_dir": "versions/extensions/firefox",
+      "tag_prefix": "Caspian-Fox-Extension-v",
+      "asset_prefix": "Caspian-Fox-Extension",
+      "title_template": "[Firefox Extension] Caspian Firefox Extension v{version}",
+      "prerelease": false
+    }
+  }
+}

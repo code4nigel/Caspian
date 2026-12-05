@@ -35,7 +35,17 @@ function Read-BuildOption {
 }
 
 $AppType = Read-BuildOption $AppType 'App type' @('flow', 'mobile')
-$Variant = Read-BuildOption $Variant 'Variant' @('devDebug', 'prodRelease')
+if ($AppType -eq 'flow') {
+    $variantMap = @{
+        d = 'devDebug'; dr = 'devRelease'; p = 'prodDebug'; pr = 'prodRelease'
+        devDebug = 'devDebug'; devRelease = 'devRelease'; prodDebug = 'prodDebug'; prodRelease = 'prodRelease'
+    }
+    $Variant = Read-BuildOption $Variant 'Variant' @('d', 'dr', 'p', 'pr', 'devDebug', 'devRelease', 'prodDebug', 'prodRelease')
+    $resolvedVariant = $variantMap[$Variant]
+} else {
+    $Variant = Read-BuildOption $Variant 'Variant' @('devDebug', 'prodRelease', 'debug', 'release')
+    $resolvedVariant = $Variant
+}
 
 if ([string]::IsNullOrWhiteSpace($ExplicitVersionCode)) {
     $ExplicitVersionCode = Read-Host 'Version code'
@@ -56,11 +66,23 @@ if ($versionName -notmatch '^[A-Za-z0-9][A-Za-z0-9._+-]*$' -or $versionName.Ends
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $appName = @{ flow = 'Caspian-Flow'; mobile = 'Caspian-Mobile' }[$AppType]
-$projectFolder = @{ flow = 'betaC'; mobile = 'Caspian-Android' }[$AppType]
+$projectFolder = @{ flow = 'caspian-apks/caspian-flow'; mobile = 'caspian-apks/mobile' }[$AppType]
+$stagingSubdir = @{ flow = 'caspian-flow'; mobile = 'mobile' }[$AppType]
 $projectPath = Join-Path $repoRoot $projectFolder
-$buildType = @{ devDebug = 'Debug'; prodRelease = 'Release' }[$Variant]
+
+if ($AppType -eq 'flow') {
+    $taskSuffix = $resolvedVariant.Substring(0, 1).ToUpperInvariant() + $resolvedVariant.Substring(1)
+    $flavor = if ($resolvedVariant.StartsWith('dev')) { 'dev' } else { 'prod' }
+    $buildKind = if ($resolvedVariant.EndsWith('Release')) { 'release' } else { 'debug' }
+    $outputSubdir = "app/build/outputs/apk/$flavor/$buildKind"
+} else {
+    $buildType = if ($resolvedVariant -match 'release') { 'Release' } else { 'Debug' }
+    $taskSuffix = $buildType
+    $outputSubdir = "app/build/outputs/apk/$($buildType.ToLowerInvariant())"
+}
+
 $gradleArgs = @(
-    ":app:assemble$buildType"
+    ":app:assemble$taskSuffix"
     "-PcaspianVersionCode=$versionCode"
     "-PcaspianVersionName=$versionName"
 )
@@ -69,13 +91,13 @@ Push-Location -LiteralPath $projectPath
 try {
     & .\gradlew.bat @gradleArgs
     if ($LASTEXITCODE -ne 0) {
-        throw "Gradle failed for $appName $Variant (exit code $LASTEXITCODE)."
+        throw "Gradle failed for $appName $resolvedVariant (exit code $LASTEXITCODE)."
     }
 } finally {
     Pop-Location
 }
 
-$outputDir = Join-Path $projectPath "app/build/outputs/apk/$($buildType.ToLowerInvariant())"
+$outputDir = Join-Path $projectPath $outputSubdir
 $metadata = Get-Content -LiteralPath (Join-Path $outputDir 'output-metadata.json') -Raw | ConvertFrom-Json
 $apk = @($metadata.elements | Where-Object {
     $_.outputFile -like '*.apk' -and @($_.filters).Count -eq 0 -and
@@ -85,9 +107,9 @@ if ($apk.Count -ne 1) {
     throw 'Gradle did not produce a single APK with the requested version.'
 }
 
-$destinationDir = Join-Path $repoRoot "versions/android/$AppType"
+$destinationDir = Join-Path $repoRoot "versions/apks/$stagingSubdir"
 [void][System.IO.Directory]::CreateDirectory($destinationDir)
-$destination = Join-Path $destinationDir "$appName-$Variant-$versionCode-$versionName.apk"
+$destination = Join-Path $destinationDir "$appName-$resolvedVariant-$versionCode-$versionName.apk"
 Copy-Item -LiteralPath (Join-Path $outputDir $apk[0].outputFile) -Destination $destination
 if ($apk[0].outputFile -like '*-unsigned.apk') {
     Write-Warning 'The release APK is unsigned. Sign it with your Android release key before installing or distributing it.'
