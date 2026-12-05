@@ -174,6 +174,20 @@ def _detect_device_abi(adb_exe: str = DEFAULT_ADB) -> str | None:
     return None
 
 
+def _check_workflow_registered(repo_root: Path = REPO_ROOT) -> bool:
+    """Verify build-flow.yml is registered on GitHub before bumping versionCode."""
+    res = _run(["gh", "workflow", "view", WORKFLOW_FILE], cwd=repo_root, check=False, capture=True)
+    if res.returncode == 0:
+        return True
+    err_text = (res.stderr or res.stdout or "").strip()
+    print(f"\nError: Workflow '{WORKFLOW_FILE}' is not ready on GitHub.")
+    if err_text:
+        print(f"  {err_text}")
+    if "404" in err_text or "not found" in err_text.lower():
+        print("  Hint: GitHub requires .github/workflows/build-flow.yml to exist on the default branch (main) before dispatch.")
+    return False
+
+
 def _dispatch_and_find_run(branch: str, variant: str, abis: str, repo_root: Path = REPO_ROOT) -> int:
     before = json.loads(
         _run(
@@ -246,24 +260,33 @@ def main(prompt_fn: Callable[[str], str] = input, adb_exe: str = DEFAULT_ADB) ->
         except ValueError as err:
             print(f"   {err}")
 
-    branch = _current_branch()
-    if vc_action == "bump":
-        old_vc, new_vc, vn = bump_version_code()
-        print(f"\nBumped versionCode: {old_vc} -> {new_vc} ({vn})")
-        _run(["git", "add", str(FLOW_GRADLE.relative_to(REPO_ROOT))])
-        _run(["git", "commit", "-m", f"chore(flow): bump versionCode to {new_vc}"])
-        _run(["git", "push", "-u", "origin", branch])
-    else:
-        _sync_branch_for_keep(branch, prompt_fn)
+    try:
+        if not _check_workflow_registered():
+            return 1
 
-    # 4. Dispatch, watch, download, install
-    run_id = _dispatch_and_find_run(branch, variant, abis)
-    print(f"Watching GitHub Actions run #{run_id}...")
-    _run(["gh", "run", "watch", str(run_id), "--exit-status"])
+        branch = _current_branch()
+        if vc_action == "bump":
+            old_vc, new_vc, vn = bump_version_code()
+            print(f"\nBumped versionCode: {old_vc} -> {new_vc} ({vn})")
+            _run(["git", "add", str(FLOW_GRADLE.relative_to(REPO_ROOT))])
+            _run(["git", "commit", "-m", f"chore(flow): bump versionCode to {new_vc}"])
+            _run(["git", "push", "-u", "origin", branch])
+        else:
+            _sync_branch_for_keep(branch, prompt_fn)
 
-    artifact_name = f"caspian-flow-{variant}-{abis}"
-    STAGING_DIR.mkdir(parents=True, exist_ok=True)
-    _run(["gh", "run", "download", str(run_id), "--name", artifact_name, "--dir", str(STAGING_DIR)])
+        # 4. Dispatch, watch, download, install
+        run_id = _dispatch_and_find_run(branch, variant, abis)
+        print(f"Watching GitHub Actions run #{run_id}...")
+        _run(["gh", "run", "watch", str(run_id), "--exit-status"])
+
+        artifact_name = f"caspian-flow-{variant}-{abis}"
+        STAGING_DIR.mkdir(parents=True, exist_ok=True)
+        _run(["gh", "run", "download", str(run_id), "--name", artifact_name, "--dir", str(STAGING_DIR)])
+    except subprocess.CalledProcessError as err:
+        print(f"\nCommand failed (exit {err.returncode}): {' '.join(str(c) for c in err.cmd)}")
+        if err.stderr:
+            print(err.stderr.strip())
+        return err.returncode or 1
 
     apks = sorted(STAGING_DIR.rglob("*.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
     if abis == "all":

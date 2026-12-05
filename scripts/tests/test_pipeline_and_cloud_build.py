@@ -1,8 +1,10 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from zipfile import ZipFile
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
@@ -95,6 +97,21 @@ class CloudBuildFlowTests(unittest.TestCase):
 
         cmd = cloud_build_flow.build_adb_install_cmd(chosen)
         self.assertEqual(cmd, [r"D:\ADB\adb.exe", "install", "-r", str(apks[1])])
+
+    def test_preflight_failure_returns_nonzero_without_bumping_version(self):
+        fail_proc = subprocess.CompletedProcess(
+            args=["gh", "workflow", "view", "build-flow.yml"],
+            returncode=1,
+            stdout="",
+            stderr="HTTP 404: workflow build-flow.yml not found on the default branch",
+        )
+        answers = iter(["pr", "", "1"])
+        with mock.patch.object(cloud_build_flow, "_run", return_value=fail_proc), mock.patch.object(
+            cloud_build_flow, "bump_version_code"
+        ) as bump_mock:
+            rc = cloud_build_flow.main(prompt_fn=lambda _: next(answers))
+        self.assertEqual(rc, 1)
+        bump_mock.assert_not_called()
 
 
 if __name__ == "__main__":
