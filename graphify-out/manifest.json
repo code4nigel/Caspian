@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/build.gradle.kts": {
-    "mtime": 1796479181.0134525,
-    "seen": 1796479488.8522167,
-    "ast_hash": "02e9e2e2de709d587d01835537e991c8",
+    "mtime": 1796485686.768225,
+    "seen": 1796485731.207516,
+    "ast_hash": "6dd9d82f8834dced7e95899be4597bbe",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/androidTest/java/com/caspian/betac/tabs/TabControllerDeviceTest.java": {
@@ -2034,9 +2034,9 @@
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/17-phase-2-verification-and-dev-signoff.md": {
-    "mtime": 1796478825.426434,
-    "seen": 1796479488.852704,
-    "ast_hash": "e0ca99083d293eacbbb7ffce9fc60ae0",
+    "mtime": 1796485630.8476424,
+    "seen": 1796485731.2081633,
+    "ast_hash": "92f61d1f7ef6046a1c046c5a11abd451",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/spec.md": {

@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/browser_control.js": {
-    "mtime": 1796483042.4274087,
-    "seen": 1796483179.2617455,
-    "ast_hash": "b6f3e995d2b1d305f825137a2f307cc9",
+    "mtime": 1796484944.0554788,
+    "seen": 1796485290.3034835,
+    "ast_hash": "2f87e36c29d342a2ecc81dffddea594f",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/browser_downloads.js": {
@@ -78,15 +78,15 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/browser_settings.js": {
-    "mtime": 1796475956.068666,
-    "seen": 1796479488.8522332,
-    "ast_hash": "b452ec4ea324a1cc018d6f565839d4c2",
+    "mtime": 1796484898.092443,
+    "seen": 1796485290.3034883,
+    "ast_hash": "b7d022bafd95e40f0dc2908826acd864",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/browser_windows.js": {
-    "mtime": 1796475956.0706668,
-    "seen": 1796479488.8522363,
-    "ast_hash": "4b7bee7a41bbc644cb2c79398dc29d5b",
+    "mtime": 1796484898.394974,
+    "seen": 1796485290.3034904,
+    "ast_hash": "2bb3d9ee5581eead64c536fbc5a73c3c",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/chatgpt_network_interceptor.js": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/MainActivity.java": {
-    "mtime": 1796484024.08269,
-    "seen": 1796484164.779457,
-    "ast_hash": "72da9c3c54a3c1327ff1bc9138ac08f1",
+    "mtime": 1796485193.884792,
+    "seen": 1796485290.303541,
+    "ast_hash": "f78c2ab6fa5ad114a961dec956ab723b",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/RecentsHorizontalScrollView.java": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/BrowserActionMenu.java": {
-    "mtime": 1796475956.134277,
-    "seen": 1796479488.852315,
-    "ast_hash": "4f84542aabb200194e53077c2b6856fb",
+    "mtime": 1796484508.5325954,
+    "seen": 1796485290.303558,
+    "ast_hash": "cff0188e01b9665f5e3efe2339e6c265",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/BrowserChoiceWindow.java": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/FloatingBrowserWindow.java": {
-    "mtime": 1796475956.139276,
-    "seen": 1796479488.8523378,
-    "ast_hash": "a8dad355076eecbd62d943a864cecce8",
+    "mtime": 1796484521.172479,
+    "seen": 1796485290.3035693,
+    "ast_hash": "afde0a87c42a39ee9e7b8c82fe36dd30",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/PodGestures.java": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/browser/PodMenu.java": {
-    "mtime": 1796475956.1412761,
-    "seen": 1796479488.8523445,
-    "ast_hash": "72c67b4fbfccf5277329f98307533c13",
+    "mtime": 1796484491.949221,
+    "seen": 1796485290.3035758,
+    "ast_hash": "c48bb8a3ee46f6ef175a2648f5d0ce9c",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/security/BridgeSecurityPolicy.java": {
@@ -882,21 +882,21 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/browser_control.html": {
-    "mtime": 1796483598.3400085,
-    "seen": 1796483706.316648,
-    "ast_hash": "4e02d42b0ff4e37ee5b6908df8ea7084",
+    "mtime": 1796484877.0759223,
+    "seen": 1796485290.3038673,
+    "ast_hash": "57ae381aa4d9aaaa8a7469e8c4a31e56",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/incognito_hub.html": {
-    "mtime": 1796475956.0716667,
-    "seen": 1796479488.8527975,
-    "ast_hash": "19c2a726024fc672a6607153968069ca",
+    "mtime": 1796484435.7217958,
+    "seen": 1796485290.3038692,
+    "ast_hash": "da44c52b4555d65855536d951fff6f2a",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/launch_hub.html": {
-    "mtime": 1796475956.0746658,
-    "seen": 1796479488.8528008,
-    "ast_hash": "69effc0904f56f59ec9afa4d9e1bb5d5",
+    "mtime": 1796484396.8609412,
+    "seen": 1796485290.303871,
+    "ast_hash": "d82b58d6b85ee5891296acfae63ede7b",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/assets/pdf_viewer.html": {
@@ -2004,33 +2004,33 @@
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/12-redesign-launch-and-incognito-hubs.md": {
-    "mtime": 1796478825.3359299,
-    "seen": 1796479488.8526895,
-    "ast_hash": "c2b5a26957a7d2fe9eb89c920361436f",
+    "mtime": 1796484442.793169,
+    "seen": 1796485290.3038154,
+    "ast_hash": "4cdd7b2d3b4580f331328186b85a953b",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/13-redesign-omnibox-pod-and-action-menus.md": {
-    "mtime": 1796478825.3502069,
-    "seen": 1796479488.8526921,
-    "ast_hash": "6151a00356657e00c19d36e2314689a4",
+    "mtime": 1796484562.7558692,
+    "seen": 1796485290.3038173,
+    "ast_hash": "a2d49cdd45f0a767f7e0456d9af0b3eb",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/14-redesign-tab-switcher.md": {
-    "mtime": 1796478825.3634548,
-    "seen": 1796479488.8526952,
-    "ast_hash": "e21415b93359cd133f746dac0bd0db6f",
+    "mtime": 1796484720.508242,
+    "seen": 1796485290.3038194,
+    "ast_hash": "6a7bf38a13c4b0aa468b1f2728b39b53",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/15-redesign-control-sheet-unified-navigation.md": {
-    "mtime": 1796478825.3798802,
-    "seen": 1796479488.852698,
-    "ast_hash": "1855abf0a9003df99291cac753a7f115",
+    "mtime": 1796484944.2157555,
+    "seen": 1796485290.3038213,
+    "ast_hash": "e580460d1a7e6d357c348a47e4da0e49",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/16-redesign-bookmarks-and-history-sheet.md": {
-    "mtime": 1796478825.402446,
-    "seen": 1796479488.8527012,
-    "ast_hash": "24383e9ea3d906f18b1ea88994ada98d",
+    "mtime": 1796485104.2500935,
+    "seen": 1796485290.303823,
+    "ast_hash": "1b7d68a2ade808c7bd86082badc0357f",
     "semantic_hash": ""
   },
   ".scratch/caspian-flow-redesign/issues/17-phase-2-verification-and-dev-signoff.md": {
@@ -2070,15 +2070,15 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/library/BookmarksSheet.java": {
-    "mtime": 1796481606.974249,
-    "seen": 1796481837.0495129,
-    "ast_hash": "39c782e7a99684b0f747cf8478bcd0fe",
+    "mtime": 1796485088.0481274,
+    "seen": 1796485290.3035793,
+    "ast_hash": "554f281ba358bd6e7eeec9513437a691",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/library/HistorySheet.java": {
-    "mtime": 1796481607.0076692,
-    "seen": 1796481837.0495162,
-    "ast_hash": "2a5373684b44c2406282dd507fe82f9b",
+    "mtime": 1796485088.179892,
+    "seen": 1796485290.3035812,
+    "ast_hash": "ef911e0a206db5f6ebd7c42b10adee46",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/test/java/com/caspian/betac/bridge/CaspianBridgeAuthTest.java": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/tabs/TabSwitcherController.java": {
-    "mtime": 1796481568.5399003,
-    "seen": 1796481837.0495567,
-    "ast_hash": "25764a1f46d4ae36f889edf268162a0a",
+    "mtime": 1796484713.555184,
+    "seen": 1796485290.3036082,
+    "ast_hash": "c06ca1dbdb821ef6679d1719485aef1b",
     "semantic_hash": ""
   },
   "caspian-apks/caspian-flow/app/src/test/java/com/caspian/betac/tabs/TabSwitcherControllerTest.java": {
@@ -2223,6 +2223,12 @@
     "mtime": 1796484051.6699512,
     "seen": 1796484164.7795434,
     "ast_hash": "238794458ece9180b7a7329562f542fa",
+    "semantic_hash": ""
+  },
+  "caspian-apks/caspian-flow/app/src/main/java/com/caspian/betac/library/UnifiedLibrarySheet.java": {
+    "mtime": 1796485072.9352298,
+    "seen": 1796485290.303583,
+    "ast_hash": "77ad59df60fb4353537b88e44978d110",
     "semantic_hash": ""
   }
 }
