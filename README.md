@@ -2,10 +2,20 @@
 
 A local-first productivity suite for desktop browsers and Android that keeps long AI conversations responsive, adds consistent media playback speed controls, and exports clean conversation transcripts.
 
-<p align="left">
+<p align="center">
+  <img src="assets/images/caspian-store-banner.svg" width="100%" alt="Caspian is live on Firefox Add-ons and Microsoft Edge Add-ons" />
+</p>
+
+<p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
     <img src="https://img.shields.io/badge/Firefox_Add--ons-Install_Caspian-orange?style=for-the-badge&logo=firefox-browser&logoColor=white" alt="Install on Firefox Add-ons" />
   </a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/caspian-ai-chat-pruner/anjpcpgciahadfjgpgjhnemlomkojkfc">
+    <img src="https://img.shields.io/badge/Microsoft_Edge_Add--ons-Install_Caspian-087b8e?style=for-the-badge" alt="Install on Microsoft Edge Add-ons" />
+  </a>
+</p>
+
+<p align="center">
   <a href="https://github.com/code4nigel/Caspian/releases">
     <img src="https://img.shields.io/github/v/release/code4nigel/Caspian?style=for-the-badge&color=0284c7" alt="GitHub Release" />
   </a>
@@ -16,10 +26,7 @@ A local-first productivity suite for desktop browsers and Android that keeps lon
 
 Caspian is available as a browser extension for **Mozilla Firefox** and **Chromium-based browsers**, and as **Caspian Flow**, a browser-first Android application. Everything runs locally on your device without analytics, telemetry, or external servers.
 
-> [!NOTE]
-> **Official Firefox Add-on Available:** Caspian is published on **[Mozilla Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/)** with signed builds and automatic updates.
->
-> <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/"><img src="https://img.shields.io/badge/Mozilla_Firefox_Add--ons-Get_Caspian_for_Firefox-orange?style=for-the-badge&logo=firefox-browser&logoColor=white" alt="Get Caspian on Mozilla Firefox Add-ons" /></a>
+Install Caspian directly from **[Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/)** or **[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/caspian-ai-chat-pruner/anjpcpgciahadfjgpgjhnemlomkojkfc)** for automatic updates through your browser.
 
 ---
 
@@ -28,6 +35,7 @@ Caspian is available as a browser extension for **Mozilla Firefox** and **Chromi
 | Platform | Current Version | Distribution | Notes |
 | :--- | :--- | :--- | :--- |
 | **Firefox Extension** | `v6.4.7` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/) or [GitHub Releases](https://github.com/code4nigel/Caspian/releases) | Signed store builds with automatic updates; Firefox 128+ |
+| **Microsoft Edge Extension** | `v6.4.7` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/caspian-ai-chat-pruner/anjpcpgciahadfjgpgjhnemlomkojkfc) | Store install with automatic updates |
 | **Chromium Extension** | `v6.4.7` | Unpacked from [GitHub Releases](https://github.com/code4nigel/Caspian/releases) | Supports Chrome, Edge, Brave, Opera, Vivaldi, and Arc |
 | **Caspian Flow (Android)** | `v1.3.56-BetaC` | [GitHub Releases](https://github.com/code4nigel/Caspian/releases) or [Obtainium](#updates) | Browser-first Android app; requires Android 8.0 (API 26) or newer |
 
@@ -62,7 +70,7 @@ Both the browser extensions and Caspian Flow share the same core workflow tools:
 
 ### Screenshots
 
-These screenshots show the Firefox build. The Chromium extension uses the same layout, controls, and themes.
+These screenshots show the shared desktop interface, including the controls and themes available on Firefox and Microsoft Edge.
 
 <p align="center">
   <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
@@ -111,7 +119,15 @@ Choose between the official store listing or loading a release package directly:
   2. Open `about:debugging#/runtime/this-firefox` in Firefox.
   3. Click **Load Temporary Add-on...** and select the downloaded ZIP archive or the unpacked `manifest.json`.
 
-#### Chromium Browsers (Chrome, Edge, Brave, Opera, Vivaldi, Arc)
+#### Microsoft Edge
+
+1. Open the [Caspian page on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/caspian-ai-chat-pruner/anjpcpgciahadfjgpgjhnemlomkojkfc).
+2. Click **Get** and confirm the permission prompt.
+3. Pin Caspian to the toolbar for quick access. Edge installs updates automatically after Microsoft approves them.
+
+#### Chromium Browsers (Manual Installation)
+
+Use these steps for Chrome, Brave, Opera, Vivaldi, Arc, or to test a local build in Edge.
 
 1. Download the Chromium ZIP from [GitHub Releases](https://github.com/code4nigel/Caspian/releases) (or package it locally with `python scripts/release_pipeline.py package-extensions`).
 2. Extract the archive to a permanent folder on your computer.
@@ -211,7 +227,11 @@ Optional permissions requested only when you use related features:
     </a>
     &nbsp;
     <a href="https://addons.mozilla.org/en-US/firefox/addon/caspian-fox-extension/">
-      <img src="https://img.shields.io/badge/Firefox_Add--on-AMO_Store-orange?style=flat-square&logo=firefox" alt="Firefox AMO" />
+      <img src="https://img.shields.io/badge/Firefox-Add--ons-orange?style=flat-square&logo=firefox" alt="Firefox Add-ons" />
+    </a>
+    &nbsp;
+    <a href="https://microsoftedge.microsoft.com/addons/detail/caspian-ai-chat-pruner/anjpcpgciahadfjgpgjhnemlomkojkfc">
+      <img src="https://img.shields.io/badge/Microsoft_Edge-Add--ons-087b8e?style=flat-square" alt="Microsoft Edge Add-ons" />
     </a>
   </p>
   <p>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="240" viewBox="0 0 1120 240" role="img" aria-labelledby="title">
+  <title id="title">Caspian is live on Firefox Add-ons and Microsoft Edge Add-ons</title>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#111a31"/>
+      <stop offset="1" stop-color="#123449"/>
+    </linearGradient>
+    <linearGradient id="wave" x2="1" y2="0">
+      <stop stop-color="#65d4f5"/>
+      <stop offset="1" stop-color="#6de6bd"/>
+    </linearGradient>
+  </defs>
+  <rect width="1120" height="240" rx="24" fill="url(#background)"/>
+  <g fill="none" stroke="#5eadd5" stroke-opacity=".18" stroke-width="2">
+    <path d="M710 240c165-187 273-204 410-207"/>
+    <path d="M765 240c144-156 234-177 355-180"/>
+    <path d="M820 240c120-124 196-153 300-155"/>
+    <path d="M875 240c93-100 154-128 245-129"/>
+  </g>
+  <rect x="52" y="61" width="118" height="118" rx="32" fill="#20364c" stroke="#416778"/>
+  <g fill="none" stroke="url(#wave)" stroke-width="7" stroke-linecap="round">
+    <path d="M79 106c8-9 16-9 24 0s16 9 24 0 12-7 16-4"/>
+    <path d="M79 121c8-9 16-9 24 0s16 9 24 0 12-7 16-4"/>
+    <path d="M79 136c8-9 16-9 24 0s16 9 24 0 12-7 16-4"/>
+  </g>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="208" y="97" fill="#a6e4f4" font-size="28" font-weight="600">Caspian is live on</text>
+    <text x="205" y="158" fill="#f6fbff" font-size="50" font-weight="700">Firefox &amp; Microsoft Edge</text>
+  </g>
+</svg>
