@@ -8718,7 +8718,12 @@ public class MainActivity extends AppCompatActivity {
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 TabItem currentTab = getActiveOrDominantTab();
                 if (currentTab != null && currentTab.webView != null) {
-                    currentTab.webView.findAllAsync(s.toString());
+                    if (s == null || s.length() == 0) {
+                        currentTab.webView.clearMatches();
+                        if (omniboxFinderCount != null) omniboxFinderCount.setText("0/0");
+                    } else {
+                        currentTab.webView.findAllAsync(s.toString());
+                    }
                 }
             }
 
@@ -9136,6 +9141,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isOmniboxFinderOpen() {
+        return (omniboxFinderContainer != null && omniboxFinderContainer.getVisibility() == View.VISIBLE)
+                || (omniboxFinderInput != null && omniboxFinderInput.hasFocus());
+    }
+
     private void showOmniboxFinder() {
         if (omniboxFinderContainer == null) return;
 
@@ -9184,9 +9194,15 @@ public class MainActivity extends AppCompatActivity {
         // 4. Focus input and open soft keyboard
         if (omniboxFinderInput != null) {
             omniboxFinderInput.requestFocus();
+            if (omniboxFinderInput.getText() != null) {
+                omniboxFinderInput.setSelection(omniboxFinderInput.getText().length());
+            }
             omniboxFinderInput.postDelayed(() -> {
                 if (omniboxFinderInput != null) {
                     omniboxFinderInput.requestFocus();
+                    if (omniboxFinderInput.getText() != null) {
+                        omniboxFinderInput.setSelection(omniboxFinderInput.getText().length());
+                    }
                     InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                     if (imm != null) {
                         imm.showSoftInput(omniboxFinderInput, InputMethodManager.SHOW_IMPLICIT);
@@ -9197,6 +9213,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void hideOmniboxFinder() {
+        if (omniboxFinderInput != null) {
+            omniboxFinderInput.clearFocus();
+            omniboxFinderInput.setText("");
+        }
+        if (omniboxFinderCount != null) {
+            omniboxFinderCount.setText("0/0");
+        }
         // Fluidly morph Finder container back to URL container
         morphOmniboxContainers(omniboxFinderContainer, omniboxUrlContainer);
         TabItem currentTab = getActiveOrDominantTab();
@@ -13817,7 +13840,9 @@ public class MainActivity extends AppCompatActivity {
                                 dpToPx(isBottomMode ? 12 : 6)
                         );
                         omniboxHeaderWrapper.setBackground(null);
-                        boolean isEditingOmnibox = (omniboxEditText != null && omniboxEditText.hasFocus()) || openedUrlEditFromPill;
+                        boolean isEditingOmnibox = (omniboxEditText != null && omniboxEditText.hasFocus())
+                                || openedUrlEditFromPill
+                                || isOmniboxFinderOpen();
                         if (isSoftKeyboardVisible && !isEditingOmnibox && isBottomMode) {
                             omniboxHeaderWrapper.setVisibility(View.GONE);
                         } else {
@@ -14097,7 +14122,9 @@ public class MainActivity extends AppCompatActivity {
             updateCaskIndicator(getActiveOrDominantTab());
             if (!isApplePieMode()) return;
             updateOmniboxViewportInsets();
-            boolean isEditingOmnibox = (omniboxEditText != null && omniboxEditText.hasFocus()) || openedUrlEditFromPill;
+            boolean isEditingOmnibox = (omniboxEditText != null && omniboxEditText.hasFocus())
+                    || openedUrlEditFromPill
+                    || isOmniboxFinderOpen();
 
             if (isApplePieMode()) {
                 if (currentOrbState == ORB_STATE_FULL_TOP) {
