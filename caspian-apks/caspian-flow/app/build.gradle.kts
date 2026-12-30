@@ -12,8 +12,8 @@ android {
         applicationId = "com.caspian.betac"
         minSdk = 26
         targetSdk = 34
-        versionCode = 270
-        versionName = "1.3.57-BetaC"
+        versionCode = 271
+        versionName = "1.3.58-BetaC"
         providers.gradleProperty("caspianVersionCode").orNull?.let { versionCode = it.toInt() }
         providers.gradleProperty("caspianVersionName").orNull?.let { versionName = it }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

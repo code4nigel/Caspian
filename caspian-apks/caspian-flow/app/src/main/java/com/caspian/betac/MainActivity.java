@@ -1546,6 +1546,15 @@ public class MainActivity extends AppCompatActivity {
             List<com.caspian.betac.tabs.TabState> states = new ArrayList<>();
             for (TabItem tab : tabsList) {
                 if (tab == null) continue;
+                if (tab.webView != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                    try {
+                        String liveUrl = tab.webView.getUrl();
+                        if (liveUrl != null && !liveUrl.isEmpty() && !"about:blank".equals(liveUrl)) {
+                            tab.url = liveUrl;
+                            tab.service = AICommandRouter.detectServiceFromUrl(liveUrl);
+                        }
+                    } catch (Throwable ignored) {}
+                }
                 tab.syncToState();
                 states.add(tab.state);
             }
@@ -17227,6 +17236,26 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                if (url == null || url.isEmpty() || "about:blank".equals(url)) return;
+                if (!url.equals(tabItem.url)) {
+                    tabItem.url = url;
+                    tabItem.service = AICommandRouter.detectServiceFromUrl(url);
+                    if (tabItem.state != null) {
+                        tabItem.state.url = url;
+                        tabItem.state.service = tabItem.service;
+                    }
+                    tabController.updateTabDetails(tabItem.id, tabItem.title, url, null);
+                    if (tabItem.id == activeTabId) {
+                        updateOmniboxState();
+                    }
+                    updateOmniboxTabStrip();
+                    saveOpenTabsState();
+                }
+            }
+
+            @Override
             public void onPageCommitVisible(WebView view, String pageUrl) {
                 super.onPageCommitVisible(view, pageUrl);
                 if (pageUrl != null && pageUrl.toLowerCase().contains("youtube.com")) {
@@ -17240,6 +17269,7 @@ public class MainActivity extends AppCompatActivity {
                 tabItem.isLoading = false;
                 tabItem.url = pageUrl;
                 tabItem.title = view.getTitle() != null ? view.getTitle() : "Caspian Flow";
+                saveOpenTabsState();
                 if (tabItem.id == activeTabId) {
                     browserProgressBar.setVisibility(View.GONE);
                     updateReloadButtonState(false);
